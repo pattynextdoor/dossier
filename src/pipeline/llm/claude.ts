@@ -41,7 +41,7 @@ function schemaToPromptDescription(schema: z.ZodType): string {
  * validation error so the model can self-correct.
  */
 export function createClaudeClient(opts: ClaudeClientOpts): LlmClient {
-  const anthropic = new Anthropic({ apiKey: opts.apiKey });
+  const anthropic = new Anthropic({ apiKey: opts.apiKey, dangerouslyAllowBrowser: true });
   const model = opts.model ?? DEFAULT_MODEL;
 
   return {
