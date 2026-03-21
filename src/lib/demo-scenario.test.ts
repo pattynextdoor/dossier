@@ -6,11 +6,13 @@ describe('demo scenario', () => {
     expect(DEMO_TICKET_ID).toBe('DOSSIER-42');
   });
 
-  it('returns two source payloads (jira + github)', () => {
+  it('returns four source payloads (jira, github, slack, confluence)', () => {
     const payloads = getDemoPayloads();
-    expect(payloads).toHaveLength(2);
+    expect(payloads).toHaveLength(4);
     expect(payloads[0].sourceType).toBe('jira');
     expect(payloads[1].sourceType).toBe('github');
+    expect(payloads[2].sourceType).toBe('slack');
+    expect(payloads[3].sourceType).toBe('confluence');
   });
 
   it('jira payload has issue, comments, and changelog chunks', () => {
@@ -30,9 +32,9 @@ describe('demo scenario', () => {
     expect(gh.chunks.length).toBeGreaterThanOrEqual(5);
   });
 
-  it('includes at least 5 distinct people across both payloads', () => {
+  it('includes at least 5 distinct people across all payloads', () => {
     const payloads = getDemoPayloads();
-    const allPeople = new Set([...payloads[0].people, ...payloads[1].people]);
+    const allPeople = new Set(payloads.flatMap((p) => p.people));
     expect(allPeople.size).toBeGreaterThanOrEqual(5);
   });
 
