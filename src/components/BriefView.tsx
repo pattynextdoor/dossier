@@ -1,5 +1,6 @@
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useBrief } from "@/hooks/use-brief";
+import { DEMO_TICKET_ID } from "@/lib/demo-scenario";
 import { BriefLoading } from "./BriefLoading";
 import { BriefContent } from "./BriefContent";
 import { ActionBar } from "./ActionBar";
@@ -10,6 +11,7 @@ interface BriefViewProps {
 
 export function BriefView({ onCompile }: BriefViewProps) {
   const { ticketId } = useParams<{ ticketId: string }>();
+  const navigate = useNavigate();
   const { status, result, stage, sources, error, retry } = useBrief(ticketId);
 
   if (!ticketId) {
@@ -31,6 +33,22 @@ export function BriefView({ onCompile }: BriefViewProps) {
         >
           Cmd+K
         </kbd>
+        <button
+          onClick={() => navigate(`/brief/${DEMO_TICKET_ID}`)}
+          className="mt-4 transition-opacity hover:opacity-80"
+          style={{
+            background: "none",
+            border: "none",
+            color: "var(--ds-tertiary)",
+            fontSize: "12px",
+            cursor: "pointer",
+            padding: 0,
+            textDecoration: "underline",
+            textUnderlineOffset: "2px",
+          }}
+        >
+          or try with sample data
+        </button>
       </div>
     );
   }
