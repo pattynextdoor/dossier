@@ -4,6 +4,8 @@ export const DEMO_TICKET_ID = 'DOSSIER-42';
 
 const JIRA_BASE = 'https://acme-corp.atlassian.net';
 const GITHUB_BASE = 'https://github.com/acme-corp/notifications-service';
+const SLACK_BASE = 'https://acme-corp.slack.com';
+const CONFLUENCE_BASE = 'https://acme-corp.atlassian.net';
 
 const D = (daysAgo: number) => {
   const d = new Date();
@@ -260,6 +262,104 @@ Approving with the understanding that load testing happens before merge. The con
   },
 ];
 
+const slackChunks: SourceChunk[] = [
+  {
+    id: 'slack-C100-1710000001',
+    kind: 'thread',
+    content: `**#notifications-team**
+
+**Jake O'Brien:** Hey team, I ran the numbers on the WebSocket migration. Persistent connections are going to need way more memory than our current HTTP setup. Each connection holds a file descriptor and a chunk of heap. With ~50K concurrent users at peak, I'm estimating we need 2 extra nodes — roughly **$1,200/month** increase. Can we get budget sign-off before Marcus goes further?
+
+**Sarah Chen:** That's fine, approved. The latency improvement justifies it. Our NPS scores specifically call out notification delays. Just make sure we can scale down if traffic is lower than expected.
+
+**Jake O'Brien:** Will do. I'll provision with auto-scaling so we're not paying for idle capacity.`,
+    author: "Jake O'Brien",
+    timestamp: D(12),
+    url: `${SLACK_BASE}/archives/C100/p1710000001`,
+  },
+  {
+    id: 'slack-C100-1710000002',
+    kind: 'thread',
+    content: `**#notifications-team**
+
+**Marcus Rivera:** Draft PR is up for early eyes: https://github.com/acme-corp/notifications-service/pull/247. Main thing I want feedback on is the replay buffer approach. I'm using an in-process buffer with sequence numbers rather than Redis. Keeps the architecture simple but means we lose buffer on restart.
+
+**Priya Sharma:** Looking at the connection manager code now. I think there's a race condition — if a client disconnects and reconnects quickly, the old connection's cleanup handler could fire after the new connection registers. That would silently drop the new connection.
+
+**Marcus Rivera:** Good catch, I'll fix that before the formal review. Can you file it as a review comment too so it's tracked?`,
+    author: 'Marcus Rivera',
+    timestamp: D(8),
+    url: `${SLACK_BASE}/archives/C100/p1710000002`,
+  },
+  {
+    id: 'slack-C100-1710000003',
+    kind: 'thread',
+    content: `**#notifications-team**
+
+**Jake O'Brien:** Maintenance window confirmed for Thursday 2am-4am UTC. I'll be updating the load balancer for sticky sessions. Also bumping the idle timeout from 30s to 60s — Marcus's heartbeat interval is 30s which is cutting it too close to the current LB timeout.
+
+**Marcus Rivera:** Thanks Jake. 60s timeout gives us plenty of headroom. I'll keep the heartbeat at 30s.
+
+**Priya Sharma:** Will the sticky sessions affect our canary deployments? We currently route 5% of traffic to the canary but if sessions are sticky, users would stay pinned to one node.
+
+**Jake O'Brien:** Good question. I'll configure the sticky session to use a separate cookie from the canary routing. They'll be independent.`,
+    author: "Jake O'Brien",
+    timestamp: D(3),
+    url: `${SLACK_BASE}/archives/C100/p1710000003`,
+  },
+];
+
+const confluenceChunks: SourceChunk[] = [
+  {
+    id: 'confluence-page-98765',
+    kind: 'page',
+    content: `# WebSocket Migration — Technical Design
+
+**Space:** Engineering | **Last updated:** ${D(11).split('T')[0]} by Marcus Rivera
+
+## Overview
+
+This document describes the migration from polling-based notifications to WebSocket push notifications for DOSSIER-42.
+
+## Architecture
+
+The WebSocket server runs as a sidecar process alongside the existing API server. Connections are authenticated on handshake using the same JWT tokens as the REST API.
+
+## Event Delivery
+
+Events are assigned monotonically increasing sequence numbers. On reconnect, the client sends its last-seen sequence number and the server replays any missed events from an in-process buffer (max 1,000 events, 1-hour TTL).
+
+## Migration Strategy
+
+**We will run both systems in parallel for 30 days.** New clients (v3.2+) connect via WebSocket. Old clients continue polling. After 30 days, we evaluate WebSocket adoption metrics and plan the polling sunset.
+
+A feature flag (ws_notifications_enabled) controls which users get WebSocket connections. This allows us to do a gradual rollout by cohort.
+
+## Heartbeat & Connection Health
+
+- Server sends ping every 30 seconds
+- Client responds with pong within 5 seconds or connection is considered dead
+- Load balancer idle timeout: 60 seconds (to be updated during maintenance window)
+
+## Open Items
+
+- Load testing with ~50K concurrent connections (blocked on infrastructure provisioning)
+- Frontend client changes (separate PR by Priya)
+- Monitoring dashboard for connection health metrics`,
+    author: 'Marcus Rivera',
+    timestamp: D(11),
+    url: `${CONFLUENCE_BASE}/wiki/spaces/ENG/pages/98765`,
+  },
+  {
+    id: 'confluence-comment-c501',
+    kind: 'comment',
+    content: `This is a solid design. One concern: the 30-day parallel period adds operational complexity. We need to monitor both systems during that window. Can we add alerting for cases where the WebSocket path drops a notification that the polling path would have caught?`,
+    author: 'Priya Sharma',
+    timestamp: D(10),
+    url: `${CONFLUENCE_BASE}/wiki/spaces/ENG/pages/98765#comment-c501`,
+  },
+];
+
 const DEMO_TICKET_REF = {
   externalId: DEMO_TICKET_ID,
   sourceType: 'jira' as const,
@@ -296,6 +396,28 @@ export function getDemoPayloads(): SourcePayload[] {
         earliest: D(5),
         latest: D(2),
       },
+    },
+    {
+      sourceType: 'slack',
+      ticketRef: DEMO_TICKET_REF,
+      fetchedAt: new Date().toISOString(),
+      chunks: slackChunks,
+      people: ['Jake O\'Brien', 'Sarah Chen', 'Marcus Rivera', 'Priya Sharma'],
+      urls: [
+        `${SLACK_BASE}/archives/C100/p1710000001`,
+        `${SLACK_BASE}/archives/C100/p1710000002`,
+        `${SLACK_BASE}/archives/C100/p1710000003`,
+      ],
+      dateRange: { earliest: D(12), latest: D(3) },
+    },
+    {
+      sourceType: 'confluence',
+      ticketRef: DEMO_TICKET_REF,
+      fetchedAt: new Date().toISOString(),
+      chunks: confluenceChunks,
+      people: ['Marcus Rivera', 'Priya Sharma'],
+      urls: [`${CONFLUENCE_BASE}/wiki/spaces/ENG/pages/98765`],
+      dateRange: { earliest: D(11), latest: D(10) },
     },
   ];
 }

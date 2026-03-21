@@ -20,8 +20,8 @@ const SOURCES: SourceDef[] = [
   { id: "jira", name: "Jira", color: "var(--jira)", configurable: true },
   { id: "github", name: "GitHub", color: "var(--github)", configurable: true },
   { id: "linear", name: "Linear", color: "var(--linear)", configurable: false },
-  { id: "slack", name: "Slack", color: "var(--slack)", configurable: false },
-  { id: "confluence", name: "Confluence", color: "var(--confluence)", configurable: false },
+  { id: "slack", name: "Slack", color: "var(--slack)", configurable: true },
+  { id: "confluence", name: "Confluence", color: "var(--confluence)", configurable: true },
   { id: "granola", name: "Granola", color: "var(--granola)", configurable: false },
 ];
 
@@ -220,6 +220,169 @@ function GitHubConfigForm({
 }
 
 // ---------------------------------------------------------------------------
+// Slack config form
+// ---------------------------------------------------------------------------
+
+function SlackConfigForm({
+  onStatusChange,
+}: {
+  onStatusChange: (status: CardStatus) => void;
+}) {
+  const [token, setToken] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getSetting<string>("slack_user_token").then((tok) => {
+      if (tok) setToken(tok);
+    });
+  }, []);
+
+  const handleConnect = async () => {
+    if (!token) return;
+    setSaving(true);
+    setError(null);
+    onStatusChange("checking");
+
+    try {
+      await setSetting("slack_user_token", token);
+
+      const response = await fetch("https://slack.com/api/auth.test", {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!data.ok) {
+        if (data.error === "invalid_auth" || data.error === "token_revoked") {
+          throw new Error("Invalid or expired token");
+        }
+        throw new Error(`Slack error: ${data.error}`);
+      }
+
+      onStatusChange("connected");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Connection failed");
+      onStatusChange("error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3 mt-3 pt-3" style={{ borderTop: "1px solid var(--ds-border)" }}>
+      <ConfigInput label="User OAuth Token" placeholder="xoxp-..." value={token} onChange={setToken} type="password" />
+      <p className="text-xs" style={{ color: "var(--ds-tertiary)" }}>
+        Generate a User OAuth Token from your Slack app. Requires search:read scope.
+      </p>
+      {error && <p className="text-xs" style={{ color: "var(--destructive)" }}>{error}</p>}
+      <button
+        onClick={handleConnect}
+        disabled={!token || saving}
+        className="w-full rounded-md px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        style={{
+          background: "var(--slack)",
+          color: "#ffffff",
+        }}
+      >
+        {saving ? "Connecting..." : "Connect"}
+      </button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Confluence config form
+// ---------------------------------------------------------------------------
+
+function ConfluenceConfigForm({
+  onStatusChange,
+}: {
+  onStatusChange: (status: CardStatus) => void;
+}) {
+  const [baseUrl, setBaseUrl] = useState("");
+  const [email, setEmail] = useState("");
+  const [apiToken, setApiToken] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([
+      getSetting<string>("confluence_base_url"),
+      getSetting<string>("confluence_email"),
+      getSetting<string>("confluence_api_token"),
+    ]).then(([url, em, tok]) => {
+      if (url) setBaseUrl(url);
+      if (em) setEmail(em);
+      if (tok) setApiToken(tok);
+    });
+  }, []);
+
+  const handleConnect = async () => {
+    if (!baseUrl || !email || !apiToken) return;
+    setSaving(true);
+    setError(null);
+    onStatusChange("checking");
+
+    try {
+      await Promise.all([
+        setSetting("confluence_base_url", baseUrl.replace(/\/$/, "")),
+        setSetting("confluence_email", email),
+        setSetting("confluence_api_token", apiToken),
+      ]);
+
+      const cleanUrl = baseUrl.replace(/\/$/, "");
+      const response = await fetch(`${cleanUrl}/wiki/rest/api/space?limit=1`, {
+        headers: {
+          Authorization: `Basic ${btoa(`${email}:${apiToken}`)}`,
+          Accept: "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          response.status === 401
+            ? "Invalid email or API token"
+            : `Confluence returned ${response.status}`
+        );
+      }
+
+      onStatusChange("connected");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Connection failed");
+      onStatusChange("error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3 mt-3 pt-3" style={{ borderTop: "1px solid var(--ds-border)" }}>
+      <ConfigInput label="Base URL" placeholder="https://yourcompany.atlassian.net" value={baseUrl} onChange={setBaseUrl} />
+      <ConfigInput label="Email" placeholder="you@company.com" value={email} onChange={setEmail} />
+      <ConfigInput label="API Token" placeholder="Paste your API token" value={apiToken} onChange={setApiToken} type="password" />
+      <p className="text-xs" style={{ color: "var(--ds-tertiary)" }}>
+        Same Atlassian credentials as Jira — if on the same instance, reuse your Jira email and token.
+      </p>
+      {error && <p className="text-xs" style={{ color: "var(--destructive)" }}>{error}</p>}
+      <button
+        onClick={handleConnect}
+        disabled={!baseUrl || !email || !apiToken || saving}
+        className="w-full rounded-md px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        style={{
+          background: "var(--confluence)",
+          color: "#ffffff",
+        }}
+      >
+        {saving ? "Connecting..." : "Connect"}
+      </button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Shared input component
 // ---------------------------------------------------------------------------
 
@@ -283,6 +446,16 @@ function SourceCard({ source }: { source: SourceDef }) {
           getSetting<string>("github_repo"),
         ]);
         if (pat && owner && repo) setStatus("connected");
+      } else if (source.id === "slack") {
+        const token = await getSetting<string>("slack_user_token");
+        if (token) setStatus("connected");
+      } else if (source.id === "confluence") {
+        const [url, em, tok] = await Promise.all([
+          getSetting<string>("confluence_base_url"),
+          getSetting<string>("confluence_email"),
+          getSetting<string>("confluence_api_token"),
+        ]);
+        if (url && em && tok) setStatus("connected");
       }
     };
     checkStatus();
@@ -368,6 +541,8 @@ function SourceCard({ source }: { source: SourceDef }) {
 
       {expanded && source.id === "jira" && <JiraConfigForm onStatusChange={setStatus} />}
       {expanded && source.id === "github" && <GitHubConfigForm onStatusChange={setStatus} />}
+      {expanded && source.id === "slack" && <SlackConfigForm onStatusChange={setStatus} />}
+      {expanded && source.id === "confluence" && <ConfluenceConfigForm onStatusChange={setStatus} />}
     </div>
   );
 }
