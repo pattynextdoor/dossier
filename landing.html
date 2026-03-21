@@ -418,9 +418,9 @@
 
     .section-label {
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 16px;
       font-weight: 500;
-      letter-spacing: 0.15em;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--text-tertiary);
       margin-bottom: 48px;
@@ -1282,7 +1282,7 @@
 
     .why-label {
       font-family: var(--font-mono);
-      font-size: 13px;
+      font-size: 16px;
       font-weight: 500;
       letter-spacing: 0.15em;
       text-transform: uppercase;
@@ -1371,53 +1371,6 @@
       background-clip: text;
     }
 
-    /* Feature list */
-    .why-features-label {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      font-weight: 500;
-      letter-spacing: 0.15em;
-      text-transform: uppercase;
-      color: var(--text-tertiary);
-      margin-top: 64px;
-      margin-bottom: 8px;
-      padding-top: 24px;
-      border-top: 1px solid var(--border);
-      opacity: 0;
-      transition: opacity 0.6s var(--ease-quart-out) 0.2s;
-    }
-
-    .why-features-label.is-visible { opacity: 1; }
-
-    .why-features {
-      margin-top: 20px;
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px 40px;
-      opacity: 0;
-      transform: translateY(12px);
-      transition: opacity 0.8s var(--ease-expo-out) 0.3s, transform 0.8s var(--ease-expo-out) 0.3s;
-    }
-
-    .why-features.is-visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
-    .why-feature {
-      font-size: 14px;
-      line-height: 1.6;
-    }
-
-    .why-feature-name {
-      color: var(--text-primary);
-      font-weight: 500;
-    }
-
-    .why-feature-desc {
-      color: var(--text-tertiary);
-      margin-left: 4px;
-    }
 
     /* ========================================
        SOURCES
@@ -1626,7 +1579,6 @@
       .step { padding-left: 56px; }
       .step-number { left: 8px; }
       .why-scroll-outer { height: 300vh; }
-      .why-features { grid-template-columns: 1fr; }
       .brief-scene { padding: 32px 16px 24px; }
       .hero-title { font-size: clamp(32px, 10vw, 56px); }
       .nav-links a:not(.nav-cta) { display: none; }
@@ -1664,7 +1616,7 @@
       .hero-overline, .hero-sub, .hero-actions, nav, .hero-scroll-hint {
         opacity: 1; transform: none;
       }
-      .why-label, .why-noise-line, .why-divider, .why-resolution, .why-features-label, .why-features {
+      .why-label, .why-noise-line, .why-divider, .why-resolution {
         opacity: 1;
         transform: none;
       }
@@ -1946,15 +1898,6 @@
           </div>
           <hr class="why-divider" id="why-divider">
           <div class="why-resolution" id="why-resolution"><span class="accent">1 brief.</span></div>
-          <div class="why-features-label" id="why-features-label">What you get</div>
-          <div class="why-features" id="why-features">
-            <div class="why-feature"><span class="why-feature-name">Local-first</span><span class="why-feature-desc"> — data never leaves your machine</span></div>
-            <div class="why-feature"><span class="why-feature-name">Cross-source synthesis</span><span class="why-feature-desc"> — not summaries, reconciliation</span></div>
-            <div class="why-feature"><span class="why-feature-name">Contradictions flagged</span><span class="why-feature-desc"> — stale docs surfaced automatically</span></div>
-            <div class="why-feature"><span class="why-feature-name">Structured briefs</span><span class="why-feature-desc"> — decisions, people, risks, all attributed</span></div>
-            <div class="why-feature"><span class="why-feature-name">BYOK AI</span><span class="why-feature-desc"> — your key, your model, no lock-in</span></div>
-            <div class="why-feature"><span class="why-feature-name">No admin required</span><span class="why-feature-desc"> — download, connect, go</span></div>
-          </div>
         </div>
       </div>
     </div>
@@ -2567,8 +2510,6 @@
       const noiseLines = document.querySelectorAll('.why-noise-line');
       const whyDivider = document.getElementById('why-divider');
       const resolution = document.getElementById('why-resolution');
-      const whyFeaturesLabel = document.getElementById('why-features-label');
-      const whyFeatures = document.getElementById('why-features');
 
       // --- Scroll tracking ---
       function getProgress() {
@@ -2598,9 +2539,6 @@
         whyDivider.classList.toggle('is-visible', p >= 0.55);
         resolution.classList.toggle('is-visible', p >= 0.60);
 
-        // Features appear after resolution
-        whyFeaturesLabel.classList.toggle('is-visible', p >= 0.72);
-        whyFeatures.classList.toggle('is-visible', p >= 0.72);
       }
 
       window.addEventListener('scroll', update, { passive: true });
@@ -2612,8 +2550,6 @@
         noiseLines.forEach(l => l.classList.add('is-visible'));
         whyDivider.classList.add('is-visible');
         resolution.classList.add('is-visible');
-        whyFeaturesLabel.classList.add('is-visible');
-        whyFeatures.classList.add('is-visible');
       }
     })();
   </script>
