@@ -1,9 +1,55 @@
-import { getSetting } from '@/lib/ipc';
+import { getSetting, saveBrief } from '@/lib/ipc';
+import type { CachedBrief } from '@/lib/ipc';
 import { getConnector } from '@/connectors';
 import { compileBrief, createClaudeClient } from '@/pipeline';
 import { DEMO_TICKET_ID, getDemoPayloads } from './demo-scenario';
 import type { SourceType, SourcePayload, TicketRef } from '@/types/sources';
 import type { PipelineResult } from '@/pipeline/types';
+
+/**
+ * Map a PipelineResult to a CachedBrief for persistence.
+ *
+ * Generates fresh UUIDs for the brief and each child row, extracts
+ * source types from the extractions array, and serialises the full
+ * StructuredBrief as a JSON string in the `markdown` field so we can
+ * reconstruct it when loading from cache.
+ */
+function mapResultToCache(ticketId: string, result: PipelineResult): CachedBrief {
+  const briefId = crypto.randomUUID();
+
+  return {
+    id: briefId,
+    ticketId,
+    version: 1,
+    status: 'complete',
+    generatedAt: new Date().toISOString(),
+    sourcesUsed: result.extractions.map((e) => e.sourceType),
+    inputHash: null,
+    pass2Reconciled: result.reconciliation,
+    markdown: JSON.stringify(result.brief),
+    agentFormat: result.brief.agentFormat,
+    generationTimeMs: result.generationTimeMs,
+    tokenUsage: result.tokenUsage,
+    people: result.reconciliation.people.map((p) => ({
+      id: crypto.randomUUID(),
+      briefId,
+      name: p.canonicalName,
+      role: p.role ?? null,
+      stance: p.stance ?? null,
+      activityLevel: p.activityLevel ?? null,
+      sources: p.sources ?? null,
+    })),
+    contradictions: result.reconciliation.contradictions.map((c) => ({
+      id: crypto.randomUUID(),
+      briefId,
+      severity: c.severity,
+      description: c.description,
+      sourceA: c.factA.attribution.sourceType ?? null,
+      sourceB: c.factB.attribution.sourceType ?? null,
+      resolved: null,
+    })),
+  };
+}
 
 /**
  * Check which sources have all required credentials configured.
@@ -105,7 +151,10 @@ export async function runCompilation(
 
     const payloads = getDemoPayloads();
     const llm = createClaudeClient({ apiKey });
-    return compileBrief(payloads, llm, ticketId, { onProgress });
+    const result = await compileBrief(payloads, llm, ticketId, { onProgress });
+    const cached = mapResultToCache(ticketId, result);
+    saveBrief(cached).catch((err) => console.warn('Failed to cache brief:', err));
+    return result;
   }
 
   // Check configured sources
@@ -135,5 +184,8 @@ export async function runCompilation(
 
   // Run the synthesis pipeline
   const llm = createClaudeClient({ apiKey });
-  return compileBrief(payloads, llm, ticketId, { onProgress });
+  const result = await compileBrief(payloads, llm, ticketId, { onProgress });
+  const cached = mapResultToCache(ticketId, result);
+  saveBrief(cached).catch((err) => console.warn('Failed to cache brief:', err));
+  return result;
 }
