@@ -47,3 +47,68 @@ export async function saveTicket(ticket: Ticket): Promise<void> {
 export async function listRecentTickets(limit: number = 20): Promise<Ticket[]> {
   return invoke('list_recent_tickets', { limit });
 }
+
+// -- Briefs -----------------------------------------------------------------
+
+export interface CachedBriefPerson {
+  id: string;
+  briefId: string;
+  name: string;
+  role: string | null;
+  stance: string | null;
+  activityLevel: string | null;
+  sources: string[] | null;
+}
+
+export interface CachedBriefContradiction {
+  id: string;
+  briefId: string;
+  severity: string;
+  description: string;
+  sourceA: string | null;
+  sourceB: string | null;
+  resolved: boolean | null;
+}
+
+export interface CachedBrief {
+  id: string;
+  ticketId: string;
+  version: number;
+  status: string;
+  generatedAt: string;
+  sourcesUsed: string[] | null;
+  inputHash: string | null;
+  pass2Reconciled: unknown | null;
+  markdown: string | null;
+  agentFormat: string | null;
+  generationTimeMs: number | null;
+  tokenUsage: { pass1: number; pass2: number; pass3: number; total: number } | null;
+  people: CachedBriefPerson[];
+  contradictions: CachedBriefContradiction[];
+}
+
+export interface BriefSummary {
+  id: string;
+  ticketId: string;
+  status: string;
+  generatedAt: string;
+  sourcesUsed: string[] | null;
+  generationTimeMs: number | null;
+  tokenUsage: { pass1: number; pass2: number; pass3: number; total: number } | null;
+}
+
+export async function getBrief(ticketId: string): Promise<CachedBrief | null> {
+  return invoke('get_brief', { ticketId });
+}
+
+export async function saveBrief(brief: CachedBrief): Promise<void> {
+  return invoke('save_brief', { brief });
+}
+
+export async function listBriefs(limit: number = 20): Promise<BriefSummary[]> {
+  return invoke('list_briefs', { limit });
+}
+
+export async function deleteBrief(id: string): Promise<void> {
+  return invoke('delete_brief', { id });
+}
