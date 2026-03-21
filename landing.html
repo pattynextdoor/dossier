@@ -1306,7 +1306,6 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      border-right: 1px solid var(--border);
     }
 
     .brief-sidebar-item {
@@ -2102,11 +2101,11 @@
               </div>
               <div class="brief-section-label">Summary</div>
               <p class="brief-body">
-                PR #247 is approved but blocked on load testing validation with ~50K concurrent connections before merge. The team has agreed to run WebSocket and polling systems <strong>in parallel for 30 days after launch</strong>, with infrastructure budget approved and load balancer configuration planned.
+                PR #247 approved, blocked on load testing. Team aligned on <strong>30-day parallel operation</strong> with infrastructure budget approved.
               </p>
               <div class="brief-section-label">Current Approach</div>
               <p class="brief-body">
-                Migration from long-polling to WebSocket-based notification delivery using a <strong>feature-flagged rollout</strong>. The implementation runs both systems in parallel during the transition period, with automatic fallback to polling if WebSocket connections drop below a health threshold.
+                <strong>Feature-flagged rollout</strong> with automatic fallback to polling if WebSocket connections drop below health threshold.
               </p>
               <div class="brief-section-label">Decision Trail</div>
               <div class="brief-timeline-item-v2">
