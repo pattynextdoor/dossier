@@ -71,7 +71,7 @@ pub struct BriefContradiction {
     pub description: String,
     pub source_a: Option<String>,
     pub source_b: Option<String>,
-    pub resolved: bool,
+    pub resolved: Option<bool>,
 }
 
 /// Mirrors the `briefs` table with nested people and contradictions.
@@ -205,9 +205,9 @@ fn read_brief_person_row(row: &rusqlite::Row) -> rusqlite::Result<BriefPerson> {
 }
 
 /// Row-mapping for the brief_contradictions table. The `resolved` column
-/// is stored as INTEGER (0/1) in SQLite but exposed as a bool in Rust.
+/// is stored as INTEGER (0/1) in SQLite but exposed as Option<bool> in Rust.
 fn read_brief_contradiction_row(row: &rusqlite::Row) -> rusqlite::Result<BriefContradiction> {
-    let resolved_int: i64 = row.get(6)?;
+    let resolved_int: Option<i64> = row.get(6)?;
 
     Ok(BriefContradiction {
         id: row.get(0)?,
@@ -216,7 +216,7 @@ fn read_brief_contradiction_row(row: &rusqlite::Row) -> rusqlite::Result<BriefCo
         description: row.get(3)?,
         source_a: row.get(4)?,
         source_b: row.get(5)?,
-        resolved: resolved_int != 0,
+        resolved: resolved_int.map(|v| v != 0),
     })
 }
 
@@ -578,7 +578,7 @@ fn save_brief_impl(
                 contra.description,
                 contra.source_a,
                 contra.source_b,
-                contra.resolved as i64,
+                contra.resolved.map(|v| v as i64),
             ],
         )
         .map_err(|e| e.to_string())?;
@@ -951,7 +951,7 @@ mod tests {
                 description: "Timeline mismatch between Jira and Slack".to_string(),
                 source_a: Some("jira".to_string()),
                 source_b: Some("slack".to_string()),
-                resolved: false,
+                resolved: Some(false),
             }],
         }
     }
@@ -988,7 +988,7 @@ mod tests {
         // Verify nested contradictions
         assert_eq!(found.contradictions.len(), 1);
         assert_eq!(found.contradictions[0].severity, "medium");
-        assert_eq!(found.contradictions[0].resolved, false);
+        assert_eq!(found.contradictions[0].resolved, Some(false));
     }
 
     #[test]

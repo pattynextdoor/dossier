@@ -1,7 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { runCompilation } from '@/lib/compile';
 import { getBrief } from '@/lib/ipc';
-import type { PipelineResult, StructuredBrief, ReconciliationResult } from '@/pipeline/types';
+import type { PipelineResult, StructuredBrief, ReconciliationResult, ExtractedFacts } from '@/pipeline/types';
 import type { SourceType } from '@/types/sources';
 import { getConfiguredSources } from '@/lib/compile';
 
@@ -42,7 +42,11 @@ export function useBrief(ticketId: string | undefined): UseBriefReturn {
           const cachedResult: PipelineResult = {
             brief: JSON.parse(cached.markdown) as StructuredBrief,
             reconciliation: (cached.pass2Reconciled ?? {}) as ReconciliationResult,
-            extractions: [],
+            extractions: (cached.sourcesUsed ?? []).map((st) => ({
+              sourceType: st as SourceType,
+              facts: {} as ExtractedFacts,
+              tokenUsage: { input: 0, output: 0 },
+            })),
             tokenUsage: cached.tokenUsage ?? { pass1: 0, pass2: 0, pass3: 0, total: 0 },
             generationTimeMs: cached.generationTimeMs ?? 0,
             generatedAt: cached.generatedAt,

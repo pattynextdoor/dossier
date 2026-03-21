@@ -152,6 +152,7 @@ export async function runCompilation(
     const payloads = getDemoPayloads();
     const llm = createClaudeClient({ apiKey });
     const result = await compileBrief(payloads, llm, ticketId, { onProgress });
+    result.generatedAt = new Date().toISOString();
     const cached = mapResultToCache(ticketId, result);
     saveBrief(cached).catch((err) => console.warn('Failed to cache brief:', err));
     return result;
@@ -185,6 +186,7 @@ export async function runCompilation(
   // Run the synthesis pipeline
   const llm = createClaudeClient({ apiKey });
   const result = await compileBrief(payloads, llm, ticketId, { onProgress });
+  result.generatedAt = new Date().toISOString();
   const cached = mapResultToCache(ticketId, result);
   saveBrief(cached).catch((err) => console.warn('Failed to cache brief:', err));
   return result;
