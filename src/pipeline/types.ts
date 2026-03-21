@@ -273,4 +273,5 @@ export interface PipelineResult {
   extractions: SourceExtraction[];
   tokenUsage: { pass1: number; pass2: number; pass3: number; total: number };
   generationTimeMs: number;
+  generatedAt?: string;
 }

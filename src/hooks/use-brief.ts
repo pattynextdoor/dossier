@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { runCompilation } from '@/lib/compile';
-import type { PipelineResult } from '@/pipeline/types';
+import { getBrief } from '@/lib/ipc';
+import type { PipelineResult, StructuredBrief, ReconciliationResult } from '@/pipeline/types';
 import type { SourceType } from '@/types/sources';
 import { getConfiguredSources } from '@/lib/compile';
 
@@ -17,7 +18,7 @@ interface UseBriefReturn {
   stage: string;
   sources: SourceStatus[];
   error: string | null;
-  compile: () => void;
+  compile: (skipCache?: boolean) => void;
   retry: () => void;
 }
 
@@ -29,8 +30,31 @@ export function useBrief(ticketId: string | undefined): UseBriefReturn {
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef(false);
 
-  const compile = useCallback(async () => {
+  const compile = useCallback(async (skipCache = false) => {
     if (!ticketId) return;
+
+    // Check cache first -- if we have a complete cached brief, use it
+    // instead of re-running the full pipeline.
+    if (!skipCache) {
+      try {
+        const cached = await getBrief(ticketId);
+        if (cached && cached.status === 'complete' && cached.markdown) {
+          const cachedResult: PipelineResult = {
+            brief: JSON.parse(cached.markdown) as StructuredBrief,
+            reconciliation: (cached.pass2Reconciled ?? {}) as ReconciliationResult,
+            extractions: [],
+            tokenUsage: cached.tokenUsage ?? { pass1: 0, pass2: 0, pass3: 0, total: 0 },
+            generationTimeMs: cached.generationTimeMs ?? 0,
+            generatedAt: cached.generatedAt,
+          };
+          setResult(cachedResult);
+          setStatus('complete');
+          return;
+        }
+      } catch {
+        // Cache miss or error -- proceed with compilation
+      }
+    }
 
     abortRef.current = false;
     setStatus('loading');
@@ -91,7 +115,7 @@ export function useBrief(ticketId: string | undefined): UseBriefReturn {
   }, [ticketId]);
 
   const retry = useCallback(() => {
-    compile();
+    compile(true);
   }, [compile]);
 
   // Auto-compile when ticketId changes
