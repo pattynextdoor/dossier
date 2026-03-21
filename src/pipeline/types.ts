@@ -167,6 +167,91 @@ export const generatedBriefSchema = z.object({
 export type GeneratedBrief = z.infer<typeof generatedBriefSchema>;
 
 // ---------------------------------------------------------------------------
+// Pass 3: Structured brief output (replaces GeneratedBrief)
+// ---------------------------------------------------------------------------
+
+export const briefMetaSchema = z.object({
+  label: z.string(),
+  value: z.string(),
+});
+
+export type BriefMeta = z.infer<typeof briefMetaSchema>;
+
+export const briefPersonSchema = z.object({
+  name: z.string(),
+  initials: z.string(),
+  role: z.string(),
+  context: z.string(),
+  activityLevel: z.enum(['high', 'medium', 'low']),
+});
+
+export type BriefPerson = z.infer<typeof briefPersonSchema>;
+
+export const briefTimelineEventSchema = z.object({
+  date: z.string(),
+  description: z.string(),
+  sourceType: z.string(),
+  url: z.string().optional(),
+  quote: z.string().optional(),
+  sourceLabel: z.string().optional(),
+});
+
+export type BriefTimelineEvent = z.infer<typeof briefTimelineEventSchema>;
+
+export const briefQuestionSchema = z.object({
+  question: z.string(),
+  severity: z.enum(['warning', 'insight']),
+  raisedBy: z.string().optional(),
+  attribution: z.string().optional(),
+});
+
+export type BriefQuestion = z.infer<typeof briefQuestionSchema>;
+
+export const briefContradictionSchema = z.object({
+  severity: z.enum(['high', 'medium', 'low']),
+  description: z.string(),
+  factA: z.object({ claim: z.string(), source: z.string() }),
+  factB: z.object({ claim: z.string(), source: z.string() }),
+  resolution: z.string().optional(),
+});
+
+export type BriefContradiction = z.infer<typeof briefContradictionSchema>;
+
+export const briefBlockerSchema = z.object({
+  description: z.string(),
+  owner: z.string().optional(),
+  sourceType: z.string().optional(),
+  url: z.string().optional(),
+});
+
+export type BriefBlocker = z.infer<typeof briefBlockerSchema>;
+
+export const briefReadingItemSchema = z.object({
+  title: z.string(),
+  url: z.string(),
+  sourceType: z.string(),
+  why: z.string(),
+});
+
+export type BriefReadingItem = z.infer<typeof briefReadingItemSchema>;
+
+export const structuredBriefSchema = z.object({
+  ticketTitle: z.string(),
+  summary: z.string(),
+  currentApproach: z.string(),
+  meta: z.array(briefMetaSchema),
+  keyPeople: z.array(briefPersonSchema),
+  timeline: z.array(briefTimelineEventSchema),
+  openQuestions: z.array(briefQuestionSchema),
+  contradictions: z.array(briefContradictionSchema),
+  blockers: z.array(briefBlockerSchema),
+  recommendedReading: z.array(briefReadingItemSchema),
+  agentFormat: z.string(),
+});
+
+export type StructuredBrief = z.infer<typeof structuredBriefSchema>;
+
+// ---------------------------------------------------------------------------
 // Pipeline orchestration
 // ---------------------------------------------------------------------------
 
@@ -183,7 +268,7 @@ export interface PipelineOpts {
 }
 
 export interface PipelineResult {
-  brief: GeneratedBrief;
+  brief: StructuredBrief;
   reconciliation: ReconciliationResult;
   extractions: SourceExtraction[];
   tokenUsage: { pass1: number; pass2: number; pass3: number; total: number };
