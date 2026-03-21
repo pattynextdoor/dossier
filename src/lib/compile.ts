@@ -1,0 +1,114 @@
+import { getSetting } from '@/lib/ipc';
+import { jiraConnector, githubConnector } from '@/connectors';
+import { compileBrief, createClaudeClient } from '@/pipeline';
+import type { SourceType, SourcePayload, TicketRef } from '@/types/sources';
+import type { PipelineResult } from '@/pipeline/types';
+
+/**
+ * Check which sources have all required credentials configured.
+ *
+ * Each source needs a specific set of settings to be present. We check
+ * them in parallel per-source and only include sources where every
+ * required field is non-null.
+ */
+export async function getConfiguredSources(): Promise<SourceType[]> {
+  const configured: SourceType[] = [];
+
+  // Check Jira -- needs base URL, email, and API token
+  const [jiraUrl, jiraEmail, jiraToken] = await Promise.all([
+    getSetting<string>('jira_base_url'),
+    getSetting<string>('jira_email'),
+    getSetting<string>('jira_api_token'),
+  ]);
+  if (jiraUrl && jiraEmail && jiraToken) configured.push('jira');
+
+  // Check GitHub -- needs PAT, owner, and repo
+  const [ghPat, ghOwner, ghRepo] = await Promise.all([
+    getSetting<string>('github_pat'),
+    getSetting<string>('github_owner'),
+    getSetting<string>('github_repo'),
+  ]);
+  if (ghPat && ghOwner && ghRepo) configured.push('github');
+
+  return configured;
+}
+
+/**
+ * Fetch source data from all connected sources in parallel.
+ *
+ * Uses Promise.allSettled so a single failing source doesn't block
+ * the others. Only successfully-fetched payloads are returned.
+ */
+export async function fetchSources(
+  ticketRef: TicketRef,
+  sources: SourceType[],
+  onProgress?: (stage: string) => void,
+): Promise<SourcePayload[]> {
+  const connectors = {
+    jira: jiraConnector,
+    github: githubConnector,
+  };
+
+  const results = await Promise.allSettled(
+    sources.map(async (sourceType) => {
+      onProgress?.(`fetching:${sourceType}`);
+      const connector = connectors[sourceType as keyof typeof connectors];
+      if (!connector) throw new Error(`No connector for ${sourceType}`);
+      return connector.fetchContext(ticketRef);
+    }),
+  );
+
+  return results
+    .filter(
+      (r): r is PromiseFulfilledResult<SourcePayload> =>
+        r.status === 'fulfilled',
+    )
+    .map((r) => r.value);
+}
+
+/**
+ * Run the full compilation flow:
+ * 1. Retrieve the Anthropic API key from settings
+ * 2. Determine which sources are configured
+ * 3. Fetch from all connected sources in parallel
+ * 4. Run the 3-pass synthesis pipeline (extract -> reconcile -> generate)
+ */
+export async function runCompilation(
+  ticketId: string,
+  onProgress?: (stage: string) => void,
+): Promise<PipelineResult> {
+  // Get LLM API key
+  const apiKey = await getSetting<string>('anthropic_api_key');
+  if (!apiKey) {
+    throw new Error('No Anthropic API key configured. Add it in Settings.');
+  }
+
+  // Check configured sources
+  const sources = await getConfiguredSources();
+  if (sources.length === 0) {
+    throw new Error(
+      'No sources connected. Configure at least one source in Settings.',
+    );
+  }
+
+  onProgress?.('initializing');
+
+  // Create ticket ref -- assume Jira-style ID if Jira is configured,
+  // otherwise fall back to Linear
+  const ticketRef: TicketRef = {
+    externalId: ticketId,
+    sourceType: sources.includes('jira') ? 'jira' : 'linear',
+  };
+
+  // Fetch from all connected sources
+  const payloads = await fetchSources(ticketRef, sources, onProgress);
+  if (payloads.length === 0) {
+    throw new Error(
+      'All source fetches failed. Check your credentials in Settings.',
+    );
+  }
+
+  // Run the synthesis pipeline
+  const llm = createClaudeClient({ apiKey });
+  return compileBrief(payloads, llm, ticketId, { onProgress });
+}
