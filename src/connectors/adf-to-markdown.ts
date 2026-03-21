@@ -3,7 +3,7 @@
 // This lives in the connector layer because format conversion is mechanical
 // work that belongs here, not in the synthesis pipeline.
 
-interface AdfNode {
+export interface AdfNode {
   type: string;
   attrs?: Record<string, unknown>;
   content?: AdfNode[];
@@ -29,11 +29,13 @@ function defaultContext(): ConvertContext {
 
 /**
  * Convert an ADF JSON document (or null/undefined) to a markdown string.
+ * Accepts `unknown` so callers don't need to cast API responses.
  */
-export function adfToMarkdown(doc: AdfNode | null | undefined): string {
-  if (!doc) return "";
-  if (!doc.content || doc.content.length === 0) return "";
-  return convertNodes(doc.content, defaultContext()).trimEnd() + "\n";
+export function adfToMarkdown(doc: unknown): string {
+  if (!doc || typeof doc !== "object") return "";
+  const node = doc as AdfNode;
+  if (!node.content || node.content.length === 0) return "";
+  return convertNodes(node.content, defaultContext()).trimEnd() + "\n";
 }
 
 function convertNodes(nodes: AdfNode[], ctx: ConvertContext): string {
