@@ -1,0 +1,115 @@
+@font-face {
+  font-family: 'Geist Sans';
+  src: url('/fonts/Geist-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/GeistMono-Variable.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 222 80% 4%;
+    --foreground: 0 0% 93%;
+    --card: 225 33% 4%;
+    --card-foreground: 0 0% 93%;
+    --popover: 228 25% 5%;
+    --popover-foreground: 0 0% 93%;
+    --primary: 0 0% 93%;
+    --primary-foreground: 222 80% 4%;
+    --secondary: 0 0% 7%;
+    --secondary-foreground: 0 0% 53%;
+    --muted: 0 0% 7%;
+    --muted-foreground: 0 0% 53%;
+    --accent: 0 0% 7%;
+    --accent-foreground: 0 0% 93%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 93%;
+    --border: 0 0% 10%;
+    --input: 0 0% 10%;
+    --ring: 0 0% 20%;
+    --radius: 0.5rem;
+  }
+}
+
+:root {
+  /* App color tokens */
+  --bg: #020617;
+  --surface-hover: #111111;
+  --card-bg: #0a0c14;
+  --ds-primary: #EDEDED;
+  --body: #B4B4BD;
+  --ds-secondary: #888888;
+  --ds-tertiary: #555555;
+  --ds-border: #1A1A1A;
+
+  /* Source brand colors */
+  --jira: #4c9aff;
+  --slack: #E01E5A;
+  --confluence: #1868DB;
+  --github: #EDEDED;
+  --granola: #F59E0B;
+
+  /* Semantic colors */
+  --warning: #FBBF24;
+  --insight: #A78BFA;
+  --success: #22c55e;
+
+  /* Fonts */
+  --font-sans: 'Geist Sans', 'geist-sans', -apple-system, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', 'geist-mono', ui-monospace, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Film grain overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  opacity: 0.012;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Selection */
+::selection {
+  background: rgba(237, 237, 237, 0.12);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--ds-border); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--ds-tertiary); }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

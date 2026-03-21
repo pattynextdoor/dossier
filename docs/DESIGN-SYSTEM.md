@@ -44,14 +44,11 @@
 ### Font Stack
 
 ```css
---font-sans: 'Inter', -apple-system, system-ui, sans-serif;
---font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, monospace;
+--font-sans: 'Geist Sans', 'geist-sans', -apple-system, system-ui, sans-serif;
+--font-mono: 'Geist Mono', 'geist-mono', ui-monospace, monospace;
 ```
 
-**Import:**
-```css
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-```
+**Loaded via `@font-face` in `src/index.css`** using variable font files from `public/fonts/` (sourced from the `geist` npm package).
 
 ### Type Scale
 
