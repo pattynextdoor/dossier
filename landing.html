@@ -418,7 +418,7 @@
 
     .section-label {
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 500;
       letter-spacing: 0.15em;
       text-transform: uppercase;
@@ -552,29 +552,64 @@
        HOW IT WORKS
        ======================================== */
     .steps {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 2px;
-      background: var(--border);
-      border-radius: 12px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
       overflow: hidden;
     }
 
-    .step {
-      background: var(--surface);
-      padding: clamp(32px, 4vw, 56px);
-      position: relative;
-      transition: background 0.3s var(--ease-quart-out);
+    /* Particle trail spine between steps */
+    .steps::before {
+      content: "";
+      position: absolute;
+      left: 28px;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: linear-gradient(to bottom,
+        transparent 0%,
+        var(--border) 5%,
+        var(--border) 95%,
+        transparent 100%
+      );
     }
 
-    .step:hover { background: var(--surface-hover); }
+    .step {
+      position: relative;
+      padding: clamp(32px, 4vw, 48px) clamp(32px, 4vw, 48px) clamp(32px, 4vw, 48px) 72px;
+      transition: background 0.3s var(--ease-quart-out);
+    }
 
     .step-number {
       font-family: var(--font-mono);
       font-size: 11px;
       color: var(--accent);
       letter-spacing: 0.1em;
-      margin-bottom: 24px;
+      margin-bottom: 16px;
+      position: absolute;
+      left: 16px;
+      top: clamp(32px, 4vw, 48px);
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      z-index: 1;
+    }
+
+    /* WebGL particle trail canvas behind steps */
+    .trail-canvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 80px;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
     }
 
     .step-title {
@@ -603,11 +638,85 @@
       border: 1px solid var(--border);
       position: relative;
       overflow: hidden;
+      max-width: 360px;
+    }
+
+    .step-visual.extraction-visual {
+      max-width: 100%;
     }
 
     .step-visual .highlight { color: var(--accent); }
 
-    /* Step 1: blinking cursor */
+    /* Step 1: physical ticket card */
+    .ticket-card {
+      margin-top: 32px;
+      max-width: 280px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      font-family: var(--font-body);
+      transition: transform 0.3s var(--ease-expo-out), box-shadow 0.3s;
+    }
+
+    .ticket-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .ticket-card-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .ticket-card-header img {
+      width: 16px;
+      height: 16px;
+    }
+
+    .ticket-card-id {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--accent);
+    }
+
+    .ticket-card-status {
+      margin-left: auto;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--bg);
+      background: var(--accent);
+      padding: 2px 8px;
+      border-radius: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .ticket-card-body {
+      padding: 16px;
+    }
+
+    .ticket-card-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .ticket-card-meta {
+      display: flex;
+      gap: 16px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-tertiary);
+    }
+
     .cursor-blink {
       display: inline-block;
       width: 7px;
@@ -684,7 +793,123 @@
       flex-shrink: 0;
     }
 
-    /* Step 3: colored sections */
+    /* Step 3: physical dossier card */
+    .dossier-card {
+      margin-top: 32px;
+      max-width: 320px;
+      position: relative;
+      transition: transform 0.3s var(--ease-expo-out), box-shadow 0.3s;
+    }
+
+    .dossier-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .dossier-tab {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      color: var(--accent);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      padding: 6px 16px 4px;
+      border-radius: 6px 6px 0 0;
+      margin-left: 16px;
+    }
+
+    .dossier-inner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0 8px 8px 8px;
+      padding: 20px;
+    }
+
+    .dossier-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .dossier-ref {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-tertiary);
+      letter-spacing: 0.08em;
+    }
+
+    .dossier-stamp {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      padding: 2px 10px;
+      border-radius: 3px;
+    }
+
+    .dossier-subject {
+      font-size: 13px;
+      color: var(--text-primary);
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    .dossier-subject-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-tertiary);
+      margin-right: 4px;
+      opacity: 0.5;
+    }
+
+    .dossier-divider {
+      height: 1px;
+      background: var(--border);
+      margin-bottom: 14px;
+    }
+
+    .dossier-sections {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+
+    .dossier-section-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .dossier-section-row .count {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-tertiary);
+    }
+
+    .dossier-section-row .count.highlight {
+      color: var(--accent);
+    }
+
+    .dossier-footer {
+      display: flex;
+      gap: 16px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-tertiary);
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
     .brief-outline-item {
       display: flex;
       align-items: center;
@@ -711,55 +936,73 @@
        ======================================== */
 
     /* Aurora/glow background behind the window */
-    .brief-scene {
+    .brief-section {
       position: relative;
-      padding: 60px 40px 40px;
-      border-radius: 20px;
       overflow: hidden;
     }
 
+    /* CSS ambient glow — five source-colored orbs that drift subtly */
+    .brief-section::before {
+      content: "";
+      position: absolute;
+      inset: -30% -20%;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 50% 50% at 10% 30%, rgba(76, 154, 255, 0.25) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 45% at 85% 15%, rgba(224, 30, 90, 0.15) 0%, transparent 70%),
+        radial-gradient(ellipse 50% 40% at 50% 60%, rgba(24, 104, 219, 0.20) 0%, transparent 65%),
+        radial-gradient(ellipse 35% 55% at 90% 80%, rgba(245, 158, 11, 0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 70% 70% at 50% 45%, rgba(91, 184, 154, 0.10) 0%, transparent 50%);
+      animation: brief-aurora 20s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes brief-aurora {
+      0% { transform: translate(0, 0) scale(1); opacity: 0.7; }
+      33% { transform: translate(3%, -2%) scale(1.03); opacity: 1; }
+      66% { transform: translate(-2%, 3%) scale(0.97); opacity: 0.85; }
+      100% { transform: translate(1%, -1%) scale(1.01); opacity: 1; }
+    }
+
+    /* Focused glow halo behind the brief window */
     .brief-scene::before {
       content: "";
       position: absolute;
-      inset: 0;
+      top: 50%;
+      left: 50%;
+      width: 120%;
+      height: 140%;
+      transform: translate(-50%, -50%);
       background:
-        radial-gradient(ellipse at 25% 40%, rgba(76, 154, 255, 0.08) 0%, transparent 50%),
-        radial-gradient(ellipse at 75% 60%, rgba(167, 139, 250, 0.06) 0%, transparent 50%),
-        radial-gradient(ellipse at 50% 30%, rgba(91, 184, 154, 0.05) 0%, transparent 40%);
-      animation: aurora-shift 12s ease-in-out infinite alternate;
+        radial-gradient(ellipse 60% 50% at 50% 50%, rgba(76, 154, 255, 0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 40% 45%, rgba(91, 184, 154, 0.05) 0%, transparent 50%),
+        radial-gradient(ellipse 40% 60% at 60% 55%, rgba(24, 104, 219, 0.04) 0%, transparent 50%);
+      z-index: -1;
       pointer-events: none;
+      filter: blur(40px);
     }
 
-    @keyframes aurora-shift {
-      0% { opacity: 0.7; filter: hue-rotate(0deg); }
-      50% { opacity: 1; filter: hue-rotate(8deg); }
-      100% { opacity: 0.8; filter: hue-rotate(-5deg); }
+
+    .brief-section .container {
+      position: relative;
+      z-index: 2;
     }
 
-    /* Floating grid pattern behind window */
-    .brief-scene::after {
-      content: "";
-      position: absolute;
-      inset: -20%;
-      background-image:
-        linear-gradient(rgba(91, 184, 154, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(91, 184, 154, 0.03) 1px, transparent 1px);
-      background-size: 40px 40px;
-      transform: perspective(500px) rotateX(35deg);
-      pointer-events: none;
-      mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
-      -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+    .brief-scene {
+      position: relative;
     }
 
-    /* Window chrome */
+    /* The mock app window — glow border makes it the focal point */
     .brief-window {
       position: relative;
       border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.06);
       overflow: hidden;
+      border: 1px solid rgba(91, 184, 154, 0.18);
       box-shadow:
-        0 4px 24px rgba(0, 0, 0, 0.4),
-        0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+        0 0 80px rgba(76, 154, 255, 0.10),
+        0 0 160px rgba(24, 104, 219, 0.06),
+        0 0 40px rgba(91, 184, 154, 0.08),
+        0 8px 60px rgba(0, 0, 0, 0.5);
     }
 
     .brief-titlebar {
@@ -802,23 +1045,6 @@
       overflow: hidden;
     }
 
-    /* Scan lines for intelligence doc feel */
-    .brief-preview::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: repeating-linear-gradient(
-        0deg,
-        transparent 0px,
-        transparent 3px,
-        rgba(91, 184, 154, 0.008) 3px,
-        rgba(91, 184, 154, 0.008) 4px
-      );
-      pointer-events: none;
-      z-index: 1;
-    }
-
-    /* Bottom fade */
     .brief-preview::after {
       content: "";
       position: absolute;
@@ -1031,90 +1257,166 @@
     }
 
     /* ========================================
-       FEATURES — Bento grid
+       WHY DOSSIER — Typographic countdown
        ======================================== */
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-template-rows: auto auto;
-      gap: 2px;
-      background: var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-    }
-
-    .feature-card {
-      background: var(--surface);
-      padding: clamp(28px, 3.5vw, 44px);
-      transition: background 0.3s var(--ease-quart-out);
+    .why-scroll-outer {
+      height: 400vh;
       position: relative;
     }
 
-    /* First row: 2 wide cards */
-    .feature-card:nth-child(1) { grid-column: span 2; }
-    .feature-card:nth-child(2) { grid-column: span 1; }
-
-    /* Second row: 1 narrow + 2 wide */
-    .feature-card:nth-child(3) { grid-column: span 1; }
-    .feature-card:nth-child(4) { grid-column: span 2; }
-
-    /* Third row */
-    .feature-card:nth-child(5) { grid-column: span 2; }
-    .feature-card:nth-child(6) { grid-column: span 1; }
-
-    .feature-card:hover { background: var(--surface-hover); }
-
-    .feature-icon {
-      width: 36px;
-      height: 36px;
+    .why-sticky {
+      position: sticky;
+      top: 0;
+      height: 100vh;
       display: flex;
       align-items: center;
-      justify-content: center;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      margin-bottom: 20px;
-      color: var(--text-secondary);
-    }
-
-    .feature-icon svg {
-      width: 18px;
-      height: 18px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 1.75;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
-
-    .feature-title {
-      font-family: var(--font-display);
-      font-size: 18px;
-      font-weight: 400;
-      letter-spacing: -0.01em;
-      margin-bottom: 10px;
-    }
-
-    .feature-desc {
-      font-size: 13px;
-      line-height: 1.65;
-      color: var(--text-secondary);
-    }
-
-    /* Visual flourish on the wide "local-first" card */
-    .feature-card--hero {
       overflow: hidden;
     }
 
-    .feature-card--hero::after {
-      content: "";
-      position: absolute;
-      top: -30%;
-      right: -10%;
-      width: 200px;
-      height: 200px;
-      background: radial-gradient(circle, rgba(34, 197, 94, 0.04) 0%, transparent 70%);
-      pointer-events: none;
+    .why-inner {
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 clamp(24px, 5vw, 80px);
+    }
+
+    .why-label {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 48px;
+      opacity: 0;
+      transition: opacity 0.6s var(--ease-quart-out);
+    }
+
+    .why-label.is-visible { opacity: 1; }
+
+    /* Noise lines — the escalating count */
+    .why-noise {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 64px;
+    }
+
+    .why-noise-line {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4.5vw, 56px);
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.5s var(--ease-expo-out), transform 0.5s var(--ease-expo-out);
+    }
+
+    .why-noise-line.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .why-noise-line .num {
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-weight: 400;
+    }
+
+    .why-noise-line .source-hint {
+      color: var(--text-tertiary);
+      font-size: 0.55em;
+      font-family: var(--font-body);
+      font-weight: 400;
+      font-style: italic;
+      margin-left: 2px;
+    }
+
+    /* Divider between noise and resolution */
+    .why-divider {
+      width: 60px;
+      height: 1px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+      border: none;
+      margin: 40px 0;
+      opacity: 0;
+      transition: opacity 0.6s var(--ease-quart-out);
+    }
+
+    .why-divider.is-visible { opacity: 1; }
+
+    /* Resolution line */
+    .why-resolution {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 6vw, 80px);
+      font-weight: 400;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.8s var(--ease-expo-out), transform 0.8s var(--ease-expo-out);
+    }
+
+    .why-resolution.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .why-resolution .accent {
+      background: linear-gradient(135deg, var(--accent) 0%, #82d4b4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    /* Feature list */
+    .why-features-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-top: 64px;
+      margin-bottom: 8px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      opacity: 0;
+      transition: opacity 0.6s var(--ease-quart-out) 0.2s;
+    }
+
+    .why-features-label.is-visible { opacity: 1; }
+
+    .why-features {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px 40px;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.8s var(--ease-expo-out) 0.3s, transform 0.8s var(--ease-expo-out) 0.3s;
+    }
+
+    .why-features.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .why-feature {
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .why-feature-name {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .why-feature-desc {
+      color: var(--text-tertiary);
+      margin-left: 4px;
     }
 
     /* ========================================
@@ -1320,9 +1622,11 @@
        RESPONSIVE
        ======================================== */
     @media (max-width: 768px) {
-      .steps { grid-template-columns: 1fr; }
-      .features-grid { grid-template-columns: 1fr; }
-      .feature-card:nth-child(n) { grid-column: span 1; }
+      .steps::before { left: 20px; }
+      .step { padding-left: 56px; }
+      .step-number { left: 8px; }
+      .why-scroll-outer { height: 300vh; }
+      .why-features { grid-template-columns: 1fr; }
       .brief-scene { padding: 32px 16px 24px; }
       .hero-title { font-size: clamp(32px, 10vw, 56px); }
       .nav-links a:not(.nav-cta) { display: none; }
@@ -1360,6 +1664,12 @@
       .hero-overline, .hero-sub, .hero-actions, nav, .hero-scroll-hint {
         opacity: 1; transform: none;
       }
+      .why-label, .why-noise-line, .why-divider, .why-resolution, .why-features-label, .why-features {
+        opacity: 1;
+        transform: none;
+      }
+      .why-scroll-outer { height: auto; }
+      .why-sticky { position: relative; height: auto; min-height: 100vh; }
     }
   </style>
 </head>
@@ -1435,13 +1745,26 @@
     <div class="container">
       <div class="section-label reveal">How it works</div>
       <div class="steps reveal-stagger">
-        <!-- Step 1: Input -->
+        <!-- WebGL particle trail -->
+        <canvas class="trail-canvas" id="trail-canvas"></canvas>
+        <!-- Step 1: Input — physical ticket card -->
         <div class="step reveal" style="--i: 0">
           <div class="step-number">01</div>
           <h3 class="step-title">Enter a ticket</h3>
           <p class="step-desc">Paste a ticket ID or URL. Dossier identifies the source and starts gathering.</p>
-          <div class="step-visual">
-            <span class="highlight">&gt;</span> ENG-4521<span class="cursor-blink"></span>
+          <div class="ticket-card">
+            <div class="ticket-card-header">
+              <img src="https://cdn.simpleicons.org/jira/4c9aff" alt="Jira">
+              <span class="ticket-card-id">ENG-4521</span>
+              <span class="ticket-card-status">In Progress</span>
+            </div>
+            <div class="ticket-card-body">
+              <div class="ticket-card-title">Migrate payment webhooks to async processing</div>
+              <div class="ticket-card-meta">
+                <span>Sprint 14</span>
+                <span>3 subtasks</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1468,40 +1791,58 @@
           </div>
         </div>
 
-        <!-- Step 3: Brief compiled -->
+        <!-- Step 3: Brief compiled — physical dossier -->
         <div class="step reveal" style="--i: 2">
           <div class="step-number">03</div>
           <h3 class="step-title">Brief compiled</h3>
           <p class="step-desc">A structured intelligence brief with a decision trail, key people, code changes, and gaps identified.</p>
-          <div class="step-visual">
-            <div class="brief-outline-item">
-              <span class="brief-outline-dot" style="background: #22c55e;"></span>
-              <span>Summary</span>
-            </div>
-            <div class="brief-outline-item">
-              <span class="brief-outline-dot" style="background: #4c9aff;"></span>
-              <span>Decision Trail</span>
-              <span class="count highlight">8 events</span>
-            </div>
-            <div class="brief-outline-item">
-              <span class="brief-outline-dot" style="background: var(--text-secondary);"></span>
-              <span>Key People</span>
-              <span class="count">4</span>
-            </div>
-            <div class="brief-outline-item">
-              <span class="brief-outline-dot" style="background: var(--text-secondary);"></span>
-              <span>Code Changes</span>
-              <span class="count">2 PRs</span>
-            </div>
-            <div class="brief-outline-item">
-              <span class="brief-outline-dot" style="background: #fbbf24;"></span>
-              <span>Open Questions</span>
-              <span class="count highlight">2</span>
-            </div>
-            <div class="brief-outline-item">
-              <span class="brief-outline-dot" style="background: #ef4444;"></span>
-              <span>Contradictions</span>
-              <span class="count highlight">1</span>
+          <div class="dossier-card">
+            <div class="dossier-tab">DOSSIER</div>
+            <div class="dossier-inner">
+              <div class="dossier-header">
+                <div class="dossier-ref">BRIEF-2026-0314</div>
+                <div class="dossier-stamp">COMPILED</div>
+              </div>
+              <div class="dossier-subject">
+                <span class="dossier-subject-label">RE:</span> ENG-4521 &mdash; Migrate payment webhooks
+              </div>
+              <div class="dossier-divider"></div>
+              <div class="dossier-sections">
+                <div class="dossier-section-row">
+                  <span class="brief-outline-dot" style="background: #22c55e;"></span>
+                  <span>Summary</span>
+                </div>
+                <div class="dossier-section-row">
+                  <span class="brief-outline-dot" style="background: #4c9aff;"></span>
+                  <span>Decision Trail</span>
+                  <span class="count highlight">8 events</span>
+                </div>
+                <div class="dossier-section-row">
+                  <span class="brief-outline-dot" style="background: var(--text-secondary);"></span>
+                  <span>Key People</span>
+                  <span class="count">4</span>
+                </div>
+                <div class="dossier-section-row">
+                  <span class="brief-outline-dot" style="background: var(--text-secondary);"></span>
+                  <span>Code Changes</span>
+                  <span class="count">2 PRs</span>
+                </div>
+                <div class="dossier-section-row">
+                  <span class="brief-outline-dot" style="background: #fbbf24;"></span>
+                  <span>Open Questions</span>
+                  <span class="count highlight">2</span>
+                </div>
+                <div class="dossier-section-row">
+                  <span class="brief-outline-dot" style="background: #ef4444;"></span>
+                  <span>Contradictions</span>
+                  <span class="count highlight">1</span>
+                </div>
+              </div>
+              <div class="dossier-footer">
+                <span>5 sources</span>
+                <span>32 signals</span>
+                <span>compiled 4s ago</span>
+              </div>
             </div>
           </div>
         </div>
@@ -1510,7 +1851,7 @@
   </section>
 
   <!-- ============ BRIEF PREVIEW ============ -->
-  <section class="section section--bordered">
+  <section class="section section--bordered brief-section" id="brief-section">
     <div class="container">
       <div class="section-label reveal">What you get</div>
       <div class="brief-scene reveal">
@@ -1519,137 +1860,101 @@
             <div class="titlebar-dots"><span></span><span></span><span></span></div>
             <span class="titlebar-text">Dossier &mdash; ENG-4521</span>
           </div>
-        <div class="brief-preview">
-          <!-- Shield watermark -->
-          <svg class="brief-watermark" viewBox="0 0 1200 1200" xmlns="http://www.w3.org/2000/svg">
-            <path d="m612.1 846.89c-205.82-90.703-282.66-193.6-230.44-308.63 0.046875-0.046874 0.046875-0.09375 0.09375-0.14062 57.234-100.97 40.969-184.08-48.703-249.32 0 0 18-24 53.953-71.953 0.46875-0.65625 1.3125-0.89062 2.0625-0.65625 69.938 22.453 145.92 12.703 207.71-25.922 10.125-6.3281 22.172-6.3281 32.25 0 61.781 38.625 137.76 48.375 207.71 25.922 0.75-0.23438 1.5938 0 2.0625 0.65625 35.953 47.953 53.953 71.953 53.953 71.953-89.672 65.25-105.94 148.36-48.703 249.32 0.046875 0.046874 0.046875 0.09375 0.09375 0.14062 52.219 115.08-24.609 217.92-230.44 308.63-0.5625 0.1875-1.0781 0.1875-1.5938 0z" fill-rule="evenodd"/>
-          </svg>
-
-          <!-- Document reference -->
-          <div class="brief-ref">
-            <span>BRIEF-2026-0314 // 5 sources // compiled in 4.2s</span>
-            <span class="ref-classification">DOSSIER</span>
-          </div>
-
-          <div class="brief-header">
-            <div>
-              <div class="brief-ticket">ENG-4521</div>
-              <div class="brief-title-text">Migrate payment webhooks to async processing</div>
-              <div class="brief-meta">
-                <span>5 sources</span>
-                <span>32 signals</span>
-                <span>compiled 4s ago</span>
+          <div class="brief-preview">
+            <div class="brief-ref">
+              <span>BRIEF-2026-0314 // 5 sources // compiled in 4.2s</span>
+              <span class="ref-classification">DOSSIER</span>
+            </div>
+            <div class="brief-header">
+              <div>
+                <div class="brief-ticket">ENG-4521</div>
+                <div class="brief-title-text">Migrate payment webhooks to async processing</div>
+                <div class="brief-meta">
+                  <span>5 sources</span>
+                  <span>32 signals</span>
+                  <span>compiled 4s ago</span>
+                </div>
+              </div>
+              <div class="brief-status">
+                <span class="dot"></span>
+                Current
               </div>
             </div>
-            <div class="brief-status">
-              <span class="dot"></span>
-              Current
-            </div>
-          </div>
-
-          <div class="brief-section-label">Summary</div>
-          <p class="brief-body">
-            Payment webhook processing is moving from synchronous to async via a new job queue. <strong>The Confluence spec describes a Redis-backed queue</strong>, but the most recent Slack discussion (Mar 14) shifted consensus to <strong>Postgres-backed with SKIP LOCKED</strong>. Two PRs are in flight. The spec has not been updated to reflect the architectural change.
-          </p>
-
-          <div class="brief-section-label">Decision Trail</div>
-          <div class="brief-timeline-item">
-            <span class="tl-date">Mar 8</span>
-            <div>
-              <div class="tl-text">Initial spec published proposing Redis-backed job queue with Bull processor</div>
-              <div class="tl-source">
-                <img src="https://cdn.simpleicons.org/confluence/1868DB" alt="" width="10" height="10">
-                confluence
+            <div class="brief-section-label">Summary</div>
+            <p class="brief-body">
+              Payment webhook processing is moving from synchronous to async via a new job queue. <strong>The Confluence spec describes a Redis-backed queue</strong>, but the most recent Slack discussion (Mar 14) shifted consensus to <strong>Postgres-backed with SKIP LOCKED</strong>. Two PRs are in flight. The spec has not been updated to reflect the architectural change.
+            </p>
+            <div class="brief-section-label">Decision Trail</div>
+              <div class="brief-timeline-item">
+                <span class="tl-date">Mar 8</span>
+                <div>
+                  <div class="tl-text">Initial spec published proposing Redis-backed job queue with Bull processor</div>
+                  <div class="tl-source">
+                    <img src="https://cdn.simpleicons.org/confluence/1868DB" alt="" width="10" height="10">
+                    confluence
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div class="brief-timeline-item">
-            <span class="tl-date">Mar 12</span>
-            <div>
-              <div class="tl-text"><strong>Diana Rogers</strong> raised concerns about Redis persistence guarantees for payment-critical jobs in #eng-payments</div>
-              <div class="tl-source">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="#E01E5A" xmlns="http://www.w3.org/2000/svg"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
-                slack
+              <div class="brief-timeline-item">
+                <span class="tl-date">Mar 12</span>
+                <div>
+                  <div class="tl-text"><strong>Diana Rogers</strong> raised concerns about Redis persistence guarantees for payment-critical jobs in #eng-payments</div>
+                  <div class="tl-source">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="#E01E5A" xmlns="http://www.w3.org/2000/svg"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
+                    slack
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div class="brief-timeline-item">
-            <span class="tl-date">Mar 14</span>
-            <div>
-              <div class="tl-text">Team aligned on Postgres SKIP LOCKED approach. <strong>Earl Bennett</strong>: &ldquo;Let&rsquo;s not add Redis as a dependency for this.&rdquo;</div>
-              <div class="tl-source">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="#E01E5A" xmlns="http://www.w3.org/2000/svg"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
-                slack
+              <div class="brief-timeline-item">
+                <span class="tl-date">Mar 14</span>
+                <div>
+                  <div class="tl-text">Team aligned on Postgres SKIP LOCKED approach. <strong>Earl Bennett</strong>: &ldquo;Let&rsquo;s not add Redis as a dependency for this.&rdquo;</div>
+                  <div class="tl-source">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="#E01E5A" xmlns="http://www.w3.org/2000/svg"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
+                    slack
+                  </div>
+                </div>
               </div>
             </div>
           </div>
 
-          <div class="brief-warning">
-            <div class="label">
-              <!-- Lucide: alert-triangle -->
-              <svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-              Open Question
+            <div class="brief-warning">
+              <div class="label">
+                <svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                Open Question
+              </div>
+              The Confluence spec (last edited Mar 9) still describes the Redis approach. No one has updated it to reflect the Postgres decision from Mar 14. Which is the source of truth?
             </div>
-            The Confluence spec (last edited Mar 9) still describes the Redis approach. No one has updated it to reflect the Postgres decision from Mar 14. Which is the source of truth?
           </div>
-        </div>
         </div><!-- /brief-window -->
       </div><!-- /brief-scene -->
     </div>
   </section>
 
-  <!-- ============ FEATURES ============ -->
+  <!-- ============ WHY DOSSIER — typographic countdown ============ -->
   <section class="section section--bordered" id="features">
-    <div class="container">
-      <div class="section-label reveal">Why Dossier</div>
-      <div class="features-grid reveal-stagger">
-        <div class="feature-card feature-card--hero reveal" style="--i: 0">
-          <div class="feature-icon">
-            <!-- Lucide: shield -->
-            <svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+    <div class="why-scroll-outer" id="why-scroll">
+      <div class="why-sticky">
+        <div class="why-inner">
+          <div class="why-label" id="why-label">Why Dossier</div>
+          <div class="why-noise" id="why-noise">
+            <div class="why-noise-line" data-step="1"><span class="num">6</span> Slack threads.</div>
+            <div class="why-noise-line" data-step="2"><span class="num">3</span> Confluence pages.</div>
+            <div class="why-noise-line" data-step="3"><span class="num">2</span> open PRs.</div>
+            <div class="why-noise-line" data-step="4"><span class="num">47</span> Jira comments.</div>
+            <div class="why-noise-line" data-step="5"><span class="num">1</span> stale spec. <span class="source-hint">(no one updated it)</span></div>
           </div>
-          <h3 class="feature-title">Local-first</h3>
-          <p class="feature-desc">Your data never leaves your machine. No cloud. No telemetry. SQLite database on disk. Credentials in the system keychain.</p>
-        </div>
-        <div class="feature-card reveal" style="--i: 1">
-          <div class="feature-icon">
-            <!-- Lucide: layers -->
-            <svg viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+          <hr class="why-divider" id="why-divider">
+          <div class="why-resolution" id="why-resolution"><span class="accent">1 brief.</span></div>
+          <div class="why-features-label" id="why-features-label">What you get</div>
+          <div class="why-features" id="why-features">
+            <div class="why-feature"><span class="why-feature-name">Local-first</span><span class="why-feature-desc"> — data never leaves your machine</span></div>
+            <div class="why-feature"><span class="why-feature-name">Cross-source synthesis</span><span class="why-feature-desc"> — not summaries, reconciliation</span></div>
+            <div class="why-feature"><span class="why-feature-name">Contradictions flagged</span><span class="why-feature-desc"> — stale docs surfaced automatically</span></div>
+            <div class="why-feature"><span class="why-feature-name">Structured briefs</span><span class="why-feature-desc"> — decisions, people, risks, all attributed</span></div>
+            <div class="why-feature"><span class="why-feature-name">BYOK AI</span><span class="why-feature-desc"> — your key, your model, no lock-in</span></div>
+            <div class="why-feature"><span class="why-feature-name">No admin required</span><span class="why-feature-desc"> — download, connect, go</span></div>
           </div>
-          <h3 class="feature-title">Cross-source synthesis</h3>
-          <p class="feature-desc">Not summaries. Synthesis. Dossier reconciles what Jira says vs. what Slack decided vs. what the code actually does.</p>
-        </div>
-        <div class="feature-card reveal" style="--i: 2">
-          <div class="feature-icon">
-            <!-- Lucide: alert-triangle -->
-            <svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-          </div>
-          <h3 class="feature-title">Contradictions flagged</h3>
-          <p class="feature-desc">When the spec says one thing and the Slack thread says another, Dossier tells you which is current and why. The most valuable insight is often what's missing.</p>
-        </div>
-        <div class="feature-card reveal" style="--i: 3">
-          <div class="feature-icon">
-            <!-- Lucide: file-text -->
-            <svg viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
-          </div>
-          <h3 class="feature-title">Brief, not chat</h3>
-          <p class="feature-desc">Output is a structured intelligence brief, not a conversation. Every section earns its space. Decisions, people, code, gaps&mdash;all attributed to sources.</p>
-        </div>
-        <div class="feature-card reveal" style="--i: 4">
-          <div class="feature-icon">
-            <!-- Lucide: key-round -->
-            <svg viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg>
-          </div>
-          <h3 class="feature-title">BYOK AI</h3>
-          <p class="feature-desc">Bring your own key. Use your preferred LLM provider. No vendor lock-in. Your API key, your model, your choice.</p>
-        </div>
-        <div class="feature-card reveal" style="--i: 5">
-          <div class="feature-icon">
-            <!-- Lucide: zap -->
-            <svg viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
-          </div>
-          <h3 class="feature-title">Individual-first</h3>
-          <p class="feature-desc">No admin buy-in. No SSO setup. No org-wide deployment. Download, connect your accounts, go. Works today.</p>
         </div>
       </div>
     </div>
@@ -1716,6 +2021,7 @@
         rootMargin: '0px 0px -40px 0px'
       });
       reveals.forEach(el => observer.observe(el));
+
     });
   </script>
 
@@ -2249,6 +2555,209 @@
       else { cancelAnimationFrame(animId); animId = null; }
     }, { threshold: 0 });
     io.observe(hero);
+
+    // =========================================================
+    //  WHY DOSSIER — Typographic countdown (scroll-driven)
+    // =========================================================
+    (() => {
+      const whySection = document.getElementById('why-scroll');
+      if (!whySection) return;
+
+      const whyLabel = document.getElementById('why-label');
+      const noiseLines = document.querySelectorAll('.why-noise-line');
+      const whyDivider = document.getElementById('why-divider');
+      const resolution = document.getElementById('why-resolution');
+      const whyFeaturesLabel = document.getElementById('why-features-label');
+      const whyFeatures = document.getElementById('why-features');
+
+      // --- Scroll tracking ---
+      function getProgress() {
+        const rect = whySection.getBoundingClientRect();
+        const total = whySection.offsetHeight - window.innerHeight;
+        return Math.max(0, Math.min(1, -rect.top / total));
+      }
+
+      // --- Scroll-driven state machine ---
+      // 5 noise lines appear one by one, then fade out, then resolution + features appear
+      let prevState = -1;
+
+      function update() {
+        const p = getProgress();
+
+        // Label visible throughout
+        whyLabel.classList.toggle('is-visible', p > 0.02);
+
+        // Each noise line appears at a scroll threshold and stays
+        const lineCount = noiseLines.length;
+        for (let i = 0; i < lineCount; i++) {
+          const showAt = 0.05 + i * 0.10;
+          noiseLines[i].classList.toggle('is-visible', p >= showAt);
+        }
+
+        // Divider and resolution appear after all noise lines are visible
+        whyDivider.classList.toggle('is-visible', p >= 0.55);
+        resolution.classList.toggle('is-visible', p >= 0.60);
+
+        // Features appear after resolution
+        whyFeaturesLabel.classList.toggle('is-visible', p >= 0.72);
+        whyFeatures.classList.toggle('is-visible', p >= 0.72);
+      }
+
+      window.addEventListener('scroll', update, { passive: true });
+      update();
+
+      // --- Reduced motion fallback ---
+      if (prefersReducedMotion) {
+        whyLabel.classList.add('is-visible');
+        noiseLines.forEach(l => l.classList.add('is-visible'));
+        whyDivider.classList.add('is-visible');
+        resolution.classList.add('is-visible');
+        whyFeaturesLabel.classList.add('is-visible');
+        whyFeatures.classList.add('is-visible');
+      }
+    })();
   </script>
+
+  <!-- ============ PARTICLE TRAIL (How it works) ============ -->
+  <script type="module">
+    import * as THREE from 'three';
+
+    const trailCanvas = document.getElementById('trail-canvas');
+    if (!trailCanvas) throw new Error('Missing trail-canvas');
+    const stepsEl = trailCanvas.parentElement;
+
+    let tRenderer;
+    try {
+      tRenderer = new THREE.WebGLRenderer({ canvas: trailCanvas, alpha: true, antialias: true });
+    } catch (e) {
+      trailCanvas.style.display = 'none';
+      throw e;
+    }
+
+    const w = 80;
+    const h = stepsEl.clientHeight;
+    tRenderer.setSize(w, h);
+    tRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    tRenderer.setClearColor(0x000000, 0);
+
+    const tScene = new THREE.Scene();
+    // Ortho camera: x=0-80px mapped to view, y=0 at top, y=h at bottom
+    const tCamera = new THREE.OrthographicCamera(0, w, 0, -h, 0.1, 10);
+    tCamera.position.z = 1;
+
+    // Particle trail
+    const TRAIL_COUNT = 40;
+    const tPos = new Float32Array(TRAIL_COUNT * 3);
+    const tCol = new Float32Array(TRAIL_COUNT * 3);
+    const tSpd = new Float32Array(TRAIL_COUNT);
+    const tSz  = new Float32Array(TRAIL_COUNT);
+
+    const COLORS = [
+      new THREE.Color(0x4c9aff), new THREE.Color(0xE01E5A),
+      new THREE.Color(0x1868DB), new THREE.Color(0xb0b0b0),
+      new THREE.Color(0xF59E0B)
+    ];
+
+    // Spine X position (matches CSS left: 28px)
+    const SPINE_X = 29;
+
+    for (let i = 0; i < TRAIL_COUNT; i++) {
+      tPos[i * 3]     = SPINE_X + (Math.random() - 0.5) * 8;
+      tPos[i * 3 + 1] = -Math.random() * h; // spread across height (negative = downward in ortho)
+      tPos[i * 3 + 2] = 0;
+      tSpd[i] = 30 + Math.random() * 40; // pixels per second
+      tSz[i] = 2 + Math.random() * 3;
+
+      const c = COLORS[i % 5];
+      tCol[i * 3] = c.r; tCol[i * 3 + 1] = c.g; tCol[i * 3 + 2] = c.b;
+    }
+
+    const tGeo = new THREE.BufferGeometry();
+    tGeo.setAttribute('position', new THREE.BufferAttribute(tPos, 3));
+    tGeo.setAttribute('aColor', new THREE.BufferAttribute(tCol, 3));
+    tGeo.setAttribute('aSize', new THREE.BufferAttribute(tSz, 1));
+
+    const tMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uPixelRatio: { value: tRenderer.getPixelRatio() }
+      },
+      vertexShader: `
+        attribute vec3 aColor;
+        attribute float aSize;
+        uniform float uPixelRatio;
+        varying vec3 vColor;
+        varying float vAlpha;
+
+        void main() {
+          vColor = aColor;
+          // Fade at top and bottom edges
+          float normY = -position.y / ${h.toFixed(1)};
+          vAlpha = smoothstep(0.0, 0.05, normY) * smoothstep(1.0, 0.95, normY) * 0.7;
+
+          gl_PointSize = aSize * uPixelRatio;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          float soft = 1.0 - smoothstep(0.0, 0.5, d);
+          gl_FragColor = vec4(vColor, soft * vAlpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending
+    });
+
+    tScene.add(new THREE.Points(tGeo, tMat));
+
+    // Animation
+    const tClock = new THREE.Clock();
+    let tAnimId;
+
+    function trailAnimate() {
+      tAnimId = requestAnimationFrame(trailAnimate);
+      const delta = Math.min(tClock.getDelta(), 0.05);
+
+      // Move particles downward, wrap at bottom
+      for (let i = 0; i < TRAIL_COUNT; i++) {
+        tPos[i * 3 + 1] -= tSpd[i] * delta;
+
+        // Gentle horizontal drift
+        tPos[i * 3] += Math.sin(tClock.getElapsedTime() * 0.8 + i * 2.0) * 0.15;
+
+        // Wrap when past bottom
+        if (tPos[i * 3 + 1] < -h) {
+          tPos[i * 3 + 1] = 10;
+          tPos[i * 3] = SPINE_X + (Math.random() - 0.5) * 8;
+        }
+      }
+      tGeo.attributes.position.needsUpdate = true;
+
+      tRenderer.render(tScene, tCamera);
+    }
+
+    // Only animate when visible
+    const trailObserver = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { if (!tAnimId) trailAnimate(); }
+      else { cancelAnimationFrame(tAnimId); tAnimId = null; }
+    }, { threshold: 0 });
+    trailObserver.observe(stepsEl);
+
+    // Resize
+    const tRo = new ResizeObserver(() => {
+      const newH = stepsEl.clientHeight;
+      tCamera.bottom = -newH;
+      tCamera.updateProjectionMatrix();
+      tRenderer.setSize(80, newH);
+    });
+    tRo.observe(stepsEl);
+  </script>
+
+
 </body>
 </html>
