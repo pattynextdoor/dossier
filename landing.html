@@ -396,10 +396,22 @@
     .hero-progress-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, var(--accent), #82d4b4);
+      background: linear-gradient(90deg, #4c9aff, #E01E5A, #1868DB, #b0b0b0, #F59E0B, var(--accent));
+      background-size: 200% 100%;
       border-radius: 2px;
-      box-shadow: 0 0 8px rgba(91, 184, 154, 0.4);
-      transition: width 0.1s linear;
+      box-shadow: 0 0 8px rgba(91, 184, 154, 0.3);
+      transition: width 0.1s linear, box-shadow 0.3s, background-position 0.3s;
+    }
+
+    .hero-progress-fill.complete {
+      box-shadow: 0 0 16px rgba(91, 184, 154, 0.6), 0 0 32px rgba(91, 184, 154, 0.2);
+      animation: progress-pulse 1.5s ease-in-out 1;
+    }
+
+    @keyframes progress-pulse {
+      0% { box-shadow: 0 0 16px rgba(91, 184, 154, 0.6), 0 0 32px rgba(91, 184, 154, 0.2); }
+      50% { box-shadow: 0 0 24px rgba(91, 184, 154, 0.8), 0 0 48px rgba(91, 184, 154, 0.3); }
+      100% { box-shadow: 0 0 16px rgba(91, 184, 154, 0.6), 0 0 32px rgba(91, 184, 154, 0.2); }
     }
 
     /* ========================================
@@ -2704,8 +2716,12 @@
       const fadeOut = Math.max(0, 1 - progressTarget * 6.5);
       if (heroContent) heroContent.style.opacity = fadeOut;
 
-      // Update progress bar
-      if (progressBar) progressBar.style.width = (progressTarget * 100) + '%';
+      // Update progress bar — gradient shifts through source colors as it fills
+      if (progressBar) {
+        progressBar.style.width = (progressTarget * 100) + '%';
+        progressBar.style.backgroundPosition = ((1 - progressTarget) * 100) + '% 0';
+        progressBar.classList.toggle('complete', progressTarget >= 0.98);
+      }
 
       // Morph overlay text — fades in during separation, out before wormhole
       if (morphText) {
@@ -2733,6 +2749,7 @@
         const scrolling = progressTarget > 0.01;
         progressLabel.classList.toggle('active', scrolling);
         if (!scrolling) progressLabel.textContent = 'Scroll';
+        else if (progressTarget >= 0.98) progressLabel.textContent = 'Complete';
         else if (progressTarget < 0.5) progressLabel.textContent = 'Separating';
         else progressLabel.textContent = 'Synthesizing';
       }
