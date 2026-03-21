@@ -1,0 +1,191 @@
+import { z } from 'zod';
+import type { SourceType } from '@/types/sources';
+
+// ---------------------------------------------------------------------------
+// LLM client abstraction
+// ---------------------------------------------------------------------------
+
+export interface LlmMessage {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface LlmRequest<T> {
+  system: string;
+  messages: LlmMessage[];
+  schema: z.ZodType<T>;
+  maxTokens?: number;
+  temperature?: number;
+}
+
+export interface LlmResult<T> {
+  data: T;
+  tokenUsage: { input: number; output: number };
+}
+
+export interface LlmClient {
+  complete<T>(request: LlmRequest<T>): Promise<LlmResult<T>>;
+}
+
+// ---------------------------------------------------------------------------
+// Pass 1: Extraction output
+// ---------------------------------------------------------------------------
+
+export const attributionSchema = z.object({
+  sourceType: z.string(),
+  url: z.string(),
+  timestamp: z.string().optional(),
+  author: z.string().optional(),
+});
+
+export type Attribution = z.infer<typeof attributionSchema>;
+
+export const decisionSchema = z.object({
+  description: z.string(),
+  madeBy: z.string().optional(),
+  timestamp: z.string().optional(),
+  attribution: attributionSchema,
+});
+
+export type Decision = z.infer<typeof decisionSchema>;
+
+export const openQuestionSchema = z.object({
+  question: z.string(),
+  raisedBy: z.string().optional(),
+  timestamp: z.string().optional(),
+  attribution: attributionSchema,
+});
+
+export type OpenQuestion = z.infer<typeof openQuestionSchema>;
+
+export const blockerSchema = z.object({
+  description: z.string(),
+  owner: z.string().optional(),
+  attribution: attributionSchema,
+});
+
+export type Blocker = z.infer<typeof blockerSchema>;
+
+export const riskSchema = z.object({
+  description: z.string(),
+  attribution: attributionSchema,
+});
+
+export type Risk = z.infer<typeof riskSchema>;
+
+export const personMentionSchema = z.object({
+  name: z.string(),
+  role: z.string().optional(),
+  stance: z.string().optional(),
+  attribution: attributionSchema,
+});
+
+export type PersonMention = z.infer<typeof personMentionSchema>;
+
+export const timelineEventSchema = z.object({
+  date: z.string(),
+  description: z.string(),
+  significance: z.enum(['high', 'medium', 'low']),
+  attribution: attributionSchema,
+});
+
+export type TimelineEvent = z.infer<typeof timelineEventSchema>;
+
+export const extractedFactsSchema = z.object({
+  summary: z.string(),
+  decisions: z.array(decisionSchema),
+  openQuestions: z.array(openQuestionSchema),
+  blockers: z.array(blockerSchema),
+  risks: z.array(riskSchema),
+  people: z.array(personMentionSchema),
+  timeline: z.array(timelineEventSchema),
+  currentStatus: z.string(),
+});
+
+export type ExtractedFacts = z.infer<typeof extractedFactsSchema>;
+
+// ---------------------------------------------------------------------------
+// Pass 2: Reconciliation output
+// ---------------------------------------------------------------------------
+
+export const contradictionSchema = z.object({
+  severity: z.enum(['high', 'medium', 'low']),
+  description: z.string(),
+  factA: z.object({ claim: z.string(), attribution: attributionSchema }),
+  factB: z.object({ claim: z.string(), attribution: attributionSchema }),
+  resolution: z.string(),
+});
+
+export type Contradiction = z.infer<typeof contradictionSchema>;
+
+export const reconciledPersonSchema = z.object({
+  canonicalName: z.string(),
+  aliases: z.array(z.string()),
+  role: z.string().optional(),
+  stance: z.string().optional(),
+  activityLevel: z.enum(['high', 'medium', 'low']),
+  sources: z.array(z.string()),
+});
+
+export type ReconciledPerson = z.infer<typeof reconciledPersonSchema>;
+
+export const stalenessFlagSchema = z.object({
+  description: z.string(),
+  staleSource: attributionSchema,
+  supersededBy: attributionSchema,
+});
+
+export type StalenessFlag = z.infer<typeof stalenessFlagSchema>;
+
+export const gapSchema = z.object({
+  description: z.string(),
+  expectedIn: z.string(),
+});
+
+export type Gap = z.infer<typeof gapSchema>;
+
+export const reconciliationResultSchema = z.object({
+  unifiedTimeline: z.array(timelineEventSchema),
+  contradictions: z.array(contradictionSchema),
+  people: z.array(reconciledPersonSchema),
+  staleness: z.array(stalenessFlagSchema),
+  gaps: z.array(gapSchema),
+  currentState: z.string(),
+});
+
+export type ReconciliationResult = z.infer<typeof reconciliationResultSchema>;
+
+// ---------------------------------------------------------------------------
+// Pass 3: Generation output
+// ---------------------------------------------------------------------------
+
+export const generatedBriefSchema = z.object({
+  markdown: z.string(),
+  agentFormat: z.string(),
+});
+
+export type GeneratedBrief = z.infer<typeof generatedBriefSchema>;
+
+// ---------------------------------------------------------------------------
+// Pipeline orchestration
+// ---------------------------------------------------------------------------
+
+export interface SourceExtraction {
+  sourceType: SourceType;
+  facts: ExtractedFacts;
+  tokenUsage: { input: number; output: number };
+}
+
+export interface PipelineOpts {
+  tokenBudget?: number;
+  temperature?: number;
+  onProgress?: (stage: string) => void;
+}
+
+export interface PipelineResult {
+  brief: GeneratedBrief;
+  reconciliation: ReconciliationResult;
+  extractions: SourceExtraction[];
+  tokenUsage: { pass1: number; pass2: number; pass3: number; total: number };
+  generationTimeMs: number;
+}
