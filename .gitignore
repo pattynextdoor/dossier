@@ -43,3 +43,4 @@ Thumbs.db
 
 # Tauri
 src-tauri/target/
+.gstack/
