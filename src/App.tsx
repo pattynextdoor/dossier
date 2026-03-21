@@ -1,20 +1,49 @@
-import { Routes, Route } from "react-router-dom";
-
-function BriefView() {
-  return <div>Brief view placeholder</div>;
-}
-
-function SettingsPage() {
-  return <div>Settings placeholder</div>;
-}
+import { useState, useEffect } from "react";
+import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
+import { CommandPalette } from "./components/CommandPalette";
+import { BriefView } from "./components/BriefView";
+import { ActionBar } from "./components/ActionBar";
+import { SettingsPage } from "./components/SettingsPage";
 
 function App() {
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const isSettingsPage = location.pathname === "/settings";
+
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      // Cmd+K toggles command palette
+      if (e.metaKey && e.key === "k") {
+        e.preventDefault();
+        setCommandPaletteOpen((prev) => !prev);
+      }
+      // Cmd+, navigates to settings
+      if (e.metaKey && e.key === ",") {
+        e.preventDefault();
+        navigate("/settings");
+      }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [navigate]);
+
   return (
-    <Routes>
-      <Route path="/" element={<BriefView />} />
-      <Route path="/settings" element={<SettingsPage />} />
-      <Route path="/brief/:ticketId" element={<BriefView />} />
-    </Routes>
+    <>
+      <CommandPalette
+        open={commandPaletteOpen}
+        onOpenChange={setCommandPaletteOpen}
+      />
+      <Routes>
+        <Route path="/" element={<BriefView />} />
+        <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/brief/:ticketId" element={<BriefView />} />
+      </Routes>
+      {!isSettingsPage && (
+        <ActionBar onCompile={() => setCommandPaletteOpen(true)} />
+      )}
+    </>
   );
 }
 
