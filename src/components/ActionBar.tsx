@@ -1,12 +1,14 @@
 import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { Toast } from "./Toast";
+import { briefToMarkdown } from "@/lib/brief-markdown";
 import type { PipelineResult } from "@/pipeline/types";
 
 interface ActionBarProps {
   onCompile: () => void;
   onRegenerate?: () => void;
   briefResult?: PipelineResult | null;
+  ticketId?: string;
 }
 
 function ShortcutBadge({ children }: { children: React.ReactNode }) {
@@ -28,15 +30,16 @@ function ShortcutBadge({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function ActionBar({ onCompile, onRegenerate, briefResult }: ActionBarProps) {
+export function ActionBar({ onCompile, onRegenerate, briefResult, ticketId }: ActionBarProps) {
   const navigate = useNavigate();
   const [toast, setToast] = useState<string | null>(null);
 
   const copyMarkdown = useCallback(async () => {
-    if (!briefResult) return;
-    await navigator.clipboard.writeText(briefResult.brief.markdown);
+    if (!briefResult || !ticketId) return;
+    const md = briefToMarkdown(briefResult.brief, ticketId);
+    await navigator.clipboard.writeText(md);
     setToast("Markdown copied");
-  }, [briefResult]);
+  }, [briefResult, ticketId]);
 
   const copyAgent = useCallback(async () => {
     if (!briefResult) return;

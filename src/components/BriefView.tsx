@@ -57,7 +57,7 @@ export function BriefView({ onCompile }: BriefViewProps) {
     return (
       <div className="mx-auto" style={{ maxWidth: "720px", padding: "64px 24px 140px" }}>
         <BriefLoading ticketId={ticketId} stage={stage} sources={sources} />
-        <ActionBar onCompile={onCompile} />
+        <ActionBar onCompile={onCompile} ticketId={ticketId} />
       </div>
     );
   }
@@ -92,7 +92,7 @@ export function BriefView({ onCompile }: BriefViewProps) {
             Try again
           </button>
         </div>
-        <ActionBar onCompile={onCompile} />
+        <ActionBar onCompile={onCompile} ticketId={ticketId} />
       </div>
     );
   }
@@ -101,7 +101,7 @@ export function BriefView({ onCompile }: BriefViewProps) {
     return (
       <div className="mx-auto" style={{ maxWidth: "720px", padding: "64px 24px 140px" }}>
         <BriefContent ticketId={ticketId} result={result} />
-        <ActionBar onCompile={onCompile} onRegenerate={retry} briefResult={result} />
+        <ActionBar onCompile={onCompile} onRegenerate={retry} briefResult={result} ticketId={ticketId} />
       </div>
     );
   }
