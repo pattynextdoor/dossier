@@ -48,7 +48,7 @@ export function ActionBar({ onCompile, onRegenerate, briefResult, ticketId }: Ac
   }, [briefResult]);
 
   const buttonBaseClass =
-    "flex items-center gap-2 px-4 py-2.5 cursor-pointer transition-opacity hover:opacity-80";
+    "flex items-center gap-2 px-4 py-2.5 cursor-pointer transition-opacity hover:opacity-80 whitespace-nowrap";
   const buttonTextStyle = {
     fontSize: "12px",
     fontWeight: 500,
