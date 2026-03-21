@@ -25,11 +25,12 @@ export function getSourceColor(sourceId: string): string {
 export function SourceBadge({ name, color, status, detail }: SourceBadgeProps) {
   return (
     <div
-      className="flex items-center gap-2 px-3 py-1.5 rounded-md"
+      className="brief-source-badge flex items-center gap-2 px-3 py-1.5 rounded-md"
       style={{
         background: "var(--card-bg)",
         border: "1px solid var(--ds-border)",
-      }}
+        '--badge-color': color,
+      } as React.CSSProperties}
     >
       <span
         className="inline-block rounded-full"

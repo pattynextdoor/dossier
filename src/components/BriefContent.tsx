@@ -62,6 +62,8 @@ export function BriefContent({ ticketId, result }: BriefContentProps) {
     const sections: { id: string; label: string }[] = [
       { id: 'section-summary', label: 'Summary' },
     ];
+    if (brief.currentApproach)
+      sections.push({ id: 'section-approach', label: 'Approach' });
     if (brief.timeline.length > 0)
       sections.push({ id: 'section-timeline', label: 'Timeline' });
     if (brief.keyPeople.length > 0)
@@ -101,9 +103,11 @@ export function BriefContent({ ticketId, result }: BriefContentProps) {
 
         {/* Current Approach (if present) */}
         {brief.currentApproach && (
-          <div style={{ marginTop: '16px' }}>
+          <>
+            <Divider />
+            <SectionLabel id="section-approach">Current Approach</SectionLabel>
             <NarrativeSection text={brief.currentApproach} />
-          </div>
+          </>
         )}
 
         {/* Timeline */}

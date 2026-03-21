@@ -53,6 +53,7 @@ export function BriefHeader({
         }}
       >
         <span
+          className="brief-gen-dot"
           style={{
             width: '5px',
             height: '5px',
@@ -66,10 +67,13 @@ export function BriefHeader({
         <span>{tokenCount.toLocaleString()} tokens</span>
         <span style={{ margin: '0 2px' }}>&middot;</span>
         <span>{generationTimeSec.toFixed(1)}s</span>
-        <div className="ml-auto flex gap-1.5">
+        <div className="ml-auto flex gap-2">
           {sourcesUsed.map((src) => (
-            <span key={src} style={{ color: getSourceColor(src), fontSize: '10px' }}>
-              &#x2713;
+            <span key={src} className="inline-flex items-center gap-1" style={{ color: getSourceColor(src), fontSize: '10px' }}>
+              <span>&#x2713;</span>
+              <span style={{ fontSize: '10px', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                {SOURCE_NAMES[src] ?? src}
+              </span>
             </span>
           ))}
         </div>
@@ -113,32 +117,33 @@ export function BriefHeader({
 
       {/* Meta chips */}
       {meta.length > 0 && (
-        <div className="flex flex-wrap gap-1.5" style={{ marginBottom: '4px' }}>
-          {meta.map((m) => (
-            <span
-              key={m.label}
-              className="inline-flex items-center gap-1"
-              style={{ fontSize: '12px', marginRight: '14px', padding: '3px 0' }}
-            >
-              <span style={{ color: 'var(--ds-tertiary)' }}>{m.label}</span>{' '}
-              {m.label === 'Status' ? (
-                <span
-                  style={{
-                    fontSize: '10px',
-                    fontWeight: 600,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                    padding: '2px 6px',
-                    borderRadius: '3px',
-                    background: 'rgba(76, 154, 255, 0.08)',
-                    color: 'var(--jira)',
-                  }}
-                >
-                  {m.value}
-                </span>
-              ) : (
-                <span style={{ color: 'var(--ds-secondary)' }}>{m.value}</span>
+        <div className="flex flex-wrap items-center" style={{ marginBottom: '4px', gap: '6px' }}>
+          {meta.map((m, i) => (
+            <span key={m.label} className="inline-flex items-center">
+              {i > 0 && (
+                <span style={{ color: 'var(--ds-border)', margin: '0 8px 0 2px', fontSize: '10px' }}>·</span>
               )}
+              <span className="inline-flex items-center gap-1.5" style={{ fontSize: '12px', padding: '3px 0' }}>
+                <span style={{ color: 'var(--ds-tertiary)' }}>{m.label}</span>
+                {m.label === 'Status' ? (
+                  <span
+                    style={{
+                      fontSize: '10px',
+                      fontWeight: 600,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.05em',
+                      padding: '2px 6px',
+                      borderRadius: '3px',
+                      background: 'rgba(76, 154, 255, 0.08)',
+                      color: 'var(--jira)',
+                    }}
+                  >
+                    {m.value}
+                  </span>
+                ) : (
+                  <span style={{ color: 'var(--ds-secondary)' }}>{m.value}</span>
+                )}
+              </span>
             </span>
           ))}
         </div>

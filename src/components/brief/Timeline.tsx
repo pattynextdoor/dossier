@@ -49,18 +49,18 @@ export function Timeline({ events }: TimelineProps) {
       {events.map((event, i) => (
         <div
           key={i}
-          className="relative"
+          className="brief-tl-item relative"
           style={{
-            paddingLeft: '32px',
-            paddingBottom: i === events.length - 1 ? 0 : '24px',
-          }}
+            '--tl-color': getSourceIconColor(event.sourceType),
+            paddingBottom: i === events.length - 1 ? '6px' : '24px',
+          } as React.CSSProperties}
         >
           {/* Source icon */}
           <div
             style={{
               position: 'absolute',
-              left: 0,
-              top: '2px',
+              left: '8px',
+              top: '8px',
               width: '15px',
               height: '15px',
               display: 'flex',

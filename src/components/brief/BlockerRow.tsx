@@ -7,7 +7,7 @@ interface BlockerRowProps {
 export function BlockerRow({ blocker }: BlockerRowProps) {
   return (
     <div
-      className="flex items-start gap-2 rounded-md"
+      className="brief-row flex items-start gap-2 rounded-md"
       style={{ padding: '8px', margin: '0 -8px' }}
     >
       <span style={{ color: '#ef4444', fontSize: '12px', marginTop: '2px', flexShrink: 0 }}>{'\u25CF'}</span>

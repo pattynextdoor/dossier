@@ -32,15 +32,13 @@ export function ReadingRow({ item, index }: ReadingRowProps) {
       href={item.url}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-start gap-2.5 rounded-md no-underline transition-colors"
+      className="brief-row flex items-start gap-2.5 rounded-md no-underline"
       style={{
         padding: '10px 8px',
         margin: '0 -8px',
         textDecoration: 'none',
         cursor: 'pointer',
       }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--surface-hover)')}
-      onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
     >
       <span
         className="shrink-0 flex items-center justify-center"

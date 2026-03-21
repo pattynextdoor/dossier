@@ -53,7 +53,8 @@ export function SectionNav({ sections }: SectionNavProps) {
         <button
           key={section.id}
           onClick={() => handleClick(section.id)}
-          className="text-left transition-colors"
+          className="brief-nav-item text-left"
+          data-active={activeId === section.id}
           style={{
             background: 'none',
             border: 'none',

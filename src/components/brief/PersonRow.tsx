@@ -7,14 +7,12 @@ interface PersonRowProps {
 export function PersonRow({ person }: PersonRowProps) {
   return (
     <div
-      className="flex items-start gap-2.5 rounded-md transition-colors"
+      className="brief-row flex items-start gap-2.5 rounded-md"
       style={{
         padding: '10px 8px',
         margin: '0 -8px',
         cursor: 'default',
       }}
-      onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--surface-hover)')}
-      onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
     >
       {/* Avatar */}
       <div

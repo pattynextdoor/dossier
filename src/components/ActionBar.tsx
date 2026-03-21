@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { Plus } from "lucide-react";
 import { Toast } from "./Toast";
 import { briefToMarkdown } from "@/lib/brief-markdown";
 import type { PipelineResult } from "@/pipeline/types";
@@ -48,7 +49,7 @@ export function ActionBar({ onCompile, onRegenerate, briefResult, ticketId }: Ac
   }, [briefResult]);
 
   const buttonBaseClass =
-    "flex items-center gap-2 px-4 py-2.5 cursor-pointer transition-opacity hover:opacity-80 whitespace-nowrap";
+    "brief-action-btn flex items-center gap-2 px-4 py-2.5 cursor-pointer whitespace-nowrap";
   const buttonTextStyle = {
     fontSize: "12px",
     fontWeight: 500,
@@ -78,9 +79,9 @@ export function ActionBar({ onCompile, onRegenerate, briefResult, ticketId }: Ac
           boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
         }}
       >
-        {/* Compile Brief */}
+        {/* New Brief */}
         <button
-          className={buttonBaseClass}
+          className={`${buttonBaseClass} brief-action-btn-primary`}
           style={{
             ...buttonTextStyle,
             background: "var(--ds-primary)",
@@ -88,7 +89,8 @@ export function ActionBar({ onCompile, onRegenerate, briefResult, ticketId }: Ac
           }}
           onClick={onCompile}
         >
-          <span>Compile Brief</span>
+          <Plus size={14} strokeWidth={2.5} />
+          <span>New Brief</span>
           <ShortcutBadge>Cmd+K</ShortcutBadge>
         </button>
 
