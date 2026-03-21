@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dossier — Intelligence for every ticket</title>
+  <meta name="description" content="Enter a ticket ID. Get a compiled intelligence brief from Jira, Slack, Confluence, GitHub, and meeting transcripts. Local-first. No cloud. No telemetry.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    /* ========================================
+       DESIGN TOKENS
+       ======================================== */
+    :root {
+      --bg: #020617;
+      --surface: #0a0c14;
+      --surface-hover: #111318;
+      --border: #1a1a1a;
+      --text-primary: #ededed;
+      --text-secondary: #888888;
+      --text-tertiary: #555555;
+      --accent: #5bb89a;
+      --accent-dim: rgba(91, 184, 154, 0.12);
+      --accent-border: rgba(91, 184, 154, 0.2);
+
+      --font-display: 'Instrument Serif', Georgia, serif;
+      --font-body: 'Geist', -apple-system, system-ui, sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, monospace;
+
+      --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-quart-out: cubic-bezier(0.25, 1, 0.5, 1);
+    }
+
+    /* ========================================
+       RESET & BASE
+       ======================================== */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(91, 184, 154, 0.25);
+      color: var(--text-primary);
+    }
+
+    img { display: block; }
+
+    /* ========================================
+       FILM GRAIN OVERLAY
+       ======================================== */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.025;
+      pointer-events: none;
+      z-index: 9999;
+      mix-blend-mode: overlay;
+    }
+
+    /* ========================================
+       SCROLLBAR
+       ======================================== */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+    /* ========================================
+       LAYOUT
+       ======================================== */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0 clamp(24px, 5vw, 80px);
+    }
+
+    /* ========================================
+       NAVIGATION
+       ======================================== */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 24px 0;
+      background: linear-gradient(to bottom, var(--bg) 0%, rgba(2, 6, 23, 0.8) 60%, rgba(2, 6, 23, 0) 100%);
+      opacity: 0;
+      animation: nav-enter 0.8s var(--ease-expo-out) 0.8s forwards;
+    }
+
+    nav .container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .nav-logo svg {
+      width: 28px;
+      height: 28px;
+      fill: var(--text-primary);
+    }
+
+    .nav-logo span {
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .nav-links a {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.2s var(--ease-quart-out);
+    }
+
+    .nav-links a:hover { color: var(--text-primary); }
+
+    .nav-cta {
+      font-size: 13px !important;
+      font-weight: 500 !important;
+      color: var(--bg) !important;
+      background: var(--text-primary);
+      padding: 8px 20px;
+      border-radius: 6px;
+      transition: opacity 0.2s var(--ease-quart-out);
+    }
+
+    .nav-cta:hover { opacity: 0.85; color: var(--bg) !important; }
+
+    /* ========================================
+       HERO
+       ======================================== */
+    .hero-wrapper {
+      height: 250vh; /* 100vh visible + 150vh scroll zone for 2-stage morph */
+      position: relative;
+    }
+
+    .hero {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding-top: 80px;
+      padding-bottom: 80px;
+      position: sticky;
+      top: 0;
+      overflow: hidden;
+    }
+
+    /* Hero WebGL canvas */
+    .hero-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      animation: canvas-fade 2s var(--ease-expo-out) 0.3s forwards;
+    }
+
+    @keyframes canvas-fade {
+      to { opacity: 1; }
+    }
+
+    .hero > .container,
+    .hero > .hero-scroll-hint {
+      z-index: 1;
+    }
+
+
+    .hero-overline {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 32px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: reveal-up 0.8s var(--ease-expo-out) 0.2s forwards;
+      position: relative;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(40px, 6vw, 88px);
+      font-weight: 400;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
+      font-style: normal;
+      margin-bottom: 40px;
+      position: relative;
+    }
+
+    .hero-title .line {
+      display: block;
+      overflow: hidden;
+    }
+
+    .hero-title .word {
+      display: inline-block;
+      opacity: 0;
+      transform: translateY(100%);
+      animation: word-reveal 1s var(--ease-expo-out) forwards;
+    }
+
+    .hero-title .line:nth-child(1) .word:nth-child(1) { animation-delay: 0.15s; }
+    .hero-title .line:nth-child(1) .word:nth-child(2) { animation-delay: 0.22s; }
+    .hero-title .line:nth-child(1) .word:nth-child(3) { animation-delay: 0.29s; }
+    .hero-title .line:nth-child(2) .word:nth-child(1) { animation-delay: 0.35s; }
+    .hero-title .line:nth-child(2) .word:nth-child(2) { animation-delay: 0.42s; }
+    .hero-title .line:nth-child(2) .word:nth-child(3) { animation-delay: 0.49s; }
+
+    .hero-title .line:nth-child(2) {
+      color: var(--text-secondary);
+    }
+
+    .hero-title .accent-word {
+      background: linear-gradient(135deg, var(--accent) 0%, #82d4b4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: clamp(16px, 1.8vw, 20px);
+      line-height: 1.6;
+      color: var(--text-secondary);
+      max-width: 520px;
+      margin-bottom: 48px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: reveal-up 0.8s var(--ease-expo-out) 0.6s forwards;
+      position: relative;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      opacity: 0;
+      transform: translateY(20px);
+      animation: reveal-up 0.8s var(--ease-expo-out) 0.8s forwards;
+      position: relative;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--bg);
+      background: var(--text-primary);
+      padding: 14px 32px;
+      border-radius: 8px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.3s var(--ease-expo-out), opacity 0.2s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      opacity: 0.9;
+    }
+
+    .btn-secondary {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      text-decoration: none;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 2px;
+      transition: color 0.2s var(--ease-quart-out), border-color 0.2s var(--ease-quart-out);
+    }
+
+    .btn-secondary:hover {
+      color: var(--text-primary);
+      border-color: var(--text-tertiary);
+    }
+
+    /* Scroll-triggered overlay text during morph */
+    .hero-morph-text {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      z-index: 1;
+      text-align: left;
+      opacity: 0;
+      pointer-events: none;
+      padding: 0 clamp(24px, 5vw, 80px);
+      max-width: 1200px;
+      margin: 0 auto;
+      /* Offset upward so text sits above the particle center */
+      padding-bottom: 12vh;
+    }
+
+    .morph-stat {
+      font-family: var(--font-display);
+      font-size: clamp(24px, 4vw, 52px);
+      font-weight: 400;
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+    }
+
+    .morph-detail {
+      font-size: clamp(13px, 1.4vw, 18px);
+      color: var(--text-secondary);
+      max-width: 360px;
+      line-height: 1.5;
+    }
+
+    .hero-progress {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      opacity: 0;
+      animation: reveal-up 0.8s var(--ease-expo-out) 1.2s forwards;
+    }
+
+    .hero-progress-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      transition: color 0.4s, opacity 0.3s;
+    }
+
+    .hero-progress-label.active {
+      color: var(--accent);
+    }
+
+    .hero-progress-track {
+      width: 200px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .hero-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #82d4b4);
+      border-radius: 2px;
+      box-shadow: 0 0 8px rgba(91, 184, 154, 0.4);
+      transition: width 0.1s linear;
+    }
+
+    /* ========================================
+       SECTIONS
+       ======================================== */
+    .section {
+      padding: 120px 0;
+      position: relative;
+      background: var(--bg);
+      z-index: 2;
+    }
+
+    .section--bordered {
+      border-top: 1px solid var(--border);
+    }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 48px;
+    }
+
+    .section-label .accent {
+      color: var(--accent);
+    }
+
+    /* ========================================
+       PROBLEM SECTION
+       ======================================== */
+    .problem-statement {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4vw, 52px);
+      font-weight: 400;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      max-width: 900px;
+      margin-bottom: 48px;
+    }
+
+    .problem-statement em {
+      font-style: normal;
+      color: var(--accent);
+    }
+
+    .problem-detail {
+      font-size: 17px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin-bottom: 80px;
+    }
+
+    /* Fragmentation → Synthesis diagram */
+    .synthesis-diagram {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      padding: 48px 0;
+      position: relative;
+    }
+
+    .scattered-sources {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+    }
+
+    .source-icon-box {
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: border-color 0.3s var(--ease-quart-out), transform 0.4s var(--ease-expo-out);
+    }
+
+    .source-icon-box:hover {
+      border-color: var(--text-tertiary);
+      transform: translateY(-3px);
+    }
+
+    .source-icon-box:nth-child(1) { transform: translateY(-8px) rotate(-3deg); }
+    .source-icon-box:nth-child(2) { transform: translateY(12px) rotate(2deg); }
+    .source-icon-box:nth-child(3) { transform: translateY(-4px) rotate(-1deg); }
+    .source-icon-box:nth-child(4) { transform: translateY(8px) rotate(3deg); }
+    .source-icon-box:nth-child(5) { transform: translateY(-10px) rotate(-2deg); }
+
+    .source-icon-box img {
+      width: 22px;
+      height: 22px;
+    }
+
+    .synthesis-arrow {
+      display: flex;
+      align-items: center;
+      padding: 0 32px;
+      color: var(--text-tertiary);
+    }
+
+    .synthesis-arrow svg {
+      width: 80px;
+      height: 24px;
+    }
+
+    .synthesis-result {
+      width: 72px;
+      height: 72px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--accent-dim), rgba(91, 184, 154, 0.06));
+      border: 1px solid var(--accent-border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .synthesis-result svg {
+      width: 32px;
+      height: 32px;
+      fill: var(--accent);
+      opacity: 0.8;
+    }
+
+    .synthesis-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      position: absolute;
+      bottom: -24px;
+      white-space: nowrap;
+    }
+
+    .synthesis-result .synthesis-label {
+      color: var(--accent);
+    }
+
+    /* ========================================
+       HOW IT WORKS
+       ======================================== */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+      background: var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .step {
+      background: var(--surface);
+      padding: clamp(32px, 4vw, 56px);
+      position: relative;
+      transition: background 0.3s var(--ease-quart-out);
+    }
+
+    .step:hover { background: var(--surface-hover); }
+
+    .step-number {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      letter-spacing: 0.1em;
+      margin-bottom: 24px;
+    }
+
+    .step-title {
+      font-family: var(--font-display);
+      font-size: clamp(20px, 2.5vw, 28px);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      margin-bottom: 16px;
+      line-height: 1.2;
+    }
+
+    .step-desc {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+    }
+
+    .step-visual {
+      margin-top: 32px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-tertiary);
+      padding: 16px;
+      background: var(--bg);
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .step-visual .highlight { color: var(--accent); }
+
+    /* Step 1: blinking cursor */
+    .cursor-blink {
+      display: inline-block;
+      width: 7px;
+      height: 14px;
+      background: var(--accent);
+      margin-left: 2px;
+      animation: blink 1s steps(1) infinite;
+      vertical-align: middle;
+    }
+
+    @keyframes blink {
+      0%, 50% { opacity: 1; }
+      51%, 100% { opacity: 0; }
+    }
+
+    /* Step 2: extraction before/after */
+    .extraction-visual {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .extraction-side {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .extraction-label {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 10px;
+    }
+
+    .extraction-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      line-height: 1.4;
+      margin-bottom: 5px;
+      padding: 4px 8px;
+      border-radius: 4px;
+    }
+
+    .extraction-item:last-child { margin-bottom: 0; }
+
+    .extraction-item.noisy {
+      color: var(--text-tertiary);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      font-style: italic;
+    }
+
+    .extraction-item.clean {
+      color: var(--text-primary);
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-border);
+    }
+
+    .src-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .extraction-arrow {
+      color: var(--text-tertiary);
+      font-size: 18px;
+      padding-top: 28px;
+      flex-shrink: 0;
+    }
+
+    /* Step 3: colored sections */
+    .brief-outline-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .brief-outline-item:last-child { margin-bottom: 0; }
+
+    .brief-outline-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .brief-outline-item .count {
+      margin-left: auto;
+      font-size: 10px;
+    }
+
+    /* ========================================
+       BRIEF PREVIEW
+       ======================================== */
+
+    /* Aurora/glow background behind the window */
+    .brief-scene {
+      position: relative;
+      padding: 60px 40px 40px;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .brief-scene::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse at 25% 40%, rgba(76, 154, 255, 0.08) 0%, transparent 50%),
+        radial-gradient(ellipse at 75% 60%, rgba(167, 139, 250, 0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 50% 30%, rgba(91, 184, 154, 0.05) 0%, transparent 40%);
+      animation: aurora-shift 12s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes aurora-shift {
+      0% { opacity: 0.7; filter: hue-rotate(0deg); }
+      50% { opacity: 1; filter: hue-rotate(8deg); }
+      100% { opacity: 0.8; filter: hue-rotate(-5deg); }
+    }
+
+    /* Floating grid pattern behind window */
+    .brief-scene::after {
+      content: "";
+      position: absolute;
+      inset: -20%;
+      background-image:
+        linear-gradient(rgba(91, 184, 154, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(91, 184, 154, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      transform: perspective(500px) rotateX(35deg);
+      pointer-events: none;
+      mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+      -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 70%);
+    }
+
+    /* Window chrome */
+    .brief-window {
+      position: relative;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      box-shadow:
+        0 4px 24px rgba(0, 0, 0, 0.4),
+        0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+    }
+
+    .brief-titlebar {
+      display: flex;
+      align-items: center;
+      padding: 12px 16px;
+      background: rgba(10, 12, 20, 0.95);
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+    }
+
+    .titlebar-dots {
+      display: flex;
+      gap: 6px;
+    }
+
+    .titlebar-dots span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .titlebar-dots span:nth-child(1) { background: #ff5f57; }
+    .titlebar-dots span:nth-child(2) { background: #febc2e; }
+    .titlebar-dots span:nth-child(3) { background: #28c840; }
+
+    .titlebar-text {
+      flex: 1;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-tertiary);
+      margin-right: 42px; /* offset for dots width to center text */
+    }
+
+    .brief-preview {
+      background: rgba(10, 12, 20, 0.97);
+      padding: clamp(28px, 4vw, 48px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Scan lines for intelligence doc feel */
+    .brief-preview::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 3px,
+        rgba(91, 184, 154, 0.008) 3px,
+        rgba(91, 184, 154, 0.008) 4px
+      );
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Bottom fade */
+    .brief-preview::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 100px;
+      background: linear-gradient(to bottom, transparent, rgba(10, 12, 20, 0.97));
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* Shield watermark in brief */
+    .brief-watermark {
+      position: absolute;
+      bottom: 20px;
+      right: 30px;
+      width: 140px;
+      height: 140px;
+      fill: var(--accent);
+      opacity: 0.025;
+      pointer-events: none;
+    }
+
+    /* Document reference number */
+    .brief-ref {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .brief-ref .ref-classification {
+      color: var(--accent);
+      opacity: 0.6;
+    }
+
+    .brief-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 32px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brief-ticket {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: #4c9aff;
+    }
+
+    .brief-title-text {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      margin-top: 8px;
+    }
+
+    .brief-meta {
+      display: flex;
+      gap: 16px;
+      margin-top: 12px;
+    }
+
+    .brief-meta span {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .brief-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .brief-status .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.4);
+      animation: status-pulse 2.5s ease-in-out infinite;
+    }
+
+    @keyframes status-pulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+
+    .brief-section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-tertiary);
+      margin-bottom: 16px;
+      margin-top: 32px;
+    }
+
+    .brief-body {
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--text-secondary);
+    }
+
+    .brief-body strong {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .brief-timeline-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      border-left: 1px solid var(--border);
+      padding-left: 20px;
+      margin-left: 6px;
+      position: relative;
+    }
+
+    .brief-timeline-item::before {
+      content: "";
+      position: absolute;
+      left: -4px;
+      top: 18px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--border);
+      border: 1.5px solid var(--text-tertiary);
+    }
+
+    .brief-timeline-item .tl-date {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-tertiary);
+      white-space: nowrap;
+      min-width: 70px;
+    }
+
+    .brief-timeline-item .tl-text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    .brief-timeline-item .tl-source {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-tertiary);
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brief-timeline-item .tl-source img {
+      width: 10px;
+      height: 10px;
+      display: inline-block;
+    }
+
+    .brief-warning {
+      margin-top: 24px;
+      padding: 14px 18px;
+      background: rgba(251, 191, 36, 0.04);
+      border: 1px solid rgba(251, 191, 36, 0.1);
+      border-radius: 8px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    .brief-warning .label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #fbbf24;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brief-warning .label svg {
+      width: 12px;
+      height: 12px;
+      stroke: #fbbf24;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* ========================================
+       FEATURES — Bento grid
+       ======================================== */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: auto auto;
+      gap: 2px;
+      background: var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .feature-card {
+      background: var(--surface);
+      padding: clamp(28px, 3.5vw, 44px);
+      transition: background 0.3s var(--ease-quart-out);
+      position: relative;
+    }
+
+    /* First row: 2 wide cards */
+    .feature-card:nth-child(1) { grid-column: span 2; }
+    .feature-card:nth-child(2) { grid-column: span 1; }
+
+    /* Second row: 1 narrow + 2 wide */
+    .feature-card:nth-child(3) { grid-column: span 1; }
+    .feature-card:nth-child(4) { grid-column: span 2; }
+
+    /* Third row */
+    .feature-card:nth-child(5) { grid-column: span 2; }
+    .feature-card:nth-child(6) { grid-column: span 1; }
+
+    .feature-card:hover { background: var(--surface-hover); }
+
+    .feature-icon {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      margin-bottom: 20px;
+      color: var(--text-secondary);
+    }
+
+    .feature-icon svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .feature-title {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      margin-bottom: 10px;
+    }
+
+    .feature-desc {
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+
+    /* Visual flourish on the wide "local-first" card */
+    .feature-card--hero {
+      overflow: hidden;
+    }
+
+    .feature-card--hero::after {
+      content: "";
+      position: absolute;
+      top: -30%;
+      right: -10%;
+      width: 200px;
+      height: 200px;
+      background: radial-gradient(circle, rgba(34, 197, 94, 0.04) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    /* ========================================
+       SOURCES
+       ======================================== */
+    .sources-grid {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .source-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      padding: 24px 32px;
+      background: var(--surface);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      min-width: 120px;
+      transition: border-color 0.3s var(--ease-quart-out), background 0.3s var(--ease-quart-out), transform 0.4s var(--ease-expo-out);
+    }
+
+    .source-card:hover {
+      border-color: var(--text-tertiary);
+      background: var(--surface-hover);
+      transform: translateY(-3px);
+    }
+
+    .source-card img {
+      width: 28px;
+      height: 28px;
+      opacity: 0.85;
+      transition: opacity 0.2s;
+    }
+
+    .source-card:hover img { opacity: 1; }
+
+    /* Custom SVG icon for Granola (not on Simple Icons) */
+    .source-card svg.custom-icon {
+      width: 28px;
+      height: 28px;
+      stroke: #F59E0B;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0.85;
+      transition: opacity 0.2s;
+    }
+
+    .source-card:hover svg.custom-icon { opacity: 1; }
+
+    .source-card span {
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    /* ========================================
+       FINAL CTA
+       ======================================== */
+    .cta-section {
+      text-align: center;
+      padding: 160px 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cta-section::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 60vw;
+      height: 50vh;
+      transform: translate(-50%, -50%);
+      background: radial-gradient(ellipse at center, rgba(91, 184, 154, 0.06) 0%, transparent 60%);
+      pointer-events: none;
+    }
+
+    .cta-shield {
+      width: 80px;
+      height: 80px;
+      fill: var(--accent);
+      opacity: 0.15;
+      margin: 0 auto 40px;
+    }
+
+    /* Topo lines in CTA */
+    .cta-topo {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .cta-topo svg {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 700px;
+      height: 500px;
+      opacity: 0.3;
+    }
+
+    .cta-title {
+      font-family: var(--font-display);
+      font-size: clamp(36px, 6vw, 80px);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .cta-sub {
+      font-size: 17px;
+      color: var(--text-secondary);
+      margin-bottom: 48px;
+      position: relative;
+    }
+
+    /* ========================================
+       FOOTER
+       ======================================== */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 40px 0;
+      background: var(--bg);
+      position: relative;
+      z-index: 2;
+    }
+
+    footer .container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    footer p {
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    footer a {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+
+    footer a:hover { color: var(--text-secondary); }
+
+    .footer-links {
+      display: flex;
+      gap: 24px;
+    }
+
+    /* ========================================
+       SCROLL REVEAL
+       ======================================== */
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity 0.8s var(--ease-expo-out), transform 0.8s var(--ease-expo-out);
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-stagger > .reveal {
+      transition-delay: calc(var(--i, 0) * 80ms);
+    }
+
+    /* ========================================
+       KEYFRAMES
+       ======================================== */
+    @keyframes word-reveal {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes reveal-up {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes nav-enter {
+      to { opacity: 1; }
+    }
+
+    @keyframes scroll-pulse {
+      0%, 100% { opacity: 0.3; transform: scaleY(0.6); transform-origin: top; }
+      50% { opacity: 1; transform: scaleY(1); transform-origin: top; }
+    }
+
+    /* ========================================
+       RESPONSIVE
+       ======================================== */
+    @media (max-width: 768px) {
+      .steps { grid-template-columns: 1fr; }
+      .features-grid { grid-template-columns: 1fr; }
+      .feature-card:nth-child(n) { grid-column: span 1; }
+      .brief-scene { padding: 32px 16px 24px; }
+      .hero-title { font-size: clamp(32px, 10vw, 56px); }
+      .nav-links a:not(.nav-cta) { display: none; }
+      .brief-header { flex-direction: column; gap: 16px; }
+      .hero-scroll-hint { display: none; }
+      .cta-topo svg { width: 500px; height: 400px; }
+
+      .synthesis-diagram { flex-direction: column; gap: 24px; }
+      .synthesis-arrow { transform: rotate(90deg); padding: 0; }
+      .scattered-sources { flex-wrap: wrap; justify-content: center; }
+      .source-icon-box:nth-child(n) { transform: none; }
+
+      .sources-grid { gap: 8px; }
+      .source-card { min-width: 100px; padding: 16px 20px; }
+
+      footer .container {
+        flex-direction: column;
+        gap: 16px;
+        text-align: center;
+      }
+    }
+
+    /* ========================================
+       REDUCED MOTION
+       ======================================== */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      .reveal { opacity: 1; transform: none; }
+      .hero-title .word { opacity: 1; transform: none; }
+      .hero-overline, .hero-sub, .hero-actions, nav, .hero-scroll-hint {
+        opacity: 1; transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============ NAV ============ -->
+  <nav>
+    <div class="container">
+      <a href="#" class="nav-logo">
+        <svg viewBox="0 0 1200 1200" xmlns="http://www.w3.org/2000/svg">
+          <path d="m612.1 846.89c-205.82-90.703-282.66-193.6-230.44-308.63 0.046875-0.046874 0.046875-0.09375 0.09375-0.14062 57.234-100.97 40.969-184.08-48.703-249.32 0 0 18-24 53.953-71.953 0.46875-0.65625 1.3125-0.89062 2.0625-0.65625 69.938 22.453 145.92 12.703 207.71-25.922 10.125-6.3281 22.172-6.3281 32.25 0 61.781 38.625 137.76 48.375 207.71 25.922 0.75-0.23438 1.5938 0 2.0625 0.65625 35.953 47.953 53.953 71.953 53.953 71.953-89.672 65.25-105.94 148.36-48.703 249.32 0.046875 0.046874 0.046875 0.09375 0.09375 0.14062 52.219 115.08-24.609 217.92-230.44 308.63-0.5625 0.1875-1.0781 0.1875-1.5938 0z" fill-rule="evenodd"/>
+        </svg>
+        <span>Dossier</span>
+      </a>
+      <div class="nav-links">
+        <a href="#how-it-works">How it works</a>
+        <a href="#features">Features</a>
+        <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+        <a href="#download" class="nav-cta">Download</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ============ HERO ============ -->
+  <div class="hero-wrapper" id="hero-wrapper">
+    <section class="hero">
+      <!-- Hero WebGL animation -->
+      <canvas class="hero-canvas" id="hero-canvas"></canvas>
+
+      <!-- Scroll-triggered overlay text — problem then resolution -->
+      <div class="hero-morph-text" id="hero-morph-text">
+        <p class="morph-stat">30&ndash;60 minutes per ticket</p>
+        <p class="morph-detail">Gathering context scattered across five different tools.</p>
+      </div>
+      <div class="hero-morph-text" id="hero-morph-text-2">
+        <p class="morph-stat">Your context, compiled.</p>
+        <p class="morph-detail">Decisions, contradictions, and open questions — surfaced from every source.</p>
+      </div>
+
+      <div class="container">
+        <div class="hero-overline">Local-first intelligence for engineering teams</div>
+        <h1 class="hero-title">
+          <span class="line">
+            <span class="word">Enter&nbsp;</span><span class="word">a&nbsp;</span><span class="word">ticket.</span>
+          </span>
+          <span class="line">
+            <span class="word">Get&nbsp;</span><span class="word">a&nbsp;</span><span class="word accent-word">dossier.</span>
+          </span>
+        </h1>
+        <p class="hero-sub">
+          Dossier compiles a context brief from Jira, Slack, Confluence, GitHub, and meeting transcripts. 30 minutes of archaeology in under 30 seconds.
+        </p>
+        <div class="hero-actions">
+          <a href="#download" class="btn-primary">
+            <!-- Lucide: download -->
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            Download for macOS
+          </a>
+          <a href="#how-it-works" class="btn-secondary">See how it works</a>
+        </div>
+      </div>
+      <div class="hero-progress" id="hero-progress">
+        <span class="hero-progress-label" id="hero-progress-label">Scroll</span>
+        <div class="hero-progress-track">
+          <div class="hero-progress-fill" id="hero-progress-fill"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section class="section section--bordered" id="how-it-works">
+    <div class="container">
+      <div class="section-label reveal">How it works</div>
+      <div class="steps reveal-stagger">
+        <!-- Step 1: Input -->
+        <div class="step reveal" style="--i: 0">
+          <div class="step-number">01</div>
+          <h3 class="step-title">Enter a ticket</h3>
+          <p class="step-desc">Paste a ticket ID or URL. Dossier identifies the source and starts gathering.</p>
+          <div class="step-visual">
+            <span class="highlight">&gt;</span> ENG-4521<span class="cursor-blink"></span>
+          </div>
+        </div>
+
+        <!-- Step 2: Extraction & reconciliation (before/after) -->
+        <div class="step reveal" style="--i: 1">
+          <div class="step-number">02</div>
+          <h3 class="step-title">Extracted &amp; reconciled</h3>
+          <p class="step-desc">The LLM reads every source, extracts structured facts, and reconciles what conflicts.</p>
+          <div class="step-visual extraction-visual">
+            <div class="extraction-side">
+              <div class="extraction-label">Raw signals</div>
+              <div class="extraction-item noisy"><span class="src-dot" style="background:#E01E5A"></span>"let's not add Redis for this"</div>
+              <div class="extraction-item noisy"><span class="src-dot" style="background:#1868DB"></span>Redis-backed queue with Bull</div>
+              <div class="extraction-item noisy"><span class="src-dot" style="background:#4c9aff"></span>Status: In Progress</div>
+              <div class="extraction-item noisy"><span class="src-dot" style="background:#b0b0b0"></span>PR #412: skip locked impl</div>
+            </div>
+            <div class="extraction-arrow">&rarr;</div>
+            <div class="extraction-side">
+              <div class="extraction-label">Structured output</div>
+              <div class="extraction-item clean"><span class="brief-outline-dot" style="background:#22c55e"></span>Decision: Postgres SKIP LOCKED</div>
+              <div class="extraction-item clean"><span class="brief-outline-dot" style="background:#ef4444"></span>Contradiction: spec says Redis</div>
+              <div class="extraction-item clean"><span class="brief-outline-dot" style="background:#fbbf24"></span>Gap: spec not updated</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Brief compiled -->
+        <div class="step reveal" style="--i: 2">
+          <div class="step-number">03</div>
+          <h3 class="step-title">Brief compiled</h3>
+          <p class="step-desc">A structured intelligence brief with a decision trail, key people, code changes, and gaps identified.</p>
+          <div class="step-visual">
+            <div class="brief-outline-item">
+              <span class="brief-outline-dot" style="background: #22c55e;"></span>
+              <span>Summary</span>
+            </div>
+            <div class="brief-outline-item">
+              <span class="brief-outline-dot" style="background: #4c9aff;"></span>
+              <span>Decision Trail</span>
+              <span class="count highlight">8 events</span>
+            </div>
+            <div class="brief-outline-item">
+              <span class="brief-outline-dot" style="background: var(--text-secondary);"></span>
+              <span>Key People</span>
+              <span class="count">4</span>
+            </div>
+            <div class="brief-outline-item">
+              <span class="brief-outline-dot" style="background: var(--text-secondary);"></span>
+              <span>Code Changes</span>
+              <span class="count">2 PRs</span>
+            </div>
+            <div class="brief-outline-item">
+              <span class="brief-outline-dot" style="background: #fbbf24;"></span>
+              <span>Open Questions</span>
+              <span class="count highlight">2</span>
+            </div>
+            <div class="brief-outline-item">
+              <span class="brief-outline-dot" style="background: #ef4444;"></span>
+              <span>Contradictions</span>
+              <span class="count highlight">1</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BRIEF PREVIEW ============ -->
+  <section class="section section--bordered">
+    <div class="container">
+      <div class="section-label reveal">What you get</div>
+      <div class="brief-scene reveal">
+        <div class="brief-window">
+          <div class="brief-titlebar">
+            <div class="titlebar-dots"><span></span><span></span><span></span></div>
+            <span class="titlebar-text">Dossier &mdash; ENG-4521</span>
+          </div>
+        <div class="brief-preview">
+          <!-- Shield watermark -->
+          <svg class="brief-watermark" viewBox="0 0 1200 1200" xmlns="http://www.w3.org/2000/svg">
+            <path d="m612.1 846.89c-205.82-90.703-282.66-193.6-230.44-308.63 0.046875-0.046874 0.046875-0.09375 0.09375-0.14062 57.234-100.97 40.969-184.08-48.703-249.32 0 0 18-24 53.953-71.953 0.46875-0.65625 1.3125-0.89062 2.0625-0.65625 69.938 22.453 145.92 12.703 207.71-25.922 10.125-6.3281 22.172-6.3281 32.25 0 61.781 38.625 137.76 48.375 207.71 25.922 0.75-0.23438 1.5938 0 2.0625 0.65625 35.953 47.953 53.953 71.953 53.953 71.953-89.672 65.25-105.94 148.36-48.703 249.32 0.046875 0.046874 0.046875 0.09375 0.09375 0.14062 52.219 115.08-24.609 217.92-230.44 308.63-0.5625 0.1875-1.0781 0.1875-1.5938 0z" fill-rule="evenodd"/>
+          </svg>
+
+          <!-- Document reference -->
+          <div class="brief-ref">
+            <span>BRIEF-2026-0314 // 5 sources // compiled in 4.2s</span>
+            <span class="ref-classification">DOSSIER</span>
+          </div>
+
+          <div class="brief-header">
+            <div>
+              <div class="brief-ticket">ENG-4521</div>
+              <div class="brief-title-text">Migrate payment webhooks to async processing</div>
+              <div class="brief-meta">
+                <span>5 sources</span>
+                <span>32 signals</span>
+                <span>compiled 4s ago</span>
+              </div>
+            </div>
+            <div class="brief-status">
+              <span class="dot"></span>
+              Current
+            </div>
+          </div>
+
+          <div class="brief-section-label">Summary</div>
+          <p class="brief-body">
+            Payment webhook processing is moving from synchronous to async via a new job queue. <strong>The Confluence spec describes a Redis-backed queue</strong>, but the most recent Slack discussion (Mar 14) shifted consensus to <strong>Postgres-backed with SKIP LOCKED</strong>. Two PRs are in flight. The spec has not been updated to reflect the architectural change.
+          </p>
+
+          <div class="brief-section-label">Decision Trail</div>
+          <div class="brief-timeline-item">
+            <span class="tl-date">Mar 8</span>
+            <div>
+              <div class="tl-text">Initial spec published proposing Redis-backed job queue with Bull processor</div>
+              <div class="tl-source">
+                <img src="https://cdn.simpleicons.org/confluence/1868DB" alt="" width="10" height="10">
+                confluence
+              </div>
+            </div>
+          </div>
+          <div class="brief-timeline-item">
+            <span class="tl-date">Mar 12</span>
+            <div>
+              <div class="tl-text"><strong>Diana Rogers</strong> raised concerns about Redis persistence guarantees for payment-critical jobs in #eng-payments</div>
+              <div class="tl-source">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="#E01E5A" xmlns="http://www.w3.org/2000/svg"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
+                slack
+              </div>
+            </div>
+          </div>
+          <div class="brief-timeline-item">
+            <span class="tl-date">Mar 14</span>
+            <div>
+              <div class="tl-text">Team aligned on Postgres SKIP LOCKED approach. <strong>Earl Bennett</strong>: &ldquo;Let&rsquo;s not add Redis as a dependency for this.&rdquo;</div>
+              <div class="tl-source">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="#E01E5A" xmlns="http://www.w3.org/2000/svg"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
+                slack
+              </div>
+            </div>
+          </div>
+
+          <div class="brief-warning">
+            <div class="label">
+              <!-- Lucide: alert-triangle -->
+              <svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+              Open Question
+            </div>
+            The Confluence spec (last edited Mar 9) still describes the Redis approach. No one has updated it to reflect the Postgres decision from Mar 14. Which is the source of truth?
+          </div>
+        </div>
+        </div><!-- /brief-window -->
+      </div><!-- /brief-scene -->
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section class="section section--bordered" id="features">
+    <div class="container">
+      <div class="section-label reveal">Why Dossier</div>
+      <div class="features-grid reveal-stagger">
+        <div class="feature-card feature-card--hero reveal" style="--i: 0">
+          <div class="feature-icon">
+            <!-- Lucide: shield -->
+            <svg viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></svg>
+          </div>
+          <h3 class="feature-title">Local-first</h3>
+          <p class="feature-desc">Your data never leaves your machine. No cloud. No telemetry. SQLite database on disk. Credentials in the system keychain.</p>
+        </div>
+        <div class="feature-card reveal" style="--i: 1">
+          <div class="feature-icon">
+            <!-- Lucide: layers -->
+            <svg viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/></svg>
+          </div>
+          <h3 class="feature-title">Cross-source synthesis</h3>
+          <p class="feature-desc">Not summaries. Synthesis. Dossier reconciles what Jira says vs. what Slack decided vs. what the code actually does.</p>
+        </div>
+        <div class="feature-card reveal" style="--i: 2">
+          <div class="feature-icon">
+            <!-- Lucide: alert-triangle -->
+            <svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+          </div>
+          <h3 class="feature-title">Contradictions flagged</h3>
+          <p class="feature-desc">When the spec says one thing and the Slack thread says another, Dossier tells you which is current and why. The most valuable insight is often what's missing.</p>
+        </div>
+        <div class="feature-card reveal" style="--i: 3">
+          <div class="feature-icon">
+            <!-- Lucide: file-text -->
+            <svg viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+          </div>
+          <h3 class="feature-title">Brief, not chat</h3>
+          <p class="feature-desc">Output is a structured intelligence brief, not a conversation. Every section earns its space. Decisions, people, code, gaps&mdash;all attributed to sources.</p>
+        </div>
+        <div class="feature-card reveal" style="--i: 4">
+          <div class="feature-icon">
+            <!-- Lucide: key-round -->
+            <svg viewBox="0 0 24 24"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></svg>
+          </div>
+          <h3 class="feature-title">BYOK AI</h3>
+          <p class="feature-desc">Bring your own key. Use your preferred LLM provider. No vendor lock-in. Your API key, your model, your choice.</p>
+        </div>
+        <div class="feature-card reveal" style="--i: 5">
+          <div class="feature-icon">
+            <!-- Lucide: zap -->
+            <svg viewBox="0 0 24 24"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>
+          </div>
+          <h3 class="feature-title">Individual-first</h3>
+          <p class="feature-desc">No admin buy-in. No SSO setup. No org-wide deployment. Download, connect your accounts, go. Works today.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINAL CTA ============ -->
+  <section class="section section--bordered cta-section" id="download">
+    <!-- Topographic contour lines -->
+    <div class="cta-topo">
+      <svg viewBox="0 0 700 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="350" cy="250" rx="320" ry="220" stroke="rgba(91,184,154,0.06)" stroke-width="0.5"/>
+        <ellipse cx="345" cy="245" rx="260" ry="175" stroke="rgba(91,184,154,0.05)" stroke-width="0.5"/>
+        <ellipse cx="340" cy="240" rx="200" ry="135" stroke="rgba(91,184,154,0.04)" stroke-width="0.5"/>
+        <ellipse cx="338" cy="238" rx="145" ry="95" stroke="rgba(91,184,154,0.03)" stroke-width="0.5"/>
+        <ellipse cx="336" cy="236" rx="90" ry="60" stroke="rgba(91,184,154,0.025)" stroke-width="0.5"/>
+      </svg>
+    </div>
+
+    <div class="container" style="position: relative;">
+      <!-- Shield logo as visual anchor -->
+      <svg class="cta-shield reveal" viewBox="0 0 1200 1200" xmlns="http://www.w3.org/2000/svg">
+        <path d="m612.1 846.89c-205.82-90.703-282.66-193.6-230.44-308.63 0.046875-0.046874 0.046875-0.09375 0.09375-0.14062 57.234-100.97 40.969-184.08-48.703-249.32 0 0 18-24 53.953-71.953 0.46875-0.65625 1.3125-0.89062 2.0625-0.65625 69.938 22.453 145.92 12.703 207.71-25.922 10.125-6.3281 22.172-6.3281 32.25 0 61.781 38.625 137.76 48.375 207.71 25.922 0.75-0.23438 1.5938 0 2.0625 0.65625 35.953 47.953 53.953 71.953 53.953 71.953-89.672 65.25-105.94 148.36-48.703 249.32 0.046875 0.046874 0.046875 0.09375 0.09375 0.14062 52.219 115.08-24.609 217.92-230.44 308.63-0.5625 0.1875-1.0781 0.1875-1.5938 0z" fill-rule="evenodd"/>
+      </svg>
+
+      <h2 class="cta-title reveal">Enter a ticket.<br>Get a dossier.</h2>
+      <p class="cta-sub reveal">Your first brief in under a minute. Free, local, yours.</p>
+      <div class="reveal">
+        <a href="#" class="btn-primary" style="font-size: 16px; padding: 16px 40px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          Download for macOS
+        </a>
+      </div>
+      <p style="margin-top: 16px; font-size: 12px; color: var(--text-tertiary);" class="reveal">
+        Apple Silicon &amp; Intel. Requires macOS 12+.
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ FOOTER ============ -->
+  <footer>
+    <div class="container">
+      <p>Dossier &mdash; Intelligence for every ticket.</p>
+      <div class="footer-links">
+        <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+        <a href="#">Privacy</a>
+        <a href="#">Docs</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============ SCROLL REVEAL JS ============ -->
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const reveals = document.querySelectorAll('.reveal');
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, {
+        threshold: 0.15,
+        rootMargin: '0px 0px -40px 0px'
+      });
+      reveals.forEach(el => observer.observe(el));
+    });
+  </script>
+
+  <!-- ============ THREE.JS HERO ANIMATION ============ -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const canvas = document.getElementById('hero-canvas');
+    if (!canvas) throw new Error('Missing hero-canvas');
+    const hero = canvas.parentElement;
+    const heroWrapper = document.getElementById('hero-wrapper');
+    const heroContent = hero.querySelector('.container');
+    const progressBar = document.getElementById('hero-progress-fill');
+    const progressLabel = document.getElementById('hero-progress-label');
+    const progressWrap = document.getElementById('hero-progress');
+    const morphText = document.getElementById('hero-morph-text');
+    const morphText2 = document.getElementById('hero-morph-text-2');
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    } catch (e) {
+      console.warn('WebGL not available, skipping hero animation');
+      canvas.style.display = 'none';
+      throw e;
+    }
+
+    renderer.setSize(hero.clientWidth, hero.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(0x020617, 1);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, hero.clientWidth / hero.clientHeight, 0.1, 100);
+    camera.position.set(0, 0, 6);
+
+    // =========================================================
+    //  GLSL 3D Simplex Noise
+    // =========================================================
+    const noise3D = `
+    vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x,289.0);}
+    vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
+    float snoise(vec3 v){
+      const vec2 C=vec2(1.0/6.0,1.0/3.0);
+      const vec4 D=vec4(0.0,0.5,1.0,2.0);
+      vec3 i=floor(v+dot(v,C.yyy));
+      vec3 x0=v-i+dot(i,C.xxx);
+      vec3 g=step(x0.yzx,x0.xyz);
+      vec3 l=1.0-g;
+      vec3 i1=min(g.xyz,l.zxy);
+      vec3 i2=max(g.xyz,l.zxy);
+      vec3 x1=x0-i1+C.xxx;
+      vec3 x2=x0-i2+C.yyy;
+      vec3 x3=x0-D.yyy;
+      i=mod(i,289.0);
+      vec4 p=permute(permute(permute(
+        i.z+vec4(0.0,i1.z,i2.z,1.0))
+        +i.y+vec4(0.0,i1.y,i2.y,1.0))
+        +i.x+vec4(0.0,i1.x,i2.x,1.0));
+      float n_=1.0/7.0;
+      vec3 ns=n_*D.wyz-D.xzx;
+      vec4 j=p-49.0*floor(p*ns.z*ns.z);
+      vec4 x_=floor(j*ns.z);
+      vec4 y_=floor(j-7.0*x_);
+      vec4 x=x_*ns.x+ns.yyyy;
+      vec4 y=y_*ns.x+ns.yyyy;
+      vec4 h=1.0-abs(x)-abs(y);
+      vec4 b0=vec4(x.xy,y.xy);
+      vec4 b1=vec4(x.zw,y.zw);
+      vec4 s0=floor(b0)*2.0+1.0;
+      vec4 s1=floor(b1)*2.0+1.0;
+      vec4 sh=-step(h,vec4(0.0));
+      vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;
+      vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+      vec3 p0=vec3(a0.xy,h.x);
+      vec3 p1=vec3(a0.zw,h.y);
+      vec3 p2=vec3(a1.xy,h.z);
+      vec3 p3=vec3(a1.zw,h.w);
+      vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+      p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;
+      vec4 m=max(0.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0);
+      m=m*m;
+      return 42.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+    }`;
+
+    // =========================================================
+    //  PARTICLE ANIMATION — 2-STAGE PIPELINE
+    //  3000 particles grouped by 5 source colors.
+    //  Stage 1: Sphere → 5 defined layers (sources examined)
+    //  Stage 2: Layers → Black hole funnel (synthesis collapse)
+    // =========================================================
+    const COUNT = 4500;
+    const stateA = new Float32Array(COUNT * 3);
+    const stateB = new Float32Array(COUNT * 3);
+    const pColor = new Float32Array(COUNT * 3);
+    const pSize  = new Float32Array(COUNT);
+
+    const CX = 2.4, CY = 0, CZ = 0;
+    const SPHERE_R = 1.6;
+    const golden = Math.PI * (3 - Math.sqrt(5));
+
+    const SRC_COLORS = [
+      new THREE.Color(0x4c9aff), // Jira
+      new THREE.Color(0xE01E5A), // Slack
+      new THREE.Color(0x1868DB), // Confluence
+      new THREE.Color(0xb0b0b0), // GitHub
+      new THREE.Color(0xF59E0B)  // Meetings
+    ];
+
+    // Tighter vertical spacing, shifted right to give text clear left half
+    const LAYER_Y = [-1.1, -0.55, 0, 0.55, 1.1];
+    const DISC_R  = 0.7;
+
+    for (let i = 0; i < COUNT; i++) {
+      const srcIdx = Math.floor(i * 5 / COUNT);
+
+      // State A: Fibonacci sphere
+      const y = 1 - (i / (COUNT - 1)) * 2;
+      const rad = Math.sqrt(1 - y * y);
+      const theta = golden * i;
+      const r = SPHERE_R * (0.92 + Math.random() * 0.08);
+      stateA[i*3]   = CX + Math.cos(theta) * rad * r;
+      stateA[i*3+1] = CY + y * r;
+      stateA[i*3+2] = CZ + Math.sin(theta) * rad * r;
+
+      // State B: 5 flat disc layers by source
+      const dAngle = Math.random() * Math.PI * 2;
+      const dR = Math.sqrt(Math.random()) * DISC_R;
+      stateB[i*3]   = CX + Math.cos(dAngle) * dR;
+      stateB[i*3+1] = CY + LAYER_Y[srcIdx];
+      stateB[i*3+2] = CZ + Math.sin(dAngle) * dR;
+
+      // Color (grouped by source)
+      const c = SRC_COLORS[srcIdx];
+      pColor[i*3] = c.r; pColor[i*3+1] = c.g; pColor[i*3+2] = c.b;
+
+      pSize[i] = 0.7 + Math.random() * 1.5;
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(stateA.slice(), 3));
+    geo.setAttribute('posB', new THREE.BufferAttribute(stateB, 3));
+    geo.setAttribute('aColor', new THREE.BufferAttribute(pColor, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(pSize, 1));
+
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uProgress:   { value: 0 },
+        uTime:       { value: 0 },
+        uPixelRatio: { value: renderer.getPixelRatio() }
+      },
+      vertexShader: `
+        ${noise3D}
+        attribute vec3 posB;
+        attribute vec3 aColor;
+        attribute float aSize;
+        uniform float uProgress;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        varying vec3 vColor;
+        varying float vAlpha;
+
+        float ease(float t) { return t * t * (3.0 - 2.0 * t); }
+
+        void main() {
+          float p = uProgress;
+          vec3 pos;
+          vec3 ctr = vec3(${CX}, ${CY}, ${CZ});
+
+          if (p < 0.5) {
+            // --- Stage 1: Sphere → Layers ---
+            float t = ease(p / 0.5);
+
+            // Rotate sphere slowly, fading as layers form
+            float angle = uTime * 0.1 * (1.0 - t);
+            float ca = cos(angle), sa = sin(angle);
+            vec3 local = position - ctr;
+            vec3 rotA = vec3(local.x*ca + local.z*sa, local.y, -local.x*sa + local.z*ca) + ctr;
+
+            pos = mix(rotA, posB, t);
+          } else {
+            // --- Stage 2: Layers flow into wormhole throat ---
+            // Particles spiral inward from their disc positions,
+            // converging and mixing at the wormhole center.
+            float t = ease((p - 0.5) / 0.5);
+
+            vec3 rel = posB - ctr;
+            float dist = length(rel.xz);
+            float baseAngle = atan(rel.z, rel.x);
+            float yOff = posB.y - ctr.y;
+
+            // Per-particle hashes for scrambling onto wormhole surface
+            float hash1 = fract(sin(dot(posB.xy, vec2(12.9898, 78.233))) * 43758.5453);
+            float hash2 = fract(sin(dot(posB.yz, vec2(63.7264, 10.873))) * 43758.5453);
+
+            // Target Y: random position across full wormhole height (colors mix)
+            float wormHeight = 1.8;
+            float targetY = ctr.y + (hash1 - 0.5) * 2.0 * wormHeight;
+            float newY = mix(posB.y, targetY, t * t);
+
+            // Wormhole radius profile at the current Y
+            float yNorm = clamp(abs(newY - ctr.y) / wormHeight, 0.0, 1.0);
+            float throat = 0.2;
+            float mouth = 1.2;
+            float wormR = throat + (mouth - throat) * yNorm * yNorm;
+
+            // Blend from disc radius to wormhole surface radius
+            float targetR = wormR * (0.85 + hash2 * 0.3);
+            float newR = mix(dist, targetR, t * t);
+
+            // Accelerating spin — slow start, fast vortex
+            float spin = t * t * t * 10.0 + uTime * 0.4 * t;
+            float newAngle = baseAngle + spin;
+
+            pos = vec3(
+              ctr.x + cos(newAngle) * newR,
+              newY,
+              ctr.z + sin(newAngle) * newR
+            );
+          }
+
+          // Noise — organic breathing, fades as pipeline progresses
+          float noiseStr = 0.1 * (1.0 - smoothstep(0.0, 0.7, p));
+          float slow = uTime * 0.15;
+          pos.x += snoise(vec3(pos.xy * 1.5, slow)) * noiseStr;
+          pos.y += snoise(vec3(pos.yz * 1.5, slow + 50.0)) * noiseStr;
+          pos.z += snoise(vec3(pos.zx * 1.5, slow + 100.0)) * noiseStr;
+
+          // Subtle glow increase as wormhole forms
+          float wormT = smoothstep(0.5, 1.0, p);
+
+          vColor = aColor;
+          vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+          float depth = -mvPos.z;
+          vAlpha = smoothstep(18.0, 3.0, depth) * (0.85 + wormT * 0.3);
+          gl_PointSize = aSize * uPixelRatio * (1.0 + wormT * 0.2) * (5.0 / depth);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vColor;
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          float soft = 1.0 - smoothstep(0.05, 0.5, d);
+          gl_FragColor = vec4(vColor, soft * vAlpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexColors: true
+    });
+
+    scene.add(new THREE.Points(geo, mat));
+
+
+    // =========================================================
+    //  GRAVITY WELL DISCS — radial grid (concentric rings +
+    //  radial spokes) that warps toward throat late in scroll
+    // =========================================================
+    const WORM_H = 1.8;
+    const DISC_RADIUS = 8;
+    const DISC_RINGS = 36;
+    const DISC_SPOKES = 48;
+
+    // LatheGeometry of a flat radial line = concentric rings + radial spokes
+    const discProfile = [];
+    for (let i = 0; i <= DISC_RINGS; i++) {
+      discProfile.push(new THREE.Vector2((i / DISC_RINGS) * DISC_RADIUS, 0));
+    }
+    const discGeo = new THREE.LatheGeometry(discProfile, DISC_SPOKES);
+
+    function createDiscMat(direction) {
+      return new THREE.ShaderMaterial({
+        uniforms: {
+          uWarp:    { value: 0 },
+          uDir:     { value: direction },
+          uColor:   { value: new THREE.Color(0x888888) },
+          uOpacity: { value: 0 },
+          uTime:    { value: 0 }
+        },
+        vertexShader: `
+          uniform float uWarp;
+          uniform float uDir;
+          uniform float uTime;
+          uniform float uOpacity;
+          varying float vDist;
+
+          void main() {
+            vec3 pos = position;
+            float dist = length(pos.xz);
+            vDist = dist / ${DISC_RADIUS.toFixed(1)};
+            float normDist = clamp(vDist, 0.0, 1.0);
+
+            // --- Pre-warp animation ---
+            // Slow rotation
+            float rotSpeed = uTime * 0.08;
+            float ca = cos(rotSpeed), sa = sin(rotSpeed);
+            pos = vec3(pos.x * ca - pos.z * sa, pos.y, pos.x * sa + pos.z * ca);
+
+            // Pulse rings — concentric waves rippling outward
+            float pulse = sin(dist * 3.0 - uTime * 1.5) * 0.015 * uOpacity;
+            pos.y += pulse;
+
+            // Subtle breathing — scale oscillation
+            float breath = 1.0 + sin(uTime * 0.4) * 0.02;
+            pos.xz *= breath;
+
+
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uColor;
+          uniform float uOpacity;
+          varying float vDist;
+
+          void main() {
+            if (vDist > 1.0) discard;
+            float fade = 1.0 - smoothstep(0.5, 1.0, vDist);
+            gl_FragColor = vec4(uColor, fade * uOpacity);
+          }
+        `,
+        wireframe: true,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide
+      });
+    }
+
+    const topDiscMat = createDiscMat(-1.0);
+    const botDiscMat = createDiscMat(1.0);
+
+    const topDisc = new THREE.Mesh(discGeo, topDiscMat);
+    topDisc.position.set(CX, CY + WORM_H, CZ);
+    scene.add(topDisc);
+
+    const botDisc = new THREE.Mesh(discGeo, botDiscMat);
+    botDisc.position.set(CX, CY - WORM_H, CZ);
+    scene.add(botDisc);
+
+    // =========================================================
+    //  ATMOSPHERIC DUST
+    // =========================================================
+    const DUST = 100;
+    const dustPos = new Float32Array(DUST * 3);
+    const dustSz  = new Float32Array(DUST);
+    for (let i = 0; i < DUST; i++) {
+      dustPos[i*3]   = (Math.random() - 0.5) * 16;
+      dustPos[i*3+1] = (Math.random() - 0.5) * 10;
+      dustPos[i*3+2] = (Math.random() - 0.5) * 8 - 2;
+      dustSz[i] = Math.random() * 0.8 + 0.2;
+    }
+    const dustGeo = new THREE.BufferGeometry();
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    dustGeo.setAttribute('aSize', new THREE.BufferAttribute(dustSz, 1));
+    const dustMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime:       { value: 0 },
+        uPixelRatio: { value: renderer.getPixelRatio() },
+        uColor:      { value: new THREE.Color(0x888888) }
+      },
+      vertexShader: `
+        attribute float aSize;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        varying float vAlpha;
+        void main() {
+          vec3 pos = position;
+          pos.x += sin(uTime * 0.1 + position.y * 0.4) * 0.15;
+          pos.y += cos(uTime * 0.08 + position.x * 0.25) * 0.1;
+          vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+          float depth = -mvPos.z;
+          vAlpha = smoothstep(14.0, 2.0, depth) * 0.15;
+          gl_PointSize = aSize * uPixelRatio * (3.0 / depth);
+          gl_Position = projectionMatrix * mvPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - 0.5);
+          if (d > 0.5) discard;
+          float soft = 1.0 - smoothstep(0.1, 0.5, d);
+          gl_FragColor = vec4(uColor, soft * vAlpha);
+        }
+      `,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    scene.add(new THREE.Points(dustGeo, dustMat));
+
+    // =========================================================
+    //  BLOOM
+    // =========================================================
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(hero.clientWidth, hero.clientHeight),
+      0.5, 0.4, 0.3
+    );
+    composer.addPass(bloomPass);
+
+    // =========================================================
+    //  MOUSE & SCROLL
+    // =========================================================
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    let progressTarget = 0;
+    let currentProgress = 0;
+
+    document.addEventListener('mousemove', (e) => {
+      mouse.tx = (e.clientX / window.innerWidth - 0.5) * 2;
+      mouse.ty = -(e.clientY / window.innerHeight - 0.5) * 2;
+    });
+
+    // 3-stage morph across the 200vh scroll zone
+    window.addEventListener('scroll', () => {
+      const rect = heroWrapper.getBoundingClientRect();
+      const morphZone = rect.height - window.innerHeight;
+      const scrolled = -rect.top;
+      progressTarget = Math.max(0, Math.min(1, scrolled / morphZone));
+
+      // Fade hero text quickly in first 15% of scroll
+      const fadeOut = Math.max(0, 1 - progressTarget * 6.5);
+      if (heroContent) heroContent.style.opacity = fadeOut;
+
+      // Update progress bar
+      if (progressBar) progressBar.style.width = (progressTarget * 100) + '%';
+
+      // Morph overlay text — fades in during separation, out before wormhole
+      if (morphText) {
+        let textOpacity = 0;
+        if (progressTarget > 0.25 && progressTarget < 0.52) {
+          // Fade in from 25-33% (layers formed), hold, fade out 44-52%
+          const fadeIn = Math.min(1, (progressTarget - 0.25) / 0.08);
+          const fadeOut = 1 - Math.max(0, (progressTarget - 0.44) / 0.08);
+          textOpacity = Math.min(fadeIn, fadeOut);
+        }
+        morphText.style.opacity = textOpacity;
+      }
+
+      // Second morph text — appears during wormhole stage
+      if (morphText2) {
+        let text2Opacity = 0;
+        if (progressTarget > 0.6) {
+          text2Opacity = Math.min(1, (progressTarget - 0.6) / 0.1);
+        }
+        morphText2.style.opacity = text2Opacity;
+      }
+
+      // Stage labels
+      if (progressLabel) {
+        const scrolling = progressTarget > 0.01;
+        progressLabel.classList.toggle('active', scrolling);
+        if (!scrolling) progressLabel.textContent = 'Scroll';
+        else if (progressTarget < 0.5) progressLabel.textContent = 'Separating';
+        else progressLabel.textContent = 'Synthesizing';
+      }
+    }, { passive: true });
+
+    // =========================================================
+    //  ANIMATION LOOP
+    // =========================================================
+    const clock = new THREE.Clock();
+    let animId;
+
+    function animate() {
+      animId = requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      mouse.x += (mouse.tx - mouse.x) * 0.04;
+      mouse.y += (mouse.ty - mouse.y) * 0.04;
+
+      camera.position.x = mouse.x * 1.0;
+      camera.position.y = mouse.y * 0.6;
+      camera.lookAt(CX * 0.45, 0, 0);
+
+      if (!prefersReducedMotion) {
+        currentProgress += (progressTarget - currentProgress) * 0.05;
+      }
+
+      // Radial discs + bloom during synthesis
+      const wormT = Math.max(0, (currentProgress - 0.5) / 0.5);
+      // Discs fade in with particles
+      topDiscMat.uniforms.uOpacity.value = wormT * 0.07;
+      botDiscMat.uniforms.uOpacity.value = wormT * 0.07;
+      topDiscMat.uniforms.uTime.value = elapsed;
+      botDiscMat.uniforms.uTime.value = elapsed;
+      bloomPass.strength = 0.5 + wormT * 0.4;
+
+      mat.uniforms.uProgress.value = currentProgress;
+      mat.uniforms.uTime.value = elapsed;
+      dustMat.uniforms.uTime.value = elapsed;
+
+      composer.render();
+    }
+
+    animate();
+
+    // =========================================================
+    //  RESIZE & VISIBILITY
+    // =========================================================
+    const ro = new ResizeObserver(() => {
+      const w = hero.clientWidth;
+      const h = hero.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.resolution.set(w, h);
+    });
+    ro.observe(hero);
+
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { if (!animId) animate(); }
+      else { cancelAnimationFrame(animId); animId = null; }
+    }, { threshold: 0 });
+    io.observe(hero);
+  </script>
+</body>
+</html>
