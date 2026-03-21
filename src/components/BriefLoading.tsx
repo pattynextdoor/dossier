@@ -29,7 +29,6 @@ function getStageProgress(stage: string, stageHistory: string[]): number {
   const fetchCount = stageHistory.filter((s) => s.startsWith('fetching:')).length;
   const extractCount = stageHistory.filter((s) => s.startsWith('extracting:')).length;
 
-  if (stage === 'completing') return 100;
   if (stage === 'generating') return 90;
   if (stage === 'reconciling') return 70;
   if (stage.startsWith('extracting:')) return 30 + Math.min(30, extractCount * 15);
@@ -50,7 +49,6 @@ const STAGE_LOG_LINES: Record<string, string> = {
   'extracting:slack': '> RUNNING EXTRACTION PROTOCOL... Slack',
   reconciling: '> CROSS-REFERENCING INTELLIGENCE...',
   generating: '> COMPILING FINAL DOSSIER...',
-  completing: '> BRIEFING COMPLETE.',
 };
 
 const FLAVOR_LINES = [
@@ -220,18 +218,17 @@ export function BriefLoading({ ticketId, stage, sources }: BriefLoadingProps) {
           height: "2px",
           background: "var(--ds-border)",
           borderRadius: "1px",
-          overflow: "visible",
+          overflow: "hidden",
           position: "relative",
-          animation: progress === 100 ? "progress-flash 600ms ease-out forwards" : "none",
         }}
       >
         <div
           style={{
             height: "100%",
             width: `${progress}%`,
-            background: progress === 100 ? "var(--ds-primary)" : "var(--ds-secondary)",
+            background: "var(--ds-secondary)",
             borderRadius: "1px",
-            transition: progress === 100 ? "width 300ms ease, background 300ms ease" : "width 500ms ease",
+            transition: "width 500ms ease",
             position: "relative",
             overflow: "hidden",
           }}

@@ -74,13 +74,8 @@ export function useBrief(ticketId: string | undefined): UseBriefReturn {
       });
 
       if (!abortRef.current) {
-        setStage('completing');
         setResult(pipelineResult);
-        // Brief delay so the completion flash plays before the view swaps
-        await new Promise((r) => setTimeout(r, 600));
-        if (!abortRef.current) {
-          setStatus('complete');
-        }
+        setStatus('complete');
       }
     } catch (err) {
       if (!abortRef.current) {
