@@ -4,6 +4,7 @@ import { DEMO_TICKET_ID } from "@/lib/demo-scenario";
 import { BriefLoading } from "./BriefLoading";
 import { BriefContent } from "./BriefContent";
 import { ActionBar } from "./ActionBar";
+import { ParticleConstellation } from "./ParticleConstellation";
 
 interface BriefViewProps {
   onCompile: () => void;
@@ -16,39 +17,42 @@ export function BriefView({ onCompile }: BriefViewProps) {
 
   if (!ticketId) {
     return (
-      <div className="flex flex-col items-center justify-center h-screen gap-3">
-        <p className="text-sm" style={{ color: "var(--ds-secondary)", fontSize: "14px" }}>
-          Enter a ticket ID to get started
-        </p>
-        <kbd
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded"
-          style={{
-            background: "#111318",
-            border: "1px solid var(--ds-border)",
-            borderRadius: "3px",
-            fontSize: "11px",
-            color: "var(--ds-tertiary)",
-            fontFamily: "var(--font-mono)",
-          }}
-        >
-          Cmd+K
-        </kbd>
-        <button
-          onClick={() => navigate(`/brief/${DEMO_TICKET_ID}`)}
-          className="mt-4 transition-opacity hover:opacity-80"
-          style={{
-            background: "none",
-            border: "none",
-            color: "var(--ds-tertiary)",
-            fontSize: "12px",
-            cursor: "pointer",
-            padding: 0,
-            textDecoration: "underline",
-            textUnderlineOffset: "2px",
-          }}
-        >
-          or try with sample data
-        </button>
+      <div className="relative h-screen">
+        <ParticleConstellation />
+        <div className="relative z-10 flex flex-col items-center justify-center h-full gap-3">
+          <p className="text-sm" style={{ color: "var(--ds-secondary)", fontSize: "14px" }}>
+            Enter a ticket ID to get started
+          </p>
+          <kbd
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded"
+            style={{
+              background: "#111318",
+              border: "1px solid var(--ds-border)",
+              borderRadius: "3px",
+              fontSize: "11px",
+              color: "var(--ds-tertiary)",
+              fontFamily: "var(--font-mono)",
+            }}
+          >
+            Cmd+K
+          </kbd>
+          <button
+            onClick={() => navigate(`/brief/${DEMO_TICKET_ID}`)}
+            className="mt-4 transition-opacity hover:opacity-80"
+            style={{
+              background: "none",
+              border: "none",
+              color: "var(--ds-tertiary)",
+              fontSize: "12px",
+              cursor: "pointer",
+              padding: 0,
+              textDecoration: "underline",
+              textUnderlineOffset: "2px",
+            }}
+          >
+            or try with sample data
+          </button>
+        </div>
       </div>
     );
   }
