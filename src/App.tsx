@@ -11,15 +11,16 @@ export function App() {
   const location = useLocation();
 
   const isSettingsPage = location.pathname === "/settings";
+  const isBriefPage = location.pathname.startsWith("/brief/");
+
+  const openPalette = () => setCommandPaletteOpen(true);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      // Cmd+K toggles command palette
       if (e.metaKey && e.key === "k") {
         e.preventDefault();
         setCommandPaletteOpen((prev) => !prev);
       }
-      // Cmd+, navigates to settings
       if (e.metaKey && e.key === ",") {
         e.preventDefault();
         navigate("/settings");
@@ -36,12 +37,13 @@ export function App() {
         onOpenChange={setCommandPaletteOpen}
       />
       <Routes>
-        <Route path="/" element={<BriefView />} />
+        <Route path="/" element={<BriefView onCompile={openPalette} />} />
         <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/brief/:ticketId" element={<BriefView />} />
+        <Route path="/brief/:ticketId" element={<BriefView onCompile={openPalette} />} />
       </Routes>
-      {!isSettingsPage && (
-        <ActionBar onCompile={() => setCommandPaletteOpen(true)} />
+      {/* Home page gets a basic ActionBar; brief pages render their own with data */}
+      {!isSettingsPage && !isBriefPage && (
+        <ActionBar onCompile={openPalette} />
       )}
     </>
   );

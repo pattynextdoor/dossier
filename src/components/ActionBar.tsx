@@ -1,7 +1,12 @@
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { Toast } from "./Toast";
+import type { PipelineResult } from "@/pipeline/types";
 
 interface ActionBarProps {
   onCompile: () => void;
+  onRegenerate?: () => void;
+  briefResult?: PipelineResult | null;
 }
 
 function ShortcutBadge({ children }: { children: React.ReactNode }) {
@@ -23,8 +28,21 @@ function ShortcutBadge({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function ActionBar({ onCompile }: ActionBarProps) {
+export function ActionBar({ onCompile, onRegenerate, briefResult }: ActionBarProps) {
   const navigate = useNavigate();
+  const [toast, setToast] = useState<string | null>(null);
+
+  const copyMarkdown = useCallback(async () => {
+    if (!briefResult) return;
+    await navigator.clipboard.writeText(briefResult.brief.markdown);
+    setToast("Markdown copied");
+  }, [briefResult]);
+
+  const copyAgent = useCallback(async () => {
+    if (!briefResult) return;
+    await navigator.clipboard.writeText(briefResult.brief.agentFormat);
+    setToast("Agent format copied");
+  }, [briefResult]);
 
   const buttonBaseClass =
     "flex items-center gap-2 px-4 py-2.5 cursor-pointer transition-opacity hover:opacity-80";
@@ -32,63 +50,96 @@ export function ActionBar({ onCompile }: ActionBarProps) {
     fontSize: "12px",
     fontWeight: 500,
   };
+  const secondaryStyle = {
+    ...buttonTextStyle,
+    background: "#0c0e18",
+    color: "var(--ds-secondary)",
+  };
 
   return (
-    <div
-      className="fixed z-50 flex overflow-hidden"
-      style={{
-        bottom: "20px",
-        left: "50%",
-        transform: "translateX(-50%)",
-        gap: "1px",
-        background: "var(--ds-border)",
-        borderRadius: "8px",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
-      }}
-    >
-      {/* Compile Brief - primary */}
-      <button
-        className={buttonBaseClass}
+    <>
+      <Toast
+        message={toast ?? ""}
+        visible={toast !== null}
+        onDone={() => setToast(null)}
+      />
+      <div
+        className="fixed z-50 flex overflow-hidden"
         style={{
-          ...buttonTextStyle,
-          background: "var(--ds-primary)",
-          color: "var(--bg)",
+          bottom: "20px",
+          left: "50%",
+          transform: "translateX(-50%)",
+          gap: "1px",
+          background: "var(--ds-border)",
+          borderRadius: "8px",
+          boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
         }}
-        onClick={onCompile}
       >
-        <span>Compile Brief</span>
-        <ShortcutBadge>Cmd+K</ShortcutBadge>
-      </button>
+        {/* Compile Brief */}
+        <button
+          className={buttonBaseClass}
+          style={{
+            ...buttonTextStyle,
+            background: "var(--ds-primary)",
+            color: "var(--bg)",
+          }}
+          onClick={onCompile}
+        >
+          <span>Compile Brief</span>
+          <ShortcutBadge>Cmd+K</ShortcutBadge>
+        </button>
 
-      {/* Copy for Agent - secondary */}
-      <button
-        className={buttonBaseClass}
-        style={{
-          ...buttonTextStyle,
-          background: "#0c0e18",
-          color: "var(--ds-secondary)",
-        }}
-        onClick={() => {
-          /* placeholder */
-        }}
-      >
-        <span>Copy for Agent</span>
-        <ShortcutBadge>Cmd+Shift+C</ShortcutBadge>
-      </button>
+        {/* Copy Markdown */}
+        <button
+          className={buttonBaseClass}
+          style={{
+            ...secondaryStyle,
+            opacity: briefResult ? 1 : 0.5,
+            cursor: briefResult ? "pointer" : "not-allowed",
+          }}
+          onClick={copyMarkdown}
+          disabled={!briefResult}
+        >
+          <span>Copy Markdown</span>
+          <ShortcutBadge>Cmd+C</ShortcutBadge>
+        </button>
 
-      {/* Sources - secondary */}
-      <button
-        className={buttonBaseClass}
-        style={{
-          ...buttonTextStyle,
-          background: "#0c0e18",
-          color: "var(--ds-secondary)",
-        }}
-        onClick={() => navigate("/settings")}
-      >
-        <span>Sources</span>
-        <ShortcutBadge>Cmd+,</ShortcutBadge>
-      </button>
-    </div>
+        {/* Copy for Agent */}
+        <button
+          className={buttonBaseClass}
+          style={{
+            ...secondaryStyle,
+            opacity: briefResult ? 1 : 0.5,
+            cursor: briefResult ? "pointer" : "not-allowed",
+          }}
+          onClick={copyAgent}
+          disabled={!briefResult}
+        >
+          <span>Copy for Agent</span>
+          <ShortcutBadge>Cmd+Shift+C</ShortcutBadge>
+        </button>
+
+        {/* Regenerate (only if brief exists) */}
+        {onRegenerate && (
+          <button
+            className={buttonBaseClass}
+            style={secondaryStyle}
+            onClick={onRegenerate}
+          >
+            <span>Regenerate</span>
+          </button>
+        )}
+
+        {/* Sources */}
+        <button
+          className={buttonBaseClass}
+          style={secondaryStyle}
+          onClick={() => navigate("/settings")}
+        >
+          <span>Sources</span>
+          <ShortcutBadge>Cmd+,</ShortcutBadge>
+        </button>
+      </div>
+    </>
   );
 }
