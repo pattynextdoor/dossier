@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { generateBrief } from './generation';
-import type { LlmClient, ReconciliationResult, SourceExtraction, GeneratedBrief, LlmRequest } from './types';
+import type { LlmClient, ReconciliationResult, SourceExtraction, StructuredBrief, LlmRequest } from './types';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -67,8 +67,21 @@ const fakeExtractions: SourceExtraction[] = [
   },
 ];
 
-const fakeBrief: GeneratedBrief = {
-  markdown: '# Brief\n\nHybrid approach decided.',
+const fakeBrief: StructuredBrief = {
+  ticketTitle: 'Fix Webhook Retry',
+  summary: 'Hybrid approach decided.',
+  currentApproach: '',
+  meta: [{ label: 'Status', value: 'In Progress' }],
+  keyPeople: [
+    { name: 'Sarah Chen', initials: 'SC', role: 'PM', context: 'Owns the ticket', activityLevel: 'high' },
+  ],
+  timeline: [
+    { date: '2026-03-15', description: 'Hybrid approach decided', sourceType: 'slack' },
+  ],
+  openQuestions: [],
+  contradictions: [],
+  blockers: [],
+  recommendedReading: [],
   agentFormat: '<context ticket="TEST-1">Hybrid approach</context>',
 };
 
@@ -91,7 +104,7 @@ describe('generateBrief', () => {
 
     const result = await generateBrief(fakeReconciliation, fakeExtractions, llm, 'TEST-1: Fix webhook retry');
 
-    expect(result.data.markdown).toContain('Brief');
+    expect(result.data.summary).toContain('Hybrid');
     expect(result.data.agentFormat).toContain('context');
     expect(result.tokenUsage).toEqual({ input: 800, output: 400 });
   });
@@ -101,7 +114,7 @@ describe('generateBrief', () => {
 
     await generateBrief(fakeReconciliation, fakeExtractions, llm, 'TEST-1');
 
-    const call = (llm.complete as ReturnType<typeof vi.fn>).mock.calls[0][0] as LlmRequest<GeneratedBrief>;
+    const call = (llm.complete as ReturnType<typeof vi.fn>).mock.calls[0][0] as LlmRequest<StructuredBrief>;
     const content = call.messages[0].content;
     expect(content).toContain('Migration approach');
     expect(content).toContain('Full migration');
@@ -113,7 +126,7 @@ describe('generateBrief', () => {
 
     await generateBrief(fakeReconciliation, fakeExtractions, llm, 'TEST-1');
 
-    const call = (llm.complete as ReturnType<typeof vi.fn>).mock.calls[0][0] as LlmRequest<GeneratedBrief>;
+    const call = (llm.complete as ReturnType<typeof vi.fn>).mock.calls[0][0] as LlmRequest<StructuredBrief>;
     expect(call.messages[0].content).toContain('Sarah Chen');
   });
 
@@ -122,7 +135,7 @@ describe('generateBrief', () => {
 
     await generateBrief(fakeReconciliation, fakeExtractions, llm, 'TEST-1');
 
-    const call = (llm.complete as ReturnType<typeof vi.fn>).mock.calls[0][0] as LlmRequest<GeneratedBrief>;
+    const call = (llm.complete as ReturnType<typeof vi.fn>).mock.calls[0][0] as LlmRequest<StructuredBrief>;
     expect(call.messages[0].content).toContain('Post-max-retry behavior undefined');
   });
 

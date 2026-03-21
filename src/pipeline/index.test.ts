@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { compileBrief } from './index';
 import type { SourcePayload } from '@/types/sources';
-import type { LlmClient, ExtractedFacts, ReconciliationResult, GeneratedBrief } from './types';
+import type { LlmClient, ExtractedFacts, ReconciliationResult, StructuredBrief } from './types';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -47,13 +47,22 @@ const fakeReconciliation: ReconciliationResult = {
   currentState: 'In Progress',
 };
 
-const fakeBrief: GeneratedBrief = {
-  markdown: '# Brief\n\nSummary here.',
+const fakeBrief: StructuredBrief = {
+  ticketTitle: 'Fix the Bug',
+  summary: 'Summary here.',
+  currentApproach: '',
+  meta: [{ label: 'Status', value: 'In Progress' }],
+  keyPeople: [],
+  timeline: [],
+  openQuestions: [],
+  contradictions: [],
+  blockers: [],
+  recommendedReading: [],
   agentFormat: '<context>Summary</context>',
 };
 
 // The mock LLM returns different responses based on which pass is calling it.
-// Pass 1 gets ExtractedFacts, Pass 2 gets ReconciliationResult, Pass 3 gets GeneratedBrief.
+// Pass 1 gets ExtractedFacts, Pass 2 gets ReconciliationResult, Pass 3 gets StructuredBrief.
 // `sourceCount` controls how many Pass 1 calls to expect before switching to Pass 2.
 function makeMockLlm(sourceCount = 2): LlmClient {
   let callCount = 0;
@@ -82,7 +91,7 @@ describe('compileBrief', () => {
 
     const result = await compileBrief(payloads, llm, 'TEST-1: Fix the bug');
 
-    expect(result.brief.markdown).toContain('Brief');
+    expect(result.brief.summary).toContain('Summary');
     expect(result.brief.agentFormat).toContain('context');
     expect(result.extractions).toHaveLength(2);
     expect(result.reconciliation).toEqual(fakeReconciliation);
