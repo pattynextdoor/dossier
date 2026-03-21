@@ -1,5 +1,5 @@
 import { getSetting } from '@/lib/ipc';
-import { jiraConnector, githubConnector } from '@/connectors';
+import { getConnector } from '@/connectors';
 import { compileBrief, createClaudeClient } from '@/pipeline';
 import { DEMO_TICKET_ID, getDemoPayloads } from './demo-scenario';
 import type { SourceType, SourcePayload, TicketRef } from '@/types/sources';
@@ -31,6 +31,18 @@ export async function getConfiguredSources(): Promise<SourceType[]> {
   ]);
   if (ghPat && ghOwner && ghRepo) configured.push('github');
 
+  // Check Slack -- needs user token
+  const slackToken = await getSetting<string>('slack_user_token');
+  if (slackToken) configured.push('slack');
+
+  // Check Confluence -- needs base URL, email, and API token
+  const [confUrl, confEmail, confToken] = await Promise.all([
+    getSetting<string>('confluence_base_url'),
+    getSetting<string>('confluence_email'),
+    getSetting<string>('confluence_api_token'),
+  ]);
+  if (confUrl && confEmail && confToken) configured.push('confluence');
+
   return configured;
 }
 
@@ -45,15 +57,10 @@ export async function fetchSources(
   sources: SourceType[],
   onProgress?: (stage: string) => void,
 ): Promise<SourcePayload[]> {
-  const connectors = {
-    jira: jiraConnector,
-    github: githubConnector,
-  };
-
   const results = await Promise.allSettled(
     sources.map(async (sourceType) => {
       onProgress?.(`fetching:${sourceType}`);
-      const connector = connectors[sourceType as keyof typeof connectors];
+      const connector = getConnector(sourceType);
       if (!connector) throw new Error(`No connector for ${sourceType}`);
       return connector.fetchContext(ticketRef);
     }),
@@ -88,9 +95,13 @@ export async function runCompilation(
   if (ticketId === DEMO_TICKET_ID) {
     onProgress?.('initializing');
     onProgress?.('fetching:jira');
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 400));
     onProgress?.('fetching:github');
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, 400));
+    onProgress?.('fetching:slack');
+    await new Promise((r) => setTimeout(r, 400));
+    onProgress?.('fetching:confluence');
+    await new Promise((r) => setTimeout(r, 400));
 
     const payloads = getDemoPayloads();
     const llm = createClaudeClient({ apiKey });
