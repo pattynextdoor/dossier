@@ -7,6 +7,7 @@ import { generateBrief } from './generation';
 
 export type { PipelineResult, PipelineOpts } from './types';
 export type { LlmClient } from './types';
+export { createClaudeClient } from './llm';
 export { prepareForExtraction } from './preprocessor';
 
 /**
