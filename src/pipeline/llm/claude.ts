@@ -1,0 +1,106 @@
+import Anthropic from '@anthropic-ai/sdk';
+import type { z } from 'zod';
+import type { LlmClient, LlmRequest, LlmResult } from './types';
+
+export interface ClaudeClientOpts {
+  apiKey: string;
+  model?: string;
+}
+
+const DEFAULT_MODEL = 'claude-sonnet-4-20250514';
+const DEFAULT_MAX_TOKENS = 4096;
+
+/**
+ * Extracts JSON from a response string that may be wrapped in markdown
+ * code fences (```json ... ```).
+ */
+function extractJson(text: string): string {
+  const fenceMatch = text.match(/```(?:json)?\s*\n?([\s\S]*?)\n?\s*```/);
+  return fenceMatch ? fenceMatch[1].trim() : text.trim();
+}
+
+/**
+ * Converts a Zod schema to a human-readable description for the system prompt.
+ * We serialize the schema's internal definition so the LLM knows what shape
+ * of JSON to produce.
+ */
+function schemaToPromptDescription(schema: z.ZodType): string {
+  try {
+    const jsonSchema = JSON.stringify(schema._def, null, 2);
+    return jsonSchema;
+  } catch {
+    return String(schema.description ?? 'structured JSON object');
+  }
+}
+
+/**
+ * Creates an LlmClient backed by the Anthropic Claude API.
+ *
+ * Design: Uses JSON mode (schema in system prompt) rather than tool_use,
+ * with one automatic retry on validation failure. The retry appends the
+ * validation error so the model can self-correct.
+ */
+export function createClaudeClient(opts: ClaudeClientOpts): LlmClient {
+  const anthropic = new Anthropic({ apiKey: opts.apiKey });
+  const model = opts.model ?? DEFAULT_MODEL;
+
+  return {
+    async complete<T>(request: LlmRequest<T>): Promise<LlmResult<T>> {
+      const systemPrompt = [
+        request.system,
+        '',
+        'IMPORTANT: Respond with ONLY valid JSON. No markdown, no explanation, no wrapping.',
+        'The JSON must conform to this schema:',
+        schemaToPromptDescription(request.schema),
+      ].join('\n');
+
+      const makeCall = async (messages: Anthropic.MessageParam[]) => {
+        const response = await anthropic.messages.create({
+          model,
+          max_tokens: request.maxTokens ?? DEFAULT_MAX_TOKENS,
+          temperature: request.temperature,
+          system: systemPrompt,
+          messages,
+        });
+
+        const textBlock = response.content.find((b) => b.type === 'text');
+        const rawText = textBlock && 'text' in textBlock ? textBlock.text : '';
+        const jsonStr = extractJson(rawText);
+        const parsed = JSON.parse(jsonStr);
+        const validated = request.schema.parse(parsed);
+
+        return {
+          data: validated as T,
+          tokenUsage: {
+            input: response.usage.input_tokens,
+            output: response.usage.output_tokens,
+          },
+        };
+      };
+
+      const messages: Anthropic.MessageParam[] = request.messages.map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
+
+      try {
+        return await makeCall(messages);
+      } catch (firstError) {
+        // Retry once with the error appended so the LLM can self-correct
+        const retryMessages: Anthropic.MessageParam[] = [
+          ...messages,
+          {
+            role: 'assistant',
+            content: 'I will fix the JSON.',
+          },
+          {
+            role: 'user',
+            content: `Your previous response failed validation: ${firstError instanceof Error ? firstError.message : String(firstError)}. Please return corrected JSON.`,
+          },
+        ];
+
+        return await makeCall(retryMessages);
+      }
+    },
+  };
+}
