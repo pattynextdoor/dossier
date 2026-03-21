@@ -62,7 +62,7 @@ function SourceCard({ name, color }: SourceCardProps) {
 
 const SOURCES: SourceCardProps[] = [
   { name: "Jira", color: "var(--jira)" },
-  { name: "Linear", color: "var(--jira)" },
+  { name: "Linear", color: "var(--linear)" },
   { name: "Slack", color: "var(--slack)" },
   { name: "GitHub", color: "var(--github)" },
   { name: "Confluence", color: "var(--confluence)" },

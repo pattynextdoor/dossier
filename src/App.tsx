@@ -5,7 +5,7 @@ import { BriefView } from "./components/BriefView";
 import { ActionBar } from "./components/ActionBar";
 import { SettingsPage } from "./components/SettingsPage";
 
-function App() {
+export function App() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
