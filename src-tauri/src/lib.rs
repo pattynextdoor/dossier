@@ -4,17 +4,25 @@ mod commands;
 mod connectors;
 mod db;
 
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet])
+        .invoke_handler(tauri::generate_handler![
+            // Connections
+            commands::get_connections,
+            commands::get_connection,
+            commands::save_connection,
+            commands::delete_connection,
+            // Settings
+            commands::get_setting,
+            commands::set_setting,
+            commands::delete_setting,
+            // Tickets
+            commands::get_ticket,
+            commands::save_ticket,
+            commands::list_recent_tickets,
+        ])
         .setup(|app| {
             use tauri::Manager;
 
