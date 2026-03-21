@@ -1,6 +1,7 @@
 import { getSetting } from '@/lib/ipc';
 import { jiraConnector, githubConnector } from '@/connectors';
 import { compileBrief, createClaudeClient } from '@/pipeline';
+import { DEMO_TICKET_ID, getDemoPayloads } from './demo-scenario';
 import type { SourceType, SourcePayload, TicketRef } from '@/types/sources';
 import type { PipelineResult } from '@/pipeline/types';
 
@@ -81,6 +82,19 @@ export async function runCompilation(
   const apiKey = await getSetting<string>('anthropic_api_key');
   if (!apiKey) {
     throw new Error('No Anthropic API key configured. Add it in Settings.');
+  }
+
+  // Demo mode — use fixture data instead of real connectors
+  if (ticketId === DEMO_TICKET_ID) {
+    onProgress?.('initializing');
+    onProgress?.('fetching:jira');
+    await new Promise((r) => setTimeout(r, 500));
+    onProgress?.('fetching:github');
+    await new Promise((r) => setTimeout(r, 500));
+
+    const payloads = getDemoPayloads();
+    const llm = createClaudeClient({ apiKey });
+    return compileBrief(payloads, llm, ticketId, { onProgress });
   }
 
   // Check configured sources

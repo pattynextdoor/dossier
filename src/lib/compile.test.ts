@@ -22,3 +22,10 @@ describe('getConfiguredSources', () => {
     expect(sources).not.toContain('github');
   });
 });
+
+describe('demo mode', () => {
+  it('recognizes the demo ticket ID', async () => {
+    const { DEMO_TICKET_ID } = await import('./demo-scenario');
+    expect(DEMO_TICKET_ID).toBe('DOSSIER-42');
+  });
+});
