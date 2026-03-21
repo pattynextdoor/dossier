@@ -161,7 +161,7 @@ export const githubConnector: SourceConnector = {
   icon: 'github',
 
   async status(): Promise<ConnectionStatus> {
-    const token = await getSetting<string>('github_token');
+    const token = await getSetting<string>('github_pat');
     return token ? 'connected' : 'disconnected';
   },
 
@@ -178,7 +178,7 @@ export const githubConnector: SourceConnector = {
   },
 
   async fetchContext(ticket: TicketRef, _opts?: FetchOpts): Promise<SourcePayload> {
-    const token = await getSetting<string>('github_token');
+    const token = await getSetting<string>('github_pat');
 
     if (!token) {
       throw new Error(
