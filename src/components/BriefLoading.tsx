@@ -74,12 +74,12 @@ export function BriefLoading({ ticketId, stage, sources }: BriefLoadingProps) {
   const [progress, setProgress] = useState(0);
   const [typingLine, setTypingLine] = useState('');
   const [typingIndex, setTypingIndex] = useState(0);
-  const [_stageHistory, setStageHistory] = useState<string[]>([]);
   const [lineQueue, setLineQueue] = useState<string[]>([]);
   const flavorIndexRef = useRef(0);
   const flavorOrderRef = useRef<number[]>([]);
   const lastStageRef = useRef('');
   const typingLineRef = useRef('');
+  const stageHistoryRef = useRef<string[]>([]);
 
   // Initialize shuffled flavor order once
   useEffect(() => {
@@ -97,11 +97,10 @@ export function BriefLoading({ ticketId, stage, sources }: BriefLoadingProps) {
       lastStageRef.current = stage;
 
       // Update stage history and derive progress from the cumulative list
-      setStageHistory((prev) => {
-        const next = [...prev, stage];
-        setProgress(getStageProgress(stage, next));
-        return next;
-      });
+      stageHistoryRef.current = [...stageHistoryRef.current, stage];
+      setProgress((prev) =>
+        Math.max(prev, getStageProgress(stage, stageHistoryRef.current)),
+      );
 
       // Queue the log line instead of overwriting the current typing line
       const line = STAGE_LOG_LINES[stage];
