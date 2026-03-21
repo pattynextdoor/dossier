@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import type { z } from 'zod';
+import { z } from 'zod';
 import type { LlmClient, LlmRequest, LlmResult } from './types';
 
 export interface ClaudeClientOpts {
@@ -20,14 +20,14 @@ function extractJson(text: string): string {
 }
 
 /**
- * Converts a Zod schema to a human-readable description for the system prompt.
- * We serialize the schema's internal definition so the LLM knows what shape
- * of JSON to produce.
+ * Converts a Zod schema to a JSON Schema description for the system prompt.
+ * Uses Zod v4's built-in toJSONSchema() to produce a clean, standard
+ * JSON Schema that LLMs can understand and follow.
  */
 function schemaToPromptDescription(schema: z.ZodType): string {
   try {
-    const jsonSchema = JSON.stringify(schema._def, null, 2);
-    return jsonSchema;
+    const jsonSchema = z.toJSONSchema(schema);
+    return JSON.stringify(jsonSchema, null, 2);
   } catch {
     return String(schema.description ?? 'structured JSON object');
   }
