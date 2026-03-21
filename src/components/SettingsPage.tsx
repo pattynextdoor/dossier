@@ -1,12 +1,307 @@
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
+import { getSetting, setSetting } from "@/lib/ipc";
 
-interface SourceCardProps {
+// ---------------------------------------------------------------------------
+// Types
+// ---------------------------------------------------------------------------
+
+type CardStatus = "disconnected" | "connected" | "checking" | "error";
+
+interface SourceDef {
+  id: string;
   name: string;
   color: string;
+  configurable: boolean;
 }
 
-function SourceCard({ name, color }: SourceCardProps) {
+const SOURCES: SourceDef[] = [
+  { id: "jira", name: "Jira", color: "var(--jira)", configurable: true },
+  { id: "github", name: "GitHub", color: "var(--github)", configurable: true },
+  { id: "linear", name: "Linear", color: "var(--linear)", configurable: false },
+  { id: "slack", name: "Slack", color: "var(--slack)", configurable: false },
+  { id: "confluence", name: "Confluence", color: "var(--confluence)", configurable: false },
+  { id: "granola", name: "Granola", color: "var(--granola)", configurable: false },
+];
+
+// ---------------------------------------------------------------------------
+// Jira config form
+// ---------------------------------------------------------------------------
+
+function JiraConfigForm({
+  onStatusChange,
+}: {
+  onStatusChange: (status: CardStatus) => void;
+}) {
+  const [baseUrl, setBaseUrl] = useState("");
+  const [email, setEmail] = useState("");
+  const [apiToken, setApiToken] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Load existing values
+  useEffect(() => {
+    Promise.all([
+      getSetting<string>("jira_base_url"),
+      getSetting<string>("jira_email"),
+      getSetting<string>("jira_api_token"),
+    ]).then(([url, em, tok]) => {
+      if (url) setBaseUrl(url);
+      if (em) setEmail(em);
+      if (tok) setApiToken(tok);
+    });
+  }, []);
+
+  const handleConnect = async () => {
+    if (!baseUrl || !email || !apiToken) return;
+    setSaving(true);
+    setError(null);
+    onStatusChange("checking");
+
+    try {
+      // Save credentials first
+      await Promise.all([
+        setSetting("jira_base_url", baseUrl.replace(/\/$/, "")),
+        setSetting("jira_email", email),
+        setSetting("jira_api_token", apiToken),
+      ]);
+
+      // Health check — try to fetch myself
+      const cleanUrl = baseUrl.replace(/\/$/, "");
+      const response = await fetch(`${cleanUrl}/rest/api/3/myself`, {
+        headers: {
+          Authorization: `Basic ${btoa(`${email}:${apiToken}`)}`,
+          Accept: "application/json",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          response.status === 401
+            ? "Invalid email or API token"
+            : `Jira returned ${response.status}`
+        );
+      }
+
+      onStatusChange("connected");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Connection failed");
+      onStatusChange("error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3 mt-3 pt-3" style={{ borderTop: "1px solid var(--ds-border)" }}>
+      <ConfigInput label="Base URL" placeholder="https://yourcompany.atlassian.net" value={baseUrl} onChange={setBaseUrl} />
+      <ConfigInput label="Email" placeholder="you@company.com" value={email} onChange={setEmail} />
+      <ConfigInput label="API Token" placeholder="Paste your Jira API token" value={apiToken} onChange={setApiToken} type="password" />
+      <a
+        href="https://id.atlassian.com/manage-profile/security/api-tokens"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center gap-1 text-xs transition-opacity hover:opacity-80"
+        style={{ color: "var(--jira)" }}
+      >
+        Get an API token <ExternalLink size={10} />
+      </a>
+      {error && <p className="text-xs" style={{ color: "var(--destructive)" }}>{error}</p>}
+      <button
+        onClick={handleConnect}
+        disabled={!baseUrl || !email || !apiToken || saving}
+        className="w-full rounded-md px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        style={{
+          background: "var(--jira)",
+          color: "#020617",
+        }}
+      >
+        {saving ? "Connecting..." : "Connect"}
+      </button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// GitHub config form
+// ---------------------------------------------------------------------------
+
+function GitHubConfigForm({
+  onStatusChange,
+}: {
+  onStatusChange: (status: CardStatus) => void;
+}) {
+  const [pat, setPat] = useState("");
+  const [owner, setOwner] = useState("");
+  const [repo, setRepo] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    Promise.all([
+      getSetting<string>("github_pat"),
+      getSetting<string>("github_owner"),
+      getSetting<string>("github_repo"),
+    ]).then(([p, o, r]) => {
+      if (p) setPat(p);
+      if (o) setOwner(o);
+      if (r) setRepo(r);
+    });
+  }, []);
+
+  const handleConnect = async () => {
+    if (!pat || !owner || !repo) return;
+    setSaving(true);
+    setError(null);
+    onStatusChange("checking");
+
+    try {
+      await Promise.all([
+        setSetting("github_pat", pat),
+        setSetting("github_owner", owner),
+        setSetting("github_repo", repo),
+      ]);
+
+      const response = await fetch(`https://api.github.com/repos/${owner}/${repo}`, {
+        headers: {
+          Authorization: `Bearer ${pat}`,
+          Accept: "application/vnd.github+json",
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error(
+          response.status === 401
+            ? "Invalid personal access token"
+            : response.status === 404
+              ? "Repository not found — check owner and repo name"
+              : `GitHub returned ${response.status}`
+        );
+      }
+
+      onStatusChange("connected");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Connection failed");
+      onStatusChange("error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3 mt-3 pt-3" style={{ borderTop: "1px solid var(--ds-border)" }}>
+      <ConfigInput label="Personal Access Token" placeholder="ghp_..." value={pat} onChange={setPat} type="password" />
+      <ConfigInput label="Owner" placeholder="org-name or username" value={owner} onChange={setOwner} />
+      <ConfigInput label="Repository" placeholder="repo-name" value={repo} onChange={setRepo} />
+      <a
+        href="https://github.com/settings/tokens/new?scopes=repo"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center gap-1 text-xs transition-opacity hover:opacity-80"
+        style={{ color: "var(--github)" }}
+      >
+        Create a token <ExternalLink size={10} />
+      </a>
+      {error && <p className="text-xs" style={{ color: "var(--destructive)" }}>{error}</p>}
+      <button
+        onClick={handleConnect}
+        disabled={!pat || !owner || !repo || saving}
+        className="w-full rounded-md px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        style={{
+          background: "var(--github)",
+          color: "#020617",
+        }}
+      >
+        {saving ? "Connecting..." : "Connect"}
+      </button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Shared input component
+// ---------------------------------------------------------------------------
+
+function ConfigInput({
+  label,
+  placeholder,
+  value,
+  onChange,
+  type = "text",
+}: {
+  label: string;
+  placeholder: string;
+  value: string;
+  onChange: (v: string) => void;
+  type?: string;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="text-xs" style={{ color: "var(--ds-secondary)" }}>
+        {label}
+      </label>
+      <input
+        type={type}
+        placeholder={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="rounded-md px-3 py-2 text-xs outline-none transition-colors"
+        style={{
+          background: "var(--surface-hover)",
+          border: "1px solid var(--ds-border)",
+          color: "var(--ds-primary)",
+        }}
+      />
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Source card
+// ---------------------------------------------------------------------------
+
+function SourceCard({ source }: { source: SourceDef }) {
+  const [expanded, setExpanded] = useState(false);
+  const [status, setStatus] = useState<CardStatus>("disconnected");
+
+  // Check initial connection status on mount
+  useEffect(() => {
+    if (!source.configurable) return;
+    const checkStatus = async () => {
+      if (source.id === "jira") {
+        const [url, email, token] = await Promise.all([
+          getSetting<string>("jira_base_url"),
+          getSetting<string>("jira_email"),
+          getSetting<string>("jira_api_token"),
+        ]);
+        if (url && email && token) setStatus("connected");
+      } else if (source.id === "github") {
+        const [pat, owner, repo] = await Promise.all([
+          getSetting<string>("github_pat"),
+          getSetting<string>("github_owner"),
+          getSetting<string>("github_repo"),
+        ]);
+        if (pat && owner && repo) setStatus("connected");
+      }
+    };
+    checkStatus();
+  }, [source.id, source.configurable]);
+
+  const statusDot = {
+    disconnected: "var(--ds-tertiary)",
+    connected: "var(--success)",
+    checking: "var(--warning)",
+    error: "var(--destructive)",
+  }[status];
+
+  const statusLabel = {
+    disconnected: "Not connected",
+    connected: "Connected",
+    checking: "Checking...",
+    error: "Connection error",
+  }[status];
+
   return (
     <div
       className="flex flex-col gap-3"
@@ -17,69 +312,75 @@ function SourceCard({ name, color }: SourceCardProps) {
         padding: "16px",
       }}
     >
-      <div className="flex items-center gap-2">
-        <span
-          className="inline-block rounded-full"
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span
+            className="inline-block rounded-full"
+            style={{ width: "8px", height: "8px", backgroundColor: statusDot }}
+          />
+          <span style={{ fontSize: "14px", fontWeight: 500, color: "var(--ds-primary)" }}>
+            {source.name}
+          </span>
+        </div>
+        {source.configurable && (
+          <button
+            onClick={() => setExpanded((e) => !e)}
+            className="p-1 transition-opacity hover:opacity-80"
+            style={{ color: "var(--ds-secondary)", background: "none", border: "none", cursor: "pointer" }}
+          >
+            {expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+          </button>
+        )}
+      </div>
+
+      <span style={{ fontSize: "12px", color: "var(--ds-tertiary)" }}>
+        {source.configurable ? statusLabel : "Coming soon"}
+      </span>
+
+      {source.configurable && !expanded && (
+        <button
+          onClick={() => setExpanded(true)}
+          className="mt-1 w-full rounded-md px-3 py-2 text-xs transition-colors hover:opacity-80"
           style={{
-            width: "8px",
-            height: "8px",
-            backgroundColor: color,
-          }}
-        />
-        <span
-          style={{
-            fontSize: "14px",
-            fontWeight: 500,
-            color: "var(--ds-primary)",
+            background: "var(--surface-hover)",
+            border: "1px solid var(--ds-border)",
+            color: "var(--ds-secondary)",
+            cursor: "pointer",
           }}
         >
-          {name}
-        </span>
-      </div>
-      <span
-        style={{
-          fontSize: "12px",
-          color: "var(--ds-tertiary)",
-        }}
-      >
-        Not connected
-      </span>
-      <button
-        disabled
-        className="mt-1 w-full rounded-md px-3 py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-        style={{
-          background: "var(--surface-hover)",
-          border: "1px solid var(--ds-border)",
-          color: "var(--ds-secondary)",
-          fontSize: "12px",
-        }}
-      >
-        Establish secure channel
-      </button>
+          {status === "connected" ? "Edit credentials" : "Configure"}
+        </button>
+      )}
+
+      {!source.configurable && (
+        <button
+          disabled
+          className="mt-1 w-full rounded-md px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-50"
+          style={{
+            background: "var(--surface-hover)",
+            border: "1px solid var(--ds-border)",
+            color: "var(--ds-secondary)",
+          }}
+        >
+          Establish secure channel
+        </button>
+      )}
+
+      {expanded && source.id === "jira" && <JiraConfigForm onStatusChange={setStatus} />}
+      {expanded && source.id === "github" && <GitHubConfigForm onStatusChange={setStatus} />}
     </div>
   );
 }
 
-const SOURCES: SourceCardProps[] = [
-  { name: "Jira", color: "var(--jira)" },
-  { name: "Linear", color: "var(--linear)" },
-  { name: "Slack", color: "var(--slack)" },
-  { name: "GitHub", color: "var(--github)" },
-  { name: "Confluence", color: "var(--confluence)" },
-  { name: "Granola", color: "var(--granola)" },
-];
+// ---------------------------------------------------------------------------
+// Page
+// ---------------------------------------------------------------------------
 
 export function SettingsPage() {
   const navigate = useNavigate();
 
   return (
-    <div
-      className="mx-auto"
-      style={{
-        maxWidth: "640px",
-        padding: "64px 24px",
-      }}
-    >
+    <div className="mx-auto" style={{ maxWidth: "640px", padding: "64px 24px" }}>
       <button
         onClick={() => navigate("/")}
         className="flex items-center gap-1.5 mb-8 transition-opacity hover:opacity-80"
@@ -96,25 +397,13 @@ export function SettingsPage() {
         <span>Back</span>
       </button>
 
-      <h1
-        className="mb-6"
-        style={{
-          fontSize: "18px",
-          fontWeight: 600,
-          color: "var(--ds-primary)",
-        }}
-      >
+      <h1 className="mb-6" style={{ fontSize: "18px", fontWeight: 600, color: "var(--ds-primary)" }}>
         Sources
       </h1>
 
-      <div
-        className="grid gap-3"
-        style={{
-          gridTemplateColumns: "repeat(2, 1fr)",
-        }}
-      >
+      <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(2, 1fr)" }}>
         {SOURCES.map((source) => (
-          <SourceCard key={source.name} {...source} />
+          <SourceCard key={source.id} source={source} />
         ))}
       </div>
     </div>
