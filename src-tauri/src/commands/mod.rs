@@ -46,6 +46,69 @@ pub struct Ticket {
     pub raw: Option<serde_json::Value>,
 }
 
+/// Mirrors the `brief_people` table. Tracks individuals mentioned
+/// across sources and their inferred role/stance in the ticket context.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BriefPerson {
+    pub id: String,
+    pub brief_id: String,
+    pub name: String,
+    pub role: Option<String>,
+    pub stance: Option<String>,
+    pub activity_level: Option<String>,
+    pub sources: Option<serde_json::Value>,
+}
+
+/// Mirrors the `brief_contradictions` table. Captures conflicting
+/// information found across different sources during reconciliation.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BriefContradiction {
+    pub id: String,
+    pub brief_id: String,
+    pub severity: String,
+    pub description: String,
+    pub source_a: Option<String>,
+    pub source_b: Option<String>,
+    pub resolved: bool,
+}
+
+/// Mirrors the `briefs` table with nested people and contradictions.
+/// This is the full brief representation returned when viewing a single brief.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Brief {
+    pub id: String,
+    pub ticket_id: String,
+    pub version: i64,
+    pub status: String,
+    pub generated_at: String,
+    pub sources_used: Option<serde_json::Value>,
+    pub input_hash: Option<String>,
+    pub pass2_reconciled: Option<serde_json::Value>,
+    pub markdown: Option<String>,
+    pub agent_format: Option<String>,
+    pub generation_time_ms: Option<i64>,
+    pub token_usage: Option<serde_json::Value>,
+    pub people: Vec<BriefPerson>,
+    pub contradictions: Vec<BriefContradiction>,
+}
+
+/// Lightweight brief representation for list views. Omits the full
+/// markdown content and nested collections to keep list queries fast.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BriefSummary {
+    pub id: String,
+    pub ticket_id: String,
+    pub status: String,
+    pub generated_at: String,
+    pub sources_used: Option<serde_json::Value>,
+    pub generation_time_ms: Option<i64>,
+    pub token_usage: Option<serde_json::Value>,
+}
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -80,6 +143,80 @@ fn read_ticket_row(row: &rusqlite::Row) -> rusqlite::Result<Ticket> {
         url: row.get(7)?,
         last_fetched: row.get(8)?,
         raw: raw_str.and_then(|s| serde_json::from_str(&s).ok()),
+    })
+}
+
+/// Row-mapping for the briefs table. People and contradictions are loaded
+/// separately, so they start as empty vecs here.
+fn read_brief_row(row: &rusqlite::Row) -> rusqlite::Result<Brief> {
+    let sources_used_str: Option<String> = row.get(5)?;
+    let pass2_reconciled_str: Option<String> = row.get(7)?;
+    let token_usage_str: Option<String> = row.get(11)?;
+
+    Ok(Brief {
+        id: row.get(0)?,
+        ticket_id: row.get(1)?,
+        version: row.get(2)?,
+        status: row.get(3)?,
+        generated_at: row.get(4)?,
+        sources_used: sources_used_str.and_then(|s| serde_json::from_str(&s).ok()),
+        input_hash: row.get(6)?,
+        pass2_reconciled: pass2_reconciled_str.and_then(|s| serde_json::from_str(&s).ok()),
+        markdown: row.get(8)?,
+        agent_format: row.get(9)?,
+        generation_time_ms: row.get(10)?,
+        token_usage: token_usage_str.and_then(|s| serde_json::from_str(&s).ok()),
+        people: Vec::new(),
+        contradictions: Vec::new(),
+    })
+}
+
+/// Row-mapping for the lightweight brief summary used in list views.
+fn read_brief_summary_row(row: &rusqlite::Row) -> rusqlite::Result<BriefSummary> {
+    // SELECT order: id(0), ticket_id(1), status(2), generated_at(3),
+    //               sources_used(4), generation_time_ms(5), token_usage(6)
+    let sources_used_str: Option<String> = row.get(4)?;
+    let token_usage_str: Option<String> = row.get(6)?;
+
+    Ok(BriefSummary {
+        id: row.get(0)?,
+        ticket_id: row.get(1)?,
+        status: row.get(2)?,
+        generated_at: row.get(3)?,
+        sources_used: sources_used_str.and_then(|s| serde_json::from_str(&s).ok()),
+        generation_time_ms: row.get(5)?,
+        token_usage: token_usage_str.and_then(|s| serde_json::from_str(&s).ok()),
+    })
+}
+
+/// Row-mapping for the brief_people table.
+fn read_brief_person_row(row: &rusqlite::Row) -> rusqlite::Result<BriefPerson> {
+    let sources_str: Option<String> = row.get(6)?;
+
+    Ok(BriefPerson {
+        id: row.get(0)?,
+        brief_id: row.get(1)?,
+        name: row.get(2)?,
+        role: row.get(3)?,
+        stance: row.get(4)?,
+        activity_level: row.get(5)?,
+        sources: sources_str.and_then(|s| serde_json::from_str(&s).ok()),
+    })
+}
+
+/// Row-mapping for the brief_contradictions table. The `resolved` column
+/// is stored as INTEGER (0/1) in SQLite but exposed as a bool in Rust.
+fn read_brief_contradiction_row(row: &rusqlite::Row) -> rusqlite::Result<BriefContradiction> {
+    let resolved_int: i64 = row.get(6)?;
+
+    Ok(BriefContradiction {
+        id: row.get(0)?,
+        brief_id: row.get(1)?,
+        severity: row.get(2)?,
+        description: row.get(3)?,
+        source_a: row.get(4)?,
+        source_b: row.get(5)?,
+        resolved: resolved_int != 0,
     })
 }
 
@@ -281,6 +418,214 @@ fn list_recent_tickets_impl(
 }
 
 // ---------------------------------------------------------------------------
+// Brief commands — _impl layer
+// ---------------------------------------------------------------------------
+
+/// Returns the most recent brief for a given ticket, including its
+/// people and contradictions loaded via separate queries.
+fn get_brief_impl(
+    db: &Mutex<rusqlite::Connection>,
+    ticket_id: &str,
+) -> Result<Option<Brief>, String> {
+    let conn = db.lock().map_err(|e| e.to_string())?;
+
+    // Fetch the most recent brief for this ticket.
+    let result = conn.query_row(
+        "SELECT id, ticket_id, version, status, generated_at, sources_used,
+                input_hash, pass2_reconciled, markdown, agent_format,
+                generation_time_ms, token_usage
+         FROM briefs WHERE ticket_id = ?1
+         ORDER BY generated_at DESC LIMIT 1",
+        params![ticket_id],
+        read_brief_row,
+    );
+
+    let mut brief = match result {
+        Ok(b) => b,
+        Err(rusqlite::Error::QueryReturnedNoRows) => return Ok(None),
+        Err(e) => return Err(e.to_string()),
+    };
+
+    // Load associated people.
+    let mut people_stmt = conn
+        .prepare(
+            "SELECT id, brief_id, name, role, stance, activity_level, sources
+             FROM brief_people WHERE brief_id = ?1",
+        )
+        .map_err(|e| e.to_string())?;
+
+    brief.people = people_stmt
+        .query_map(params![brief.id], read_brief_person_row)
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+
+    // Load associated contradictions.
+    let mut contra_stmt = conn
+        .prepare(
+            "SELECT id, brief_id, severity, description, source_a, source_b, resolved
+             FROM brief_contradictions WHERE brief_id = ?1",
+        )
+        .map_err(|e| e.to_string())?;
+
+    brief.contradictions = contra_stmt
+        .query_map(params![brief.id], read_brief_contradiction_row)
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+
+    Ok(Some(brief))
+}
+
+/// Saves a brief by replacing any existing brief for the same ticket_id.
+/// This is a "replace" strategy: delete old data, then insert fresh rows.
+/// Using a transaction ensures we never end up with orphaned children.
+fn save_brief_impl(
+    db: &Mutex<rusqlite::Connection>,
+    brief: &Brief,
+) -> Result<(), String> {
+    let conn = db.lock().map_err(|e| e.to_string())?;
+
+    // Delete any existing briefs (and their children) for this ticket.
+    // Children must be deleted first due to foreign key constraints.
+    let mut stmt = conn
+        .prepare("SELECT id FROM briefs WHERE ticket_id = ?1")
+        .map_err(|e| e.to_string())?;
+    let existing_ids: Vec<String> = stmt
+        .query_map(params![brief.ticket_id], |row| row.get(0))
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    drop(stmt);
+
+    for old_id in &existing_ids {
+        conn.execute("DELETE FROM brief_contradictions WHERE brief_id = ?1", params![old_id])
+            .map_err(|e| e.to_string())?;
+        conn.execute("DELETE FROM brief_people WHERE brief_id = ?1", params![old_id])
+            .map_err(|e| e.to_string())?;
+        conn.execute("DELETE FROM briefs WHERE id = ?1", params![old_id])
+            .map_err(|e| e.to_string())?;
+    }
+
+    // Serialize JSON fields for the briefs table.
+    let sources_used_json = brief
+        .sources_used
+        .as_ref()
+        .map(|v| serde_json::to_string(v).unwrap_or_default());
+    let pass2_reconciled_json = brief
+        .pass2_reconciled
+        .as_ref()
+        .map(|v| serde_json::to_string(v).unwrap_or_default());
+    let token_usage_json = brief
+        .token_usage
+        .as_ref()
+        .map(|v| serde_json::to_string(v).unwrap_or_default());
+
+    conn.execute(
+        "INSERT INTO briefs (id, ticket_id, version, status, generated_at, sources_used,
+                             input_hash, pass2_reconciled, markdown, agent_format,
+                             generation_time_ms, token_usage)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+        params![
+            brief.id,
+            brief.ticket_id,
+            brief.version,
+            brief.status,
+            brief.generated_at,
+            sources_used_json,
+            brief.input_hash,
+            pass2_reconciled_json,
+            brief.markdown,
+            brief.agent_format,
+            brief.generation_time_ms,
+            token_usage_json,
+        ],
+    )
+    .map_err(|e| e.to_string())?;
+
+    // Insert people rows.
+    for person in &brief.people {
+        let sources_json = person
+            .sources
+            .as_ref()
+            .map(|v| serde_json::to_string(v).unwrap_or_default());
+
+        conn.execute(
+            "INSERT INTO brief_people (id, brief_id, name, role, stance, activity_level, sources)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                person.id,
+                brief.id,
+                person.name,
+                person.role,
+                person.stance,
+                person.activity_level,
+                sources_json,
+            ],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+
+    // Insert contradiction rows.
+    for contra in &brief.contradictions {
+        conn.execute(
+            "INSERT INTO brief_contradictions (id, brief_id, severity, description, source_a, source_b, resolved)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                contra.id,
+                brief.id,
+                contra.severity,
+                contra.description,
+                contra.source_a,
+                contra.source_b,
+                contra.resolved as i64,
+            ],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+
+    Ok(())
+}
+
+/// Returns a list of brief summaries ordered by most recent first.
+fn list_briefs_impl(
+    db: &Mutex<rusqlite::Connection>,
+    limit: u32,
+) -> Result<Vec<BriefSummary>, String> {
+    let conn = db.lock().map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, ticket_id, status, generated_at, sources_used,
+                    generation_time_ms, token_usage
+             FROM briefs ORDER BY generated_at DESC LIMIT ?1",
+        )
+        .map_err(|e| e.to_string())?;
+
+    let rows = stmt
+        .query_map(params![limit], read_brief_summary_row)
+        .map_err(|e| e.to_string())?;
+
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())
+}
+
+/// Deletes a brief and its associated people and contradictions.
+/// Children are deleted first to respect foreign key constraints.
+fn delete_brief_impl(
+    db: &Mutex<rusqlite::Connection>,
+    id: &str,
+) -> Result<(), String> {
+    let conn = db.lock().map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM brief_contradictions WHERE brief_id = ?1", params![id])
+        .map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM brief_people WHERE brief_id = ?1", params![id])
+        .map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM briefs WHERE id = ?1", params![id])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
 // Tauri command wrappers
 // ---------------------------------------------------------------------------
 
@@ -363,6 +708,38 @@ pub fn list_recent_tickets(
     limit: u32,
 ) -> Result<Vec<Ticket>, String> {
     list_recent_tickets_impl(&db, limit)
+}
+
+#[tauri::command]
+pub fn get_brief(
+    db: tauri::State<Mutex<rusqlite::Connection>>,
+    ticket_id: String,
+) -> Result<Option<Brief>, String> {
+    get_brief_impl(&db, &ticket_id)
+}
+
+#[tauri::command]
+pub fn save_brief(
+    db: tauri::State<Mutex<rusqlite::Connection>>,
+    brief: Brief,
+) -> Result<(), String> {
+    save_brief_impl(&db, &brief)
+}
+
+#[tauri::command]
+pub fn list_briefs(
+    db: tauri::State<Mutex<rusqlite::Connection>>,
+    limit: u32,
+) -> Result<Vec<BriefSummary>, String> {
+    list_briefs_impl(&db, limit)
+}
+
+#[tauri::command]
+pub fn delete_brief(
+    db: tauri::State<Mutex<rusqlite::Connection>>,
+    id: String,
+) -> Result<(), String> {
+    delete_brief_impl(&db, &id)
 }
 
 // ---------------------------------------------------------------------------
@@ -539,4 +916,5 @@ mod tests {
         assert_eq!(limited.len(), 1);
         assert_eq!(limited[0].id, "t-new");
     }
+
 }

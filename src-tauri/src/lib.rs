@@ -22,6 +22,11 @@ pub fn run() {
             commands::get_ticket,
             commands::save_ticket,
             commands::list_recent_tickets,
+            // Briefs
+            commands::get_brief,
+            commands::save_brief,
+            commands::list_briefs,
+            commands::delete_brief,
         ])
         .setup(|app| {
             use tauri::Manager;
