@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DOSSIER - Classified Intelligence System</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #020617;
+            color: #EDEDED;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            position: relative;
+        }
+        
+        /* Film grain overlay */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 255, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(120, 119, 198, 0.1) 0%, transparent 50%),
+                url('data:image/svg+xml;utf8,<svg viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg"><filter id="noiseFilter"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(%23noiseFilter)" opacity="0.03"/></svg>');
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .container {
+            position: relative;
+            z-index: 2;
+            max-width: 640px;
+            margin: 0 auto;
+            min-height: 100vh;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .screen {
+            display: none;
+            width: 100%;
+            text-align: center;
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        .screen.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .classified-stamp {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            color: #888888;
+            border: 1px solid #1A1A1A;
+            padding: 0.5rem 1rem;
+            display: inline-block;
+            margin-bottom: 2rem;
+            letter-spacing: 0.2em;
+            background: rgba(26, 26, 26, 0.3);
+            opacity: 0;
+            animation: stampReveal 1.5s ease-out 0.5s forwards;
+        }
+        
+        @keyframes stampReveal {
+            0% { opacity: 0; transform: scale(1.1) rotate(-1deg); }
+            100% { opacity: 1; transform: scale(1) rotate(0deg); }
+        }
+        
+        .logo {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 2rem;
+            opacity: 0;
+            animation: logoAppear 1s ease-out 1s forwards;
+        }
+        
+        @keyframes logoAppear {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        .title {
+            font-size: 3rem;
+            font-weight: 700;
+            color: #EDEDED;
+            margin-bottom: 1rem;
+            letter-spacing: 0.05em;
+        }
+        
+        .subtitle {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            color: #888888;
+            margin-bottom: 3rem;
+            letter-spacing: 0.1em;
+        }
+        
+        .clearance-header {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8125rem;
+            color: #888888;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid #1A1A1A;
+            padding-bottom: 1rem;
+        }
+        
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #EDEDED;
+            margin-bottom: 1rem;
+        }
+        
+        .description {
+            color: #B4B4BD;
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 2rem;
+        }
+        
+        .redacted-text {
+            background: #000;
+            color: transparent;
+            transition: all 0.6s ease-out;
+            border-radius: 2px;
+            padding: 2px 4px;
+            margin: 0 2px;
+        }
+        
+        .redacted-text.revealed {
+            background: transparent;
+            color: #B4B4BD;
+        }
+        
+        .intelligence-unlock {
+            background: rgba(26, 26, 26, 0.5);
+            border: 1px solid #1A1A1A;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+        }
+        
+        .intelligence-unlock h4 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: #888888;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.75rem;
+        }
+        
+        .btn {
+            background: #1A1A1A;
+            color: #EDEDED;
+            border: 1px solid #1A1A1A;
+            padding: 0.875rem 2rem;
+            font-family: 'Inter', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-block;
+            text-decoration: none;
+            margin: 0.5rem;
+        }
+        
+        .btn:hover {
+            background: #111111;
+            border-color: #333333;
+        }
+        
+        .btn.primary {
+            background: #EDEDED;
+            color: #020617;
+            border-color: #EDEDED;
+        }
+        
+        .btn.primary:hover {
+            background: #D1D1D1;
+            border-color: #D1D1D1;
+        }
+        
+        .btn.connected {
+            background: rgba(34, 197, 94, 0.1);
+            border-color: rgba(34, 197, 94, 0.3);
+            color: #22C55E;
+        }
+        
+        .clearance-granted {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: #22C55E;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            padding: 0.5rem 1rem;
+            margin: 1rem 0;
+            background: rgba(34, 197, 94, 0.05);
+            letter-spacing: 0.2em;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 0.6s ease-out;
+        }
+        
+        .clearance-granted.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+        
+        .progress-indicator {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            margin: 2rem 0;
+        }
+        
+        .progress-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #1A1A1A;
+            transition: background 0.3s ease;
+        }
+        
+        .progress-dot.active {
+            background: #EDEDED;
+        }
+        
+        .clearance-card {
+            background: rgba(26, 26, 26, 0.5);
+            border: 1px solid #1A1A1A;
+            border-radius: 8px;
+            padding: 2rem;
+            margin: 2rem 0;
+            text-align: left;
+        }
+        
+        .clearance-card h3 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875rem;
+            color: #888888;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 1rem;
+        }
+        
+        .source-list {
+            list-style: none;
+        }
+        
+        .source-list li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #1A1A1A;
+            color: #B4B4BD;
+        }
+        
+        .source-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .source-status {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 3px;
+        }
+        
+        .source-status.connected {
+            background: rgba(34, 197, 94, 0.1);
+            color: #22C55E;
+        }
+        
+        .source-status.skipped {
+            background: rgba(136, 136, 136, 0.1);
+            color: #888888;
+        }
+        
+        .divider {
+            width: 100%;
+            height: 1px;
+            background: #1A1A1A;
+            margin: 2rem 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Screen 1: Welcome -->
+        <div class="screen active" id="screen-1">
+            <div class="classified-stamp">CLASSIFIED</div>
+            
+            <div class="logo">
+                <svg viewBox="0 0 1200 1200" fill="#EDEDED">
+                    <path d="m612.1 846.89c-205.82-90.703-282.66-193.6-230.44-308.63 0.046875-0.046874 0.046875-0.09375 0.09375-0.14062 57.234-100.97 40.969-184.08-48.703-249.32 0 0 18-24 53.953-71.953 0.46875-0.65625 1.3125-0.89062 2.0625-0.65625 69.938 22.453 145.92 12.703 207.71-25.922 10.125-6.3281 22.172-6.3281 32.25 0 61.781 38.625 137.76 48.375 207.71 25.922 0.75-0.23438 1.5938 0 2.0625 0.65625 35.953 47.953 53.953 71.953 53.953 71.953-89.672 65.25-105.94 148.36-48.703 249.32 0.046875 0.046874 0.046875 0.09375 0.09375 0.14062 52.219 115.08-24.609 217.92-230.44 308.63-0.5625 0.1875-1.0781 0.1875-1.5938 0zm-126.94-518.53c26.156 58.969 24.328 124.31 2.2969 191.02 0 0.046875-0.046875 0.09375-0.046875 0.14062l-1.5469 3.7031c0 0.046875-0.046875 0.09375-0.046875 0.14062-15.188 30.141-25.406 64.641-17.391 98.391 14.766 62.109 87.375 102.38 143.68 125.95 0.46875 0.1875 0.98438 0.1875 1.4531 0 56.297-23.578 128.9-63.844 143.68-125.95 8.0156-33.75-2.1562-68.203-17.391-98.391 0-0.046875-0.046875-0.09375-0.046875-0.14062l-1.5469-3.7031c0-0.046875-0.046875-0.09375-0.046875-0.14062-22.031-66.703-23.859-132.05 2.2969-191.02 0.23438-0.5625 0.23438-1.1719-0.09375-1.7344s-0.84375-0.84375-1.5-0.89062c-43.359-2.7656-88.312-20.766-125.26-39.281-0.5625-0.28125-1.125-0.28125-1.6875 0-36.938 18.516-81.891 36.516-125.26 39.281-0.60938 0.046875-1.1719 0.375-1.5 0.89062-0.28125 0.51562-0.28125 1.125-0.046875 1.7344zm-82.406 517.03c0.5625-0.1875 1.0781-0.09375 1.5469 0.1875 42.75 27.188 93.141 48.75 150.61 70.688 0.75 0.28125 1.2188 0.98438 1.2188 1.7812s-0.46875 1.4531-1.2188 1.7344c-52.547 19.312-109.92 40.688-172.18 67.875-7.0781 3.0938-10.312 11.344-7.2656 18.422 3.0938 7.0781 11.344 10.312 18.422 7.2656 66.562-29.062 128.48-51.75 184.78-72.422 6.9844-2.5781 13.875-5.0625 20.672-7.5938 0.42188-0.14062 0.84375-0.14062 1.3125 0 6.7969 2.4844 13.688 5.0156 20.672 7.5938 56.297 20.625 118.22 43.359 184.78 72.422 7.0781 3.0938 15.328-0.14062 18.422-7.2656 3.0938-7.0781-0.14062-15.328-7.2656-18.422-62.297-27.188-119.62-48.562-172.18-67.875-0.75-0.28125-1.2188-0.9375-1.2188-1.7344s0.46875-1.5 1.2188-1.7812c57.328-21.891 107.62-43.406 150.28-70.5 0.46875-0.28125 0.98438-0.375 1.5469-0.23438 33 9.9844 86.25 15.562 116.06-0.46875 28.828-15.469 49.828-46.922 60.094-78.375 0.23438-0.75 0-1.5469-0.60938-2.0625-0.65625-0.51562-1.4531-0.51562-2.1562-0.09375-54.656 34.359-69.609 14.953-106.55 30.516-0.84375 0.32812-1.7812 0.09375-2.25-0.65625-0.51562-0.75-0.42188-1.6875 0.1875-2.3438 37.781-39.797 65.484-90.891 82.312-161.58 0.1875-0.75 0.75-1.2656 1.5-1.4062 30.281-5.25 60.422-18.375 79.219-42.094 20.25-25.5 27.094-62.484 24.141-95.344-0.09375-0.79688-0.65625-1.4531-1.4531-1.6406s-1.5938 0.14062-2.0156 0.84375c-31.406 50.625-64.031 53.672-85.969 69.047-0.60938 0.42188-1.4062 0.46875-2.0156 0.09375-0.65625-0.375-0.98438-1.0781-0.89062-1.8281 5.4844-46.266 7.5469-99.234 6.0469-160.45 0-0.60938 0.23438-1.1719 0.75-1.5469 21.75-16.312 39.938-38.016 46.828-63.75 8.4375-31.453 0-68.109-15.75-97.078-0.375-0.70312-1.1719-1.0781-1.9688-0.9375s-1.4062 0.75-1.5469 1.5938c-13.031 88.734-71.578 79.688-56.906 144.19 0.046875 0.14062 0.046875 0.23438 0.046875 0.375 13.172 377.68-109.36 439.5-333.37 522.42-0.42188 0.14062-0.84375 0.14062-1.3125 0-224.02-82.922-346.55-144.71-333.37-522.56v-0.65625c0-0.14062 0-0.23438 0.046875-0.375 11.016-59.719-45.047-53.109-57.797-139.78-0.14062-0.79688-0.70312-1.4531-1.5469-1.5938-0.79688-0.14062-1.5938 0.23438-1.9688 0.9375-15.75 28.969-24.188 65.625-15.75 97.078 6.9844 26.062 25.547 47.953 47.672 64.359 0.51562 0.375 0.75 0.9375 0.75 1.5469-1.3125 59.438 0.79688 111.09 6.1406 156.28 0.09375 0.75-0.23438 1.4531-0.89062 1.8281s-1.4062 0.375-2.0156-0.09375c-21.938-15.375-54.562-18.469-85.969-69.047-0.42188-0.70312-1.2188-1.0312-2.0156-0.84375s-1.3594 0.84375-1.4531 1.6406c-2.9531 32.812 3.9375 69.844 24.141 95.344 18.844 23.719 48.984 36.844 79.266 42.094 0.75 0.14062 1.3125 0.65625 1.5 1.4062 16.922 71.156 44.906 122.44 83.062 162.37 0.60938 0.65625 0.70312 1.6406 0.1875 2.3906s-1.4531 0.98438-2.2969 0.65625c-38.25-16.969-52.781 3.6094-108.33-31.312-0.70312-0.42188-1.5-0.375-2.1562 0.09375-0.65625 0.51562-0.89062 1.3125-0.60938 2.0625 10.266 31.453 31.266 62.906 60.094 78.375 30 16.125 83.812 10.312 116.72 0.23438zm38.344-547.64c-0.79688-0.23438-1.6406 0.046874-2.1094 0.70312-0.46875 0.70313-0.46875 1.5469 0.046875 2.2031 9.0469 11.812 12.562 21.844 19.453 36.891 25.5 55.688 21.141 115.97 2.25 173.06-18.234 36.188-29.25 77.25-19.641 117.56 17.484 73.5 96.188 118.64 160.92 145.69l10.125 4.2188c0.46875 0.1875 0.98438 0.1875 1.4531 0l10.125-4.2188c64.688-27 143.44-72.188 160.92-145.69 9.6094-40.359-1.4062-81.422-19.641-117.56-18.844-57.094-23.25-117.38 2.25-173.06 6.8906-15.047 10.406-25.125 19.5-36.938 0.51562-0.65625 0.51562-1.5469 0.046875-2.2031-0.46875-0.70313-1.3125-0.98438-2.1094-0.70313-38.812 12.094-127.97-21.094-159.19-36.797l-11.766-5.9531c-0.5625-0.28125-1.125-0.28125-1.6875 0l-11.766 5.9531c-30.516 15.328-119.67 49.406-159.19 36.844z" fill-rule="evenodd"/>
+                </svg>
+            </div>
+            
+            <h1 class="title">DOSSIER</h1>
+            <p class="subtitle">CLEARANCE LEVEL: PENDING</p>
+            
+            <button class="btn primary" onclick="nextScreen()">BEGIN INDUCTION →</button>
+        </div>
+        
+        <!-- Screen 2: Jira Connection -->
+        <div class="screen" id="screen-2">
+            <div class="clearance-header">SECURITY CLEARANCE — LEVEL 1</div>
+            <h2 class="section-title">Primary Intelligence Source Required</h2>
+            <p class="description">Establish secure channel to your primary task intelligence repository.</p>
+            
+            <div class="intelligence-unlock">
+                <h4>Intelligence Unlocked</h4>
+                <p class="description">Task context, priority assessment, stakeholder analysis, historical data patterns</p>
+            </div>
+            
+            <button class="btn" id="jira-btn" onclick="connectSource('jira', 'screen-3')">Connect Jira</button>
+            
+            <div class="clearance-granted" id="jira-granted">CLEARANCE GRANTED</div>
+            
+            <div class="progress-indicator">
+                <div class="progress-dot active"></div>
+                <div class="progress-dot"></div>
+                <div class="progress-dot"></div>
+                <div class="progress-dot"></div>
+                <div class="progress-dot"></div>
+            </div>
+        </div>
+        
+        <!-- Screen 3: Slack Connection -->
+        <div class="screen" id="screen-3">
+            <div class="clearance-header">SECURITY CLEARANCE — LEVEL 2</div>
+            <h2 class="section-title">Communication Intelligence Access</h2>
+            
+            <div class="intelligence-unlock">
+                <h4>Intelligence Unlocked</h4>
+                <p class="description">Real-time <span class="redacted-text" id="redact-1">team communication patterns</span>, <span class="redacted-text" id="redact-2">decision thread analysis</span>, <span class="redacted-text" id="redact-3">stakeholder sentiment tracking</span>, and <span class="redacted-text" id="redact-4">contextual conversation mapping</span>.</p>
+            </div>
+            
+            <button class="btn" id="slack-btn" onclick="connectSource('slack', 'screen-4')">Establish Secure Channel</button>
+            <button class="btn" onclick="skipSource('slack', 'screen-4')">Skip Integration</button>
+            
+            <div class="clearance-granted" id="slack-granted">CLEARANCE GRANTED</div>
+            
+            <div class="progress-indicator">
+                <div class="progress-dot active"></div>
+                <div class="progress-dot active"></div>
+                <div class="progress-dot"></div>
+                <div class="progress-dot"></div>
+                <div class="progress-dot"></div>
+            </div>
+        </div>
+        
+        <!-- Screen 4: GitHub Connection -->
+        <div class="screen" id="screen-4">
+            <div class="clearance-header">SECURITY CLEARANCE — LEVEL 3</div>
+            <h2 class="section-title">Code Intelligence Access</h2>
+            
+            <div class="intelligence-unlock">
+                <h4>Intelligence Unlocked</h4>
+                <p class="description">Technical <span class="redacted-text" id="redact-5">implementation details</span>, <span class="redacted-text" id="redact-6">change impact analysis</span>, <span class="redacted-text" id="redact-7">contributor activity patterns</span>, and <span class="redacted-text" id="redact-8">repository relationship mapping</span>.</p>
+            </div>
+            
+            <button class="btn" id="github-btn" onclick="connectSource('github', 'screen-5')">Establish Secure Channel</button>
+            <button class="btn" onclick="skipSource('github', 'screen-5')">Skip Integration</button>
+            
+            <div class="clearance-granted" id="github-granted">CLEARANCE GRANTED</div>
+            
+            <div class="progress-indicator">
+                <div class="progress-dot active"></div>
+                <div class="progress-dot active"></div>
+                <div class="progress-dot active"></div>
+                <div class="progress-dot"></div>
+                <div class="progress-dot"></div>
+            </div>
+        </div>
+        
+        <!-- Screen 5: Meeting Transcripts -->
+        <div class="screen" id="screen-5">
+            <div class="clearance-header">SECURITY CLEARANCE — LEVEL 4</div>
+            <h2 class="section-title">Meeting Intelligence Access</h2>
+            
+            <div class="intelligence-unlock">
+                <h4>Intelligence Unlocked</h4>
+                <p class="description">Verbal <span class="redacted-text" id="redact-9">decision documentation</span>, <span class="redacted-text" id="redact-10">discussion sentiment analysis</span>, <span class="redacted-text" id="redact-11">action item tracking</span>, and <span class="redacted-text" id="redact-12">meeting participant insights</span>.</p>
+            </div>
+            
+            <button class="btn" id="transcripts-btn" onclick="connectSource('transcripts', 'screen-6')">Connect Granola/Otter</button>
+            <button class="btn" onclick="skipSource('transcripts', 'screen-6')">Skip Integration</button>
+            
+            <div class="clearance-granted" id="transcripts-granted">CLEARANCE GRANTED</div>
+            
+            <div class="progress-indicator">
+                <div class="progress-dot active"></div>
+                <div class="progress-dot active"></div>
+                <div class="progress-dot active"></div>
+                <div class="progress-dot active"></div>
+                <div class="progress-dot"></div>
+            </div>
+        </div>
+        
+        <!-- Screen 6: Final Status -->
+        <div class="screen" id="screen-6">
+            <div class="clearance-header">FIELD OPERATIVE STATUS: ACTIVE</div>
+            <h2 class="section-title">Intelligence Registration Complete</h2>
+            
+            <div class="clearance-card">
+                <h3>Intelligence Clearance Record</h3>
+                <ul class="source-list" id="final-sources">
+                    <li>
+                        <span>Jira Integration</span>
+                        <span class="source-status connected">CONNECTED</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <p class="description">Your intelligence network is operational. All connected sources will contribute to comprehensive dossier compilation.</p>
+            
+            <button class="btn primary">Compile First Dossier →</button>
+            
+            <div class="progress-indicator">
+                <div class="progress-dot active"></div>
+                <div class="progress-dot active"></div>
+                <div class="progress-dot active"></div>
+                <div class="progress-dot active"></div>
+                <div class="progress-dot active"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let currentScreen = 1;
+        const connectedSources = new Set(['jira']); // Jira is always connected
+        const skippedSources = new Set();
+        
+        function nextScreen() {
+            document.getElementById(`screen-${currentScreen}`).classList.remove('active');
+            currentScreen++;
+            document.getElementById(`screen-${currentScreen}`).classList.add('active');
+        }
+        
+        function connectSource(source, nextScreenId) {
+            connectedSources.add(source);
+            
+            // Update button state
+            const btn = document.getElementById(`${source}-btn`);
+            btn.textContent = 'Connected';
+            btn.classList.add('connected');
+            btn.disabled = true;
+            
+            // Show clearance granted
+            const granted = document.getElementById(`${source}-granted`);
+            granted.classList.add('show');
+            
+            // Reveal redacted text
+            revealRedactedText(source);
+            
+            // Auto-advance after delay
+            setTimeout(() => {
+                document.getElementById(nextScreenId.replace('screen-', 'screen-')).classList.remove('active');
+                document.getElementById(nextScreenId).classList.add('active');
+                currentScreen = parseInt(nextScreenId.split('-')[1]);
+            }, 2000);
+        }
+        
+        function skipSource(source, nextScreenId) {
+            skippedSources.add(source);
+            
+            document.getElementById(nextScreenId.replace('screen-', 'screen-')).classList.remove('active');
+            document.getElementById(nextScreenId).classList.add('active');
+            currentScreen = parseInt(nextScreenId.split('-')[1]);
+        }
+        
+        function revealRedactedText(source) {
+            const sourceRedactions = {
+                slack: ['redact-1', 'redact-2', 'redact-3', 'redact-4'],
+                github: ['redact-5', 'redact-6', 'redact-7', 'redact-8'],
+                transcripts: ['redact-9', 'redact-10', 'redact-11', 'redact-12']
+            };
+            
+            if (sourceRedactions[source]) {
+                sourceRedactions[source].forEach((id, index) => {
+                    setTimeout(() => {
+                        const element = document.getElementById(id);
+                        if (element) {
+                            element.classList.add('revealed');
+                        }
+                    }, index * 200);
+                });
+            }
+        }
+        
+        // Update final screen when reached
+        function updateFinalScreen() {
+            const sourcesList = document.getElementById('final-sources');
+            const sources = [
+                { key: 'jira', name: 'Jira Integration' },
+                { key: 'slack', name: 'Slack Communication' },
+                { key: 'github', name: 'GitHub Repository' },
+                { key: 'transcripts', name: 'Meeting Transcripts' }
+            ];
+            
+            sourcesList.innerHTML = '';
+            
+            sources.forEach(source => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span>${source.name}</span>
+                    <span class="source-status ${connectedSources.has(source.key) ? 'connected' : 'skipped'}">
+                        ${connectedSources.has(source.key) ? 'CONNECTED' : 'SKIPPED'}
+                    </span>
+                `;
+                sourcesList.appendChild(li);
+            });
+        }
+        
+        // Watch for screen changes to update final screen
+        const observer = new MutationObserver(() => {
+            if (currentScreen === 6) {
+                updateFinalScreen();
+            }
+        });
+        
+        observer.observe(document.body, { 
+            childList: true, 
+            subtree: true, 
+            attributes: true, 
+            attributeFilter: ['class'] 
+        });
+    </script>
+</body>
+</html>

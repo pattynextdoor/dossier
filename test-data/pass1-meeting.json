@@ -1,0 +1,145 @@
+{
+  "source_type": "meeting",
+  "source_id": "meeting/2026-03-18",
+  "extracted_at": "2026-03-20T23:21:00Z",
+  "facts": [
+    {
+      "id": "f1",
+      "type": "decision",
+      "what": "Confirmed pivot from full REST-to-GraphQL migration to hybrid approach",
+      "who": ["Alex Chen", "Jennifer Liu", "Priya Patel"],
+      "when": "2026-03-18T14:23:28Z",
+      "confidence": "high",
+      "quote": "Right, so we've pivoted from the original plan. Instead of doing a full REST-to-GraphQL migration, we're going with a hybrid approach where both APIs run in parallel",
+      "still_current": true
+    },
+    {
+      "id": "f2",
+      "type": "context",
+      "what": "Decision driven by risk mitigation and mobile team caching concerns",
+      "who": ["Alex Chen"],
+      "when": "2026-03-18T14:23:46Z",
+      "confidence": "high",
+      "quote": "Partially timeline, but mostly risk. The existing API has 15 different client integrations, and some of them have pretty complex caching logic that we didn't want to break. The mobile team especially was concerned",
+      "still_current": true
+    },
+    {
+      "id": "f3",
+      "type": "decision",
+      "what": "Two-phase delivery: read-only GraphQL by mid-Q2, mutations later",
+      "who": ["Jennifer Liu", "Alex Chen", "Priya Patel"],
+      "when": "2026-03-18T14:25:38Z",
+      "confidence": "high",
+      "quote": "Yeah, we could ship read-only GraphQL by mid-Q2 and add mutations later once we solve the caching problem",
+      "still_current": true
+    },
+    {
+      "id": "f4",
+      "type": "question",
+      "what": "Cache coherency between REST and GraphQL systems unresolved",
+      "who": ["Alex Chen"],
+      "when": "2026-03-18T14:24:40Z",
+      "confidence": "high",
+      "quote": "Cache coherency between the two systems. If a GraphQL mutation updates something, how do we invalidate the REST API cache? And vice versa. It's not trivial",
+      "still_current": true
+    },
+    {
+      "id": "f5",
+      "type": "action_item",
+      "what": "Jennifer to coordinate with external partner integration team",
+      "who": ["Jennifer Liu"],
+      "when": "2026-03-18T14:27:08Z",
+      "confidence": "high",
+      "quote": "Sure, I'll set up time with the partner team after this meeting",
+      "still_current": true
+    },
+    {
+      "id": "f6",
+      "type": "action_item",
+      "what": "Alex to update Jira ticket with new timeline and approach",
+      "who": ["Alex Chen"],
+      "when": "2026-03-18T14:27:33Z",
+      "confidence": "high",
+      "quote": "Alex, make sure to update the Jira ticket with the new timeline and approach",
+      "still_current": true
+    },
+    {
+      "id": "f7",
+      "type": "action_item",
+      "what": "Confluence doc needs full rewrite due to approach changes",
+      "who": ["Alex Chen", "Jennifer Liu"],
+      "when": "2026-03-18T14:27:44Z",
+      "confidence": "high",
+      "quote": "Yeah, that doc is pretty stale at this point. Might be worth a full rewrite given how much the approach has changed",
+      "still_current": true
+    },
+    {
+      "id": "f8",
+      "type": "question",
+      "what": "External partner API consumer team consultation deferred",
+      "who": ["David Kumar"],
+      "when": "2026-03-18T14:25:47Z",
+      "confidence": "medium",
+      "quote": "Wait, do we need to loop in the API consumers team on this? I feel like there might be integration work on their side that we're not accounting for",
+      "still_current": true
+    },
+    {
+      "id": "f9",
+      "type": "context",
+      "what": "Worst case timeline could slip to early Q3 if caching issues persist",
+      "who": ["Alex Chen"],
+      "when": "2026-03-18T14:25:11Z",
+      "confidence": "medium",
+      "quote": "Uh... honestly, hard to say. Could be a few weeks delay if we need to redesign the approach. Maybe push to early Q3?",
+      "still_current": true
+    }
+  ],
+  "people": [
+    {
+      "name": "Alex Chen",
+      "role": "Technical lead / implementer",
+      "stance": "Advocates for hybrid approach due to risk concerns, cautious about timeline",
+      "activity_level": "high"
+    },
+    {
+      "name": "Jennifer Liu",
+      "role": "Tech Lead",
+      "stance": "Supports hybrid and phased approach, willing to coordinate with partners",
+      "activity_level": "high"
+    },
+    {
+      "name": "Priya Patel",
+      "role": "Senior Product Manager",
+      "stance": "Focused on client deliverables and timeline management",
+      "activity_level": "high"
+    },
+    {
+      "name": "David Kumar",
+      "role": "Engineering Manager",
+      "stance": "Concerned about external partner coordination",
+      "activity_level": "medium"
+    }
+  ],
+  "timeline": [
+    {
+      "when": "2026-03-18T14:23:28Z",
+      "what": "Confirmed hybrid approach decision in formal planning meeting",
+      "who": "Alex Chen"
+    },
+    {
+      "when": "2026-03-18T14:25:38Z",
+      "what": "Agreed on phased delivery: read-only GraphQL first, mutations later",
+      "who": "Team"
+    },
+    {
+      "when": "2026-03-18T14:27:08Z",
+      "what": "Jennifer committed to partner team coordination",
+      "who": "Jennifer Liu"
+    }
+  ],
+  "staleness": {
+    "last_updated": "2026-03-18T14:31:42Z",
+    "days_stale": 2,
+    "likely_outdated_sections": []
+  }
+}

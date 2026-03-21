@@ -1,0 +1,197 @@
+{
+  "key": "ENG-4521",
+  "fields": {
+    "summary": "Migrate Learning Progress API from REST to GraphQL",
+    "description": "**Objective:**\nMigrate the Learning Progress API (/api/v2/progress) from REST to GraphQL to align with our platform modernization goals and improve frontend developer experience.\n\n**Scope:**\n- Replace all REST endpoints with GraphQL equivalents\n- Maintain backward compatibility during transition period\n- Update client libraries (web, mobile)\n- Deprecate REST endpoints by Q3 2026\n\n**Success Criteria:**\n- All current functionality available via GraphQL\n- Performance maintains current SLA (p95 < 200ms)\n- Zero downtime migration\n- Client adoption >80% within 4 weeks\n\n**Technical Notes:**\n- Existing API serves ~50k requests/day\n- 15 different client integrations\n- Complex nested progress tracking data structure\n\n*Created: 2026-02-28*",
+    "status": {
+      "name": "In Review",
+      "id": "10004"
+    },
+    "priority": {
+      "name": "High",
+      "id": "2"
+    },
+    "assignee": {
+      "displayName": "Alex Chen",
+      "emailAddress": "alex.chen@eduleap.com",
+      "accountId": "5f8d9e1a2b3c4d5e6f7g8h9i"
+    },
+    "reporter": {
+      "displayName": "Sarah Kim",
+      "emailAddress": "sarah.kim@eduleap.com",
+      "accountId": "1a2b3c4d5e6f7g8h9i0j1k2l"
+    },
+    "created": "2026-02-28T10:15:00.000Z",
+    "updated": "2026-03-19T16:45:00.000Z",
+    "labels": ["api-migration", "graphql", "platform", "high-priority"],
+    "components": [
+      {"name": "Learning Progress API"},
+      {"name": "Platform Services"}
+    ],
+    "fixVersions": [
+      {"name": "Q2 2026"}
+    ],
+    "customfield_sprint": {
+      "name": "Platform Sprint 12",
+      "state": "active",
+      "startDate": "2026-03-10T09:00:00.000Z",
+      "endDate": "2026-03-24T17:00:00.000Z"
+    }
+  },
+  "issueLinks": [
+    {
+      "type": "Epic Link",
+      "inwardIssue": {
+        "key": "ENG-4200",
+        "fields": {"summary": "Q2 2026: API Modernization Initiative"}
+      }
+    },
+    {
+      "type": "Blocks",
+      "outwardIssue": {
+        "key": "ENG-4489",
+        "fields": {"summary": "Update GraphQL schema registry permissions"}
+      }
+    },
+    {
+      "type": "Relates",
+      "outwardIssue": {
+        "key": "BUG-2847",
+        "fields": {"summary": "Progress API returns stale data on mobile app"}
+      }
+    }
+  ],
+  "changelog": [
+    {
+      "created": "2026-02-28T10:15:00.000Z",
+      "author": {
+        "displayName": "Sarah Kim"
+      },
+      "items": [
+        {
+          "field": "status",
+          "fromString": null,
+          "toString": "Open"
+        }
+      ]
+    },
+    {
+      "created": "2026-03-05T14:20:00.000Z",
+      "author": {
+        "displayName": "Alex Chen"
+      },
+      "items": [
+        {
+          "field": "status",
+          "fromString": "Open",
+          "toString": "In Progress"
+        }
+      ]
+    },
+    {
+      "created": "2026-03-12T11:30:00.000Z",
+      "author": {
+        "displayName": "Alex Chen"
+      },
+      "items": [
+        {
+          "field": "status",
+          "fromString": "In Progress",
+          "toString": "Blocked"
+        }
+      ]
+    },
+    {
+      "created": "2026-03-17T09:45:00.000Z",
+      "author": {
+        "displayName": "Marcus Rodriguez"
+      },
+      "items": [
+        {
+          "field": "status",
+          "fromString": "Blocked",
+          "toString": "In Progress"
+        }
+      ]
+    },
+    {
+      "created": "2026-03-19T16:45:00.000Z",
+      "author": {
+        "displayName": "Alex Chen"
+      },
+      "items": [
+        {
+          "field": "status",
+          "fromString": "In Progress",
+          "toString": "In Review"
+        }
+      ]
+    }
+  ],
+  "comments": [
+    {
+      "id": "10234",
+      "author": {
+        "displayName": "Alex Chen"
+      },
+      "body": "Starting analysis of existing REST endpoints. Found some inconsistencies in the data models that will need cleanup during migration.",
+      "created": "2026-03-05T14:25:00.000Z"
+    },
+    {
+      "id": "10235",
+      "author": {
+        "displayName": "Marcus Rodriguez"
+      },
+      "body": "Make sure to coordinate with mobile team - they have some custom caching logic that might break.",
+      "created": "2026-03-06T10:15:00.000Z"
+    },
+    {
+      "id": "10236",
+      "author": {
+        "displayName": "Alex Chen"
+      },
+      "body": "Blocked on ENG-4489 - need schema registry permissions before I can register the new GraphQL schema.",
+      "created": "2026-03-12T11:32:00.000Z"
+    },
+    {
+      "id": "10237",
+      "author": {
+        "displayName": "Priya Patel"
+      },
+      "body": "Timeline update: customer demo is Q3, not Q2. This impacts the deprecation schedule.",
+      "created": "2026-03-14T15:20:00.000Z"
+    },
+    {
+      "id": "10238",
+      "author": {
+        "displayName": "Marcus Rodriguez"
+      },
+      "body": "ENG-4489 is resolved. You can proceed.",
+      "created": "2026-03-17T09:47:00.000Z"
+    },
+    {
+      "id": "10239",
+      "author": {
+        "displayName": "Alex Chen"
+      },
+      "body": "Draft PR is up. Taking a different approach than originally planned - details in #eng-platform.",
+      "created": "2026-03-15T16:30:00.000Z"
+    },
+    {
+      "id": "10240",
+      "author": {
+        "displayName": "Jennifer Liu"
+      },
+      "body": "Reviewing the GraphQL schema. Looks good overall but have some concerns about the mutation design.",
+      "created": "2026-03-19T14:15:00.000Z"
+    },
+    {
+      "id": "10241",
+      "author": {
+        "displayName": "Priya Patel"
+      },
+      "body": "When can we expect this to be production ready? Need to update stakeholders.",
+      "created": "2026-03-19T16:20:00.000Z"
+    }
+  ]
+}

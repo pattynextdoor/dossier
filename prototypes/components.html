@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dossier Design System Components</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #020617;
+            --surface-hover: #111111;
+            --primary: #EDEDED;
+            --body: #B4B4BD;
+            --secondary: #888888;
+            --tertiary: #555555;
+            --border: #1A1A1A;
+            --card-bg: #0a0c14;
+            --jira: #4c9aff;
+            --slack: #E01E5A;
+            --confluence: #1868DB;
+            --github: #EDEDED;
+            --granola: #F59E0B;
+            --warning: #FBBF24;
+            --insight: #A78BFA;
+            --success: #22c55e;
+            --font-sans: 'Inter', -apple-system, system-ui, sans-serif;
+            --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--body);
+            line-height: 1.5;
+            position: relative;
+        }
+
+        /* Film grain overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100"><defs><filter id="grain"><feTurbulence baseFrequency="0.8" numOctaves="3" seed="5" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.15 0"/></filter></defs><rect width="100%" height="100%" filter="url(%23grain)"/></svg>');
+            pointer-events: none;
+            z-index: 1000;
+            mix-blend-mode: overlay;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 24px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Navigation */
+        .nav {
+            position: sticky;
+            top: 0;
+            background: rgba(2, 6, 23, 0.9);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 0;
+            margin-bottom: 48px;
+            z-index: 100;
+        }
+
+        .nav ul {
+            list-style: none;
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+        }
+
+        .nav a {
+            color: var(--secondary);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav a:hover {
+            color: var(--primary);
+        }
+
+        /* Section styles */
+        .section {
+            margin-bottom: 64px;
+        }
+
+        .section-header {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--tertiary);
+            margin-bottom: 24px;
+        }
+
+        .section-header .count {
+            color: var(--secondary);
+            margin-left: 8px;
+        }
+
+        .component-grid {
+            display: grid;
+            gap: 24px;
+        }
+
+        .component-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .component-name {
+            min-width: 120px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--secondary);
+        }
+
+        /* Typography */
+        .type-brief {
+            font-size: 28px;
+            font-weight: 600;
+            color: var(--primary);
+            font-family: var(--font-sans);
+        }
+
+        .type-section-label {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--tertiary);
+        }
+
+        .type-body {
+            font-size: 14px;
+            font-weight: 400;
+            color: var(--body);
+        }
+
+        .type-timeline {
+            font-size: 13px;
+            color: var(--body);
+        }
+
+        .type-mono {
+            font-size: 11px;
+            font-family: var(--font-mono);
+            color: var(--tertiary);
+        }
+
+        /* Color swatches */
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 16px;
+        }
+
+        .color-swatch {
+            text-align: center;
+        }
+
+        .color-block {
+            width: 100%;
+            height: 48px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            margin-bottom: 8px;
+        }
+
+        .color-label {
+            font-size: 11px;
+            font-family: var(--font-mono);
+            color: var(--secondary);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            font-family: var(--font-sans);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #000;
+        }
+
+        .btn-primary:hover {
+            background: #d4d4d4;
+        }
+
+        .btn-secondary {
+            background: var(--surface-hover);
+            color: var(--secondary);
+            border-color: var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: #1a1a1a;
+            color: var(--primary);
+        }
+
+        .btn-ghost {
+            background: transparent;
+            color: var(--secondary);
+        }
+
+        .btn-ghost:hover {
+            background: var(--surface-hover);
+            color: var(--primary);
+        }
+
+        .btn-action {
+            background: rgba(237, 237, 237, 0.1);
+            color: var(--primary);
+            border-radius: 999px;
+            padding: 12px 20px;
+            backdrop-filter: blur(8px);
+        }
+
+        .btn-action:hover {
+            background: rgba(237, 237, 237, 0.15);
+        }
+
+        /* Input */
+        .input {
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-size: 14px;
+            font-family: var(--font-mono);
+            color: var(--primary);
+            width: 300px;
+            transition: border-color 0.2s;
+        }
+
+        .input::placeholder {
+            color: var(--tertiary);
+        }
+
+        .input:focus {
+            outline: none;
+            border-color: #333;
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .badge-status {
+            background: rgba(76, 154, 255, 0.1);
+            color: var(--jira);
+            border: 1px solid rgba(76, 154, 255, 0.2);
+        }
+
+        .badge-source {
+            background: var(--surface-hover);
+            color: var(--secondary);
+            border: 1px solid var(--border);
+        }
+
+        .badge-source::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--github);
+        }
+
+        .badge-file {
+            font-family: var(--font-mono);
+            background: transparent;
+            color: var(--tertiary);
+            border: 1px solid var(--border);
+        }
+
+        /* Command Palette */
+        .command-palette {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+        }
+
+        .command-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            padding: 16px;
+            font-size: 14px;
+            color: var(--primary);
+            outline: none;
+        }
+
+        .command-input::placeholder {
+            color: var(--tertiary);
+        }
+
+        .command-footer {
+            padding: 12px 16px;
+            border-top: 1px solid var(--border);
+            font-size: 11px;
+            color: var(--tertiary);
+            display: flex;
+            gap: 16px;
+        }
+
+        /* Timeline Item */
+        .timeline-item {
+            display: flex;
+            gap: 12px;
+            padding: 16px;
+            background: var(--card-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .timeline-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            background: var(--jira);
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .timeline-content {
+            flex: 1;
+        }
+
+        .timeline-date {
+            font-size: 13px;
+            color: var(--tertiary);
+            margin-bottom: 4px;
+        }
+
+        .timeline-text {
+            font-size: 14px;
+            color: var(--body);
+            margin-bottom: 8px;
+        }
+
+        .timeline-quote {
+            background: var(--surface-hover);
+            border-left: 2px solid var(--border);
+            padding: 8px 12px;
+            margin: 8px 0;
+            border-radius: 0 4px 4px 0;
+        }
+
+        .timeline-source {
+            font-size: 11px;
+            color: var(--tertiary);
+        }
+
+        /* Interactive Rows */
+        .interactive-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .interactive-row:hover {
+            background: var(--surface-hover);
+        }
+
+        .row-icon {
+            width: 16px;
+            height: 16px;
+            background: var(--github);
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        .row-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .row-title {
+            font-size: 14px;
+            color: var(--primary);
+            margin-bottom: 2px;
+        }
+
+        .row-subtitle {
+            font-size: 12px;
+            color: var(--secondary);
+        }
+
+        .row-avatar {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, var(--jira), var(--insight));
+            flex-shrink: 0;
+        }
+
+        /* Question Cards */
+        .question-card {
+            padding: 16px;
+            border-radius: 8px;
+            border: 1px solid;
+        }
+
+        .question-card.warning {
+            background: rgba(251, 191, 36, 0.05);
+            border-color: rgba(251, 191, 36, 0.2);
+        }
+
+        .question-card.insight {
+            background: rgba(167, 139, 250, 0.05);
+            border-color: rgba(167, 139, 250, 0.2);
+        }
+
+        .question-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .question-card.warning .question-title {
+            color: var(--warning);
+        }
+
+        .question-card.insight .question-title {
+            color: var(--insight);
+        }
+
+        .question-body {
+            font-size: 13px;
+            color: var(--body);
+        }
+
+        /* Keyboard shortcuts */
+        .kbd {
+            display: inline-block;
+            padding: 2px 6px;
+            background: var(--surface-hover);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 11px;
+            font-family: var(--font-mono);
+            color: var(--secondary);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Divider */
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 24px 0;
+        }
+
+        /* Redacted */
+        .redacted-section {
+            position: relative;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            overflow: hidden;
+        }
+
+        .redacted-content {
+            filter: blur(4px);
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .redacted-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(2, 6, 23, 0.8);
+            backdrop-filter: blur(1px);
+        }
+
+        .redacted-prompt {
+            text-align: center;
+        }
+
+        .redacted-prompt .title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 4px;
+        }
+
+        .redacted-prompt .subtitle {
+            font-size: 12px;
+            color: var(--secondary);
+        }
+
+        /* Button Group */
+        .button-group {
+            display: inline-flex;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .button-group .btn {
+            border-radius: 0;
+            border: none;
+            border-right: 1px solid var(--border);
+            position: relative;
+        }
+
+        .button-group .btn:last-child {
+            border-right: none;
+        }
+
+        .button-group .btn-group-primary {
+            background: var(--primary);
+            color: #000;
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .button-group .btn-group-secondary {
+            background: var(--surface-hover);
+            color: var(--secondary);
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .button-group .btn-group-secondary:hover {
+            background: #1a1a1a;
+            color: var(--primary);
+        }
+
+        .button-group-small {
+            display: inline-flex;
+            gap: 1px;
+        }
+
+        .button-group-small .btn {
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 4px;
+        }
+
+        /* Skeleton */
+        .skeleton {
+            background: linear-gradient(90deg, 
+                rgba(255, 255, 255, 0.05) 25%, 
+                rgba(255, 255, 255, 0.08) 50%, 
+                rgba(255, 255, 255, 0.05) 75%);
+            background-size: 200% 100%;
+            animation: skeleton-pulse 2s ease-in-out infinite;
+            border-radius: 4px;
+        }
+
+        @keyframes skeleton-pulse {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .skeleton-title {
+            height: 24px;
+            width: 280px;
+            margin-bottom: 12px;
+        }
+
+        .skeleton-text {
+            height: 16px;
+            margin-bottom: 8px;
+        }
+
+        .skeleton-text:nth-child(2) { width: 100%; }
+        .skeleton-text:nth-child(3) { width: 85%; }
+        .skeleton-text:nth-child(4) { width: 60%; }
+
+        .skeleton-timeline-item {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .skeleton-icon {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .skeleton-content {
+            flex: 1;
+        }
+
+        .skeleton-loading-text {
+            font-size: 14px;
+            color: var(--secondary);
+            margin-bottom: 16px;
+        }
+
+        /* Tabs */
+        .tabs {
+            width: 100%;
+        }
+
+        .tab-list {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .tab-trigger {
+            padding: 8px 16px;
+            background: transparent;
+            border: none;
+            color: var(--secondary);
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+            font-family: var(--font-sans);
+        }
+
+        .tab-trigger:hover {
+            color: var(--primary);
+        }
+
+        .tab-trigger.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .tab-json {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 12px;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            color: var(--secondary);
+            white-space: pre-wrap;
+        }
+
+        .tab-agent-format {
+            background: var(--surface-hover);
+            border-radius: 6px;
+            padding: 12px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--tertiary);
+            line-height: 1.4;
+        }
+
+        /* Dialog */
+        .dialog {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            width: 400px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+        }
+
+        .dialog-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 8px;
+        }
+
+        .dialog-subtitle {
+            font-size: 14px;
+            color: var(--body);
+            margin-bottom: 24px;
+            line-height: 1.4;
+        }
+
+        .dialog-button {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--jira);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-bottom: 16px;
+            transition: background 0.2s;
+            font-family: var(--font-sans);
+        }
+
+        .dialog-button:hover {
+            background: #357abd;
+        }
+
+        .dialog-expandable {
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+
+        .dialog-expandable-trigger {
+            width: 100%;
+            padding: 12px 16px;
+            background: transparent;
+            border: none;
+            text-align: left;
+            font-size: 13px;
+            color: var(--secondary);
+            cursor: pointer;
+            font-family: var(--font-sans);
+        }
+
+        .dialog-expandable-content {
+            padding: 0 16px 12px;
+            font-size: 12px;
+            color: var(--tertiary);
+            line-height: 1.4;
+        }
+
+        .dialog-footer {
+            font-size: 11px;
+            color: var(--tertiary);
+            line-height: 1.4;
+        }
+
+        /* Tooltip */
+        .tooltip-demo {
+            position: relative;
+            display: inline-block;
+        }
+
+        .tooltip {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: var(--body);
+            white-space: nowrap;
+            margin-bottom: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            font-family: var(--font-sans);
+        }
+
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 4px solid transparent;
+            border-top-color: var(--border);
+        }
+
+        /* Scroll Area */
+        .scroll-area {
+            height: 200px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--card-bg);
+            scrollbar-width: thin;
+            scrollbar-color: var(--border) transparent;
+        }
+
+        .scroll-area::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .scroll-area::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .scroll-area::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        .scroll-area::-webkit-scrollbar-thumb:hover {
+            background: var(--secondary);
+        }
+
+        .scroll-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            color: var(--body);
+        }
+
+        .scroll-item:last-child {
+            border-bottom: none;
+        }
+
+        .scroll-item:hover {
+            background: var(--surface-hover);
+        }
+
+        .scroll-item-title {
+            color: var(--primary);
+            margin-bottom: 2px;
+        }
+
+        .scroll-item-meta {
+            font-size: 11px;
+            color: var(--tertiary);
+        }
+
+        /* Avatar */
+        .avatar {
+            border-radius: 50%;
+            background: #111318;
+            color: var(--secondary);
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-family: var(--font-sans);
+        }
+
+        .avatar-sm { width: 24px; height: 24px; font-size: 10px; }
+        .avatar-md { width: 28px; height: 28px; font-size: 11px; }
+        .avatar-lg { width: 36px; height: 36px; font-size: 14px; }
+
+        .avatar-group {
+            display: flex;
+            align-items: center;
+        }
+
+        .avatar-group .avatar {
+            margin-left: -8px;
+            border: 2px solid var(--bg);
+        }
+
+        .avatar-group .avatar:first-child {
+            margin-left: 0;
+        }
+
+        /* Enhanced Kbd */
+        .kbd-enhanced {
+            display: inline-block;
+            padding: 2px 6px;
+            background: #111318;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            font-size: 10px;
+            font-family: var(--font-mono);
+            color: var(--tertiary);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            min-width: 16px;
+            text-align: center;
+            line-height: 1;
+        }
+
+        .kbd-combo {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        /* Toast */
+        .toast {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            width: 300px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            position: relative;
+            margin-bottom: 12px;
+        }
+
+        .toast-success {
+            border-left: 3px solid var(--success);
+        }
+
+        .toast-info {
+            border-left: 3px solid var(--jira);
+        }
+
+        .toast-icon {
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .toast-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .toast-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--primary);
+            margin-bottom: 2px;
+        }
+
+        .toast-description {
+            font-size: 12px;
+            color: var(--secondary);
+        }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <div class="container">
+            <ul>
+                <li><a href="#typography">Typography</a></li>
+                <li><a href="#colors">Colors</a></li>
+                <li><a href="#buttons">Buttons</a></li>
+                <li><a href="#input">Input</a></li>
+                <li><a href="#badges">Badges</a></li>
+                <li><a href="#command">Command</a></li>
+                <li><a href="#timeline">Timeline</a></li>
+                <li><a href="#rows">Rows</a></li>
+                <li><a href="#questions">Questions</a></li>
+                <li><a href="#keyboard">Keyboard</a></li>
+                <li><a href="#divider">Divider</a></li>
+                <li><a href="#redacted">Redacted</a></li>
+                <li><a href="#button-group">Button Group</a></li>
+                <li><a href="#skeleton">Skeleton</a></li>
+                <li><a href="#tabs">Tabs</a></li>
+                <li><a href="#dialog">Dialog</a></li>
+                <li><a href="#tooltip">Tooltip</a></li>
+                <li><a href="#scroll-area">Scroll Area</a></li>
+                <li><a href="#avatar">Avatar</a></li>
+                <li><a href="#kbd">Kbd</a></li>
+                <li><a href="#toast">Toast</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Typography -->
+        <section id="typography" class="section">
+            <h2 class="section-header">Typography <span class="count">5</span></h2>
+            <div class="component-grid">
+                <div class="component-row">
+                    <div class="component-name">Brief Title</div>
+                    <div class="type-brief">Mission Brief: Operation Nightfall</div>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Section Label</div>
+                    <div class="type-section-label">Intelligence Reports <span style="color: var(--secondary);">12</span></div>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Body Text</div>
+                    <div class="type-body">Classified intelligence suggests coordinated movement in sector 7. Assets have been repositioned accordingly.</div>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Timeline Text</div>
+                    <div class="type-timeline">Asset reported suspicious activity near the checkpoint at 14:30 local time.</div>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Mono Text</div>
+                    <div class="type-mono">CLASSIFIED-DOCS/intel-brief-2024.pdf</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Colors -->
+        <section id="colors" class="section">
+            <h2 class="section-header">Colors <span class="count">16</span></h2>
+            <div class="color-grid">
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--bg);"></div>
+                    <div class="color-label">Background</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--surface-hover);"></div>
+                    <div class="color-label">Surface Hover</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--card-bg);"></div>
+                    <div class="color-label">Card</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--primary);"></div>
+                    <div class="color-label">Primary</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--body);"></div>
+                    <div class="color-label">Body</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--secondary);"></div>
+                    <div class="color-label">Secondary</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--tertiary);"></div>
+                    <div class="color-label">Tertiary</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--border);"></div>
+                    <div class="color-label">Border</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--jira);"></div>
+                    <div class="color-label">Jira</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--slack);"></div>
+                    <div class="color-label">Slack</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--confluence);"></div>
+                    <div class="color-label">Confluence</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--github);"></div>
+                    <div class="color-label">GitHub</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--granola);"></div>
+                    <div class="color-label">Granola</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--warning);"></div>
+                    <div class="color-label">Warning</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--insight);"></div>
+                    <div class="color-label">Insight</div>
+                </div>
+                <div class="color-swatch">
+                    <div class="color-block" style="background: var(--success);"></div>
+                    <div class="color-label">Success</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Buttons -->
+        <section id="buttons" class="section">
+            <h2 class="section-header">Buttons <span class="count">4</span></h2>
+            <div class="component-grid">
+                <div class="component-row">
+                    <div class="component-name">Primary</div>
+                    <button class="btn btn-primary">Deploy Asset</button>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Secondary</div>
+                    <button class="btn btn-secondary">View Intel</button>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Ghost</div>
+                    <button class="btn btn-ghost">Cancel</button>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Action Bar</div>
+                    <button class="btn btn-action">⌘ Extract</button>
+                    <button class="btn btn-action">⇧ Archive</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Input -->
+        <section id="input" class="section">
+            <h2 class="section-header">Input <span class="count">2</span></h2>
+            <div class="component-grid">
+                <div class="component-row">
+                    <div class="component-name">Default</div>
+                    <input type="text" class="input" placeholder="JIRA-1234 or paste a URL">
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Focus State</div>
+                    <input type="text" class="input" placeholder="JIRA-1234 or paste a URL" style="border-color: #333;">
+                </div>
+            </div>
+        </section>
+
+        <!-- Badges -->
+        <section id="badges" class="section">
+            <h2 class="section-header">Badges <span class="count">3</span></h2>
+            <div class="component-grid">
+                <div class="component-row">
+                    <div class="component-name">Status</div>
+                    <span class="badge badge-status">In Progress</span>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Source</div>
+                    <span class="badge badge-source">GitHub</span>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">File</div>
+                    <span class="badge badge-file">classified.pdf</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Command Palette -->
+        <section id="command" class="section">
+            <h2 class="section-header">Command Palette <span class="count">1</span></h2>
+            <div class="component-grid">
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">⌘K Dialog</div>
+                    <div class="command-palette">
+                        <input type="text" class="command-input" placeholder="Search intelligence...">
+                        <div class="command-footer">
+                            <span><span class="kbd">↑</span><span class="kbd">↓</span> navigate</span>
+                            <span><span class="kbd">↵</span> select</span>
+                            <span><span class="kbd">esc</span> close</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Timeline -->
+        <section id="timeline" class="section">
+            <h2 class="section-header">Timeline <span class="count">1</span></h2>
+            <div class="component-grid">
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">Timeline Item</div>
+                    <div class="timeline-item">
+                        <div class="timeline-icon" style="background: var(--jira);"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-date">2 hours ago</div>
+                            <div class="timeline-text">Asset reported critical intelligence from the field operation.</div>
+                            <div class="timeline-quote">
+                                "Package secured at checkpoint alpha. Proceeding to extraction point as planned."
+                            </div>
+                            <div class="timeline-source">Source: Field Agent Delta-7</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Interactive Rows -->
+        <section id="rows" class="section">
+            <h2 class="section-header">Interactive Rows <span class="count">2</span></h2>
+            <div class="component-grid">
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">Code Row</div>
+                    <div class="interactive-row">
+                        <div class="row-icon"></div>
+                        <div class="row-content">
+                            <div class="row-title">feat: enhanced surveillance protocols</div>
+                            <div class="row-subtitle">Implements advanced monitoring for sector 7 operations</div>
+                        </div>
+                        <span class="badge badge-status" style="background: rgba(34, 197, 94, 0.1); color: var(--success); border-color: rgba(34, 197, 94, 0.2);">Merged</span>
+                    </div>
+                </div>
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">Person Row</div>
+                    <div class="interactive-row">
+                        <div class="row-avatar"></div>
+                        <div class="row-content">
+                            <div class="row-title">Agent Sarah Chen</div>
+                            <div class="row-subtitle">Senior Field Operative • Last seen: Sector 7</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Question Cards -->
+        <section id="questions" class="section">
+            <h2 class="section-header">Question Cards <span class="count">2</span></h2>
+            <div class="component-grid">
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">Warning</div>
+                    <div class="question-card warning">
+                        <div class="question-title">Security Protocol Breach</div>
+                        <div class="question-body">Unusual access patterns detected in classified systems. Immediate investigation required.</div>
+                    </div>
+                </div>
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">Insight</div>
+                    <div class="question-card insight">
+                        <div class="question-title">Pattern Analysis Complete</div>
+                        <div class="question-body">Cross-referencing intelligence sources reveals potential connection between targets.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Keyboard Shortcuts -->
+        <section id="keyboard" class="section">
+            <h2 class="section-header">Keyboard Shortcuts <span class="count">1</span></h2>
+            <div class="component-grid">
+                <div class="component-row">
+                    <div class="component-name">Shortcut Badge</div>
+                    <span class="kbd">⌘</span>
+                    <span class="kbd">K</span>
+                    <span style="margin: 0 8px; color: var(--secondary);">or</span>
+                    <span class="kbd">Ctrl</span>
+                    <span class="kbd">Shift</span>
+                    <span class="kbd">P</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Divider -->
+        <section id="divider" class="section">
+            <h2 class="section-header">Divider <span class="count">1</span></h2>
+            <div class="component-grid">
+                <div class="component-row">
+                    <div class="component-name">Separator</div>
+                    <div style="width: 200px;">
+                        Content above divider
+                        <div class="divider"></div>
+                        Content below divider
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Redacted -->
+        <section id="redacted" class="section">
+            <h2 class="section-header">Redacted Section <span class="count">1</span></h2>
+            <div class="component-grid">
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">Classified</div>
+                    <div class="redacted-section" style="width: 400px;">
+                        <div class="redacted-content">
+                            <div style="font-weight: 600; margin-bottom: 8px;">OPERATION NIGHTFALL - CLASSIFIED</div>
+                            <div style="margin-bottom: 8px;">Asset deployment scheduled for 0300 hours. Primary target: Dr. Marcus Webb, suspected of corporate espionage.</div>
+                            <div style="margin-bottom: 8px;">Extraction team Alpha-7 will coordinate with local surveillance unit. Backup protocols include emergency exfiltration via helicopter at LZ-Bravo.</div>
+                            <div>Mission critical intelligence suggests enemy awareness of our operations.</div>
+                        </div>
+                        <div class="redacted-overlay">
+                            <div class="redacted-prompt">
+                                <div class="title">Click to reveal classified content</div>
+                                <div class="subtitle">Requires Level 3 clearance</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Button Group -->
+        <section id="button-group" class="section">
+            <h2 class="section-header">Button Group <span class="count">2</span></h2>
+            <div class="component-grid">
+                <div class="component-row">
+                    <div class="component-name">Action Bar</div>
+                    <div class="button-group">
+                        <button class="btn btn-group-primary">Copy for Agent <span class="kbd-enhanced">⌘C</span></button>
+                        <button class="btn btn-group-secondary">Markdown <span class="kbd-enhanced">⌘M</span></button>
+                        <button class="btn btn-group-secondary">Regenerate <span class="kbd-enhanced">⌘R</span></button>
+                        <button class="btn btn-group-secondary">Save <span class="kbd-enhanced">⌘S</span></button>
+                    </div>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Small Variant</div>
+                    <div class="button-group-small">
+                        <button class="btn btn-secondary">Copy <span class="kbd-enhanced">⌘C</span></button>
+                        <button class="btn btn-ghost">Edit <span class="kbd-enhanced">⌘E</span></button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Skeleton -->
+        <section id="skeleton" class="section">
+            <h2 class="section-header">Skeleton Loading <span class="count">1</span></h2>
+            <div class="component-grid">
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">Brief Loading</div>
+                    <div style="width: 400px;">
+                        <div class="skeleton-loading-text">Compiling brief...</div>
+                        <div class="skeleton skeleton-title"></div>
+                        <div class="skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-text"></div>
+                        <div class="skeleton skeleton-text"></div>
+                        
+                        <div style="margin-top: 24px;">
+                            <div class="skeleton-timeline-item">
+                                <div class="skeleton skeleton-icon"></div>
+                                <div class="skeleton-content">
+                                    <div class="skeleton skeleton-text" style="width: 60px; height: 12px; margin-bottom: 4px;"></div>
+                                    <div class="skeleton skeleton-text" style="height: 14px; margin-bottom: 4px;"></div>
+                                    <div class="skeleton skeleton-text" style="width: 80%; height: 14px;"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="skeleton-timeline-item">
+                                <div class="skeleton skeleton-icon"></div>
+                                <div class="skeleton-content">
+                                    <div class="skeleton skeleton-text" style="width: 60px; height: 12px; margin-bottom: 4px;"></div>
+                                    <div class="skeleton skeleton-text" style="height: 14px; margin-bottom: 4px;"></div>
+                                    <div class="skeleton skeleton-text" style="width: 70%; height: 14px;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tabs -->
+        <section id="tabs" class="section">
+            <h2 class="section-header">Tabs <span class="count">1</span></h2>
+            <div class="component-grid">
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">Content Tabs</div>
+                    <div class="tabs" style="width: 500px;">
+                        <div class="tab-list">
+                            <button class="tab-trigger active" onclick="switchTab(event, 'brief-tab')">Brief</button>
+                            <button class="tab-trigger" onclick="switchTab(event, 'raw-tab')">Raw</button>
+                            <button class="tab-trigger" onclick="switchTab(event, 'agent-tab')">Agent Format</button>
+                        </div>
+                        
+                        <div id="brief-tab" class="tab-content active">
+                            <div class="type-brief" style="margin-bottom: 16px;">Mission Brief: Operation Nightfall</div>
+                            <div class="type-body" style="margin-bottom: 12px;">Classified intelligence suggests coordinated movement in sector 7. Assets have been repositioned accordingly.</div>
+                            <div class="timeline-item" style="margin-bottom: 0;">
+                                <div class="timeline-icon" style="background: var(--jira);"></div>
+                                <div class="timeline-content">
+                                    <div class="timeline-date">2 hours ago</div>
+                                    <div class="timeline-text">Critical intelligence received from field operation.</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="raw-tab" class="tab-content">
+                            <div class="tab-json">{
+  "brief": {
+    "title": "Mission Brief: Operation Nightfall",
+    "summary": "Classified intelligence suggests coordinated movement in sector 7.",
+    "timeline": [
+      {
+        "timestamp": "2024-03-20T14:30:00Z",
+        "source": "field-agent-delta-7",
+        "content": "Critical intelligence received from field operation",
+        "classification": "confidential"
+      }
+    ],
+    "status": "active",
+    "clearance_required": "level-3"
+  }
+}</div>
+                        </div>
+                        
+                        <div id="agent-tab" class="tab-content">
+                            <div class="tab-agent-format">BRIEF: Operation Nightfall | STATUS: Active | CLEARANCE: L3
+SUMMARY: Coordinated movement detected sector-7, assets repositioned
+TIMELINE: 14:30 field-agent-delta-7 reports critical-intel confidential
+NEXT: Await extraction team alpha-7 coordination with local surveillance</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Dialog -->
+        <section id="dialog" class="section">
+            <h2 class="section-header">Dialog Modal <span class="count">1</span></h2>
+            <div class="component-grid">
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">Source Dialog</div>
+                    <div class="dialog">
+                        <div class="dialog-title">Establish Secure Channel</div>
+                        <div class="dialog-subtitle">Connect your Jira instance to enable ticket intelligence.</div>
+                        
+                        <button class="dialog-button">Continue with Atlassian →</button>
+                        
+                        <div class="dialog-expandable">
+                            <button class="dialog-expandable-trigger" onclick="toggleDialogSection(this)">What we access ▼</button>
+                            <div class="dialog-expandable-content" style="display: none;">
+                                • Read-only: Issues<br>
+                                • Read-only: Comments<br>
+                                • Read-only: Changelogs<br>
+                                • Read-only: Linked issues
+                            </div>
+                        </div>
+                        
+                        <div class="dialog-footer">
+                            Your credentials are stored locally. Dossier never sees your password.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tooltip -->
+        <section id="tooltip" class="section">
+            <h2 class="section-header">Tooltip <span class="count">1</span></h2>
+            <div class="component-grid">
+                <div class="component-row">
+                    <div class="component-name">Shortcut Hint</div>
+                    <div class="tooltip-demo">
+                        <button class="btn btn-secondary">Copy Brief</button>
+                        <div class="tooltip">Copy brief for AI agent (⌘C)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Scroll Area -->
+        <section id="scroll-area" class="section">
+            <h2 class="section-header">Scroll Area <span class="count">1</span></h2>
+            <div class="component-grid">
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">Recent Briefs</div>
+                    <div class="scroll-area" style="width: 350px;">
+                        <div class="scroll-item">
+                            <div class="scroll-item-title">Operation Nightfall</div>
+                            <div class="scroll-item-meta">2 hours ago • 4 sources</div>
+                        </div>
+                        <div class="scroll-item">
+                            <div class="scroll-item-title">Asset Recovery Protocol</div>
+                            <div class="scroll-item-meta">6 hours ago • 2 sources</div>
+                        </div>
+                        <div class="scroll-item">
+                            <div class="scroll-item-title">Surveillance Update Delta</div>
+                            <div class="scroll-item-meta">1 day ago • 7 sources</div>
+                        </div>
+                        <div class="scroll-item">
+                            <div class="scroll-item-title">Counter-Intelligence Brief</div>
+                            <div class="scroll-item-meta">2 days ago • 3 sources</div>
+                        </div>
+                        <div class="scroll-item">
+                            <div class="scroll-item-title">Operation Blackout Status</div>
+                            <div class="scroll-item-meta">3 days ago • 5 sources</div>
+                        </div>
+                        <div class="scroll-item">
+                            <div class="scroll-item-title">Field Agent Check-in</div>
+                            <div class="scroll-item-meta">4 days ago • 1 source</div>
+                        </div>
+                        <div class="scroll-item">
+                            <div class="scroll-item-title">Sector 7 Intelligence</div>
+                            <div class="scroll-item-meta">5 days ago • 8 sources</div>
+                        </div>
+                        <div class="scroll-item">
+                            <div class="scroll-item-title">Emergency Protocol Alpha</div>
+                            <div class="scroll-item-meta">1 week ago • 6 sources</div>
+                        </div>
+                        <div class="scroll-item">
+                            <div class="scroll-item-title">Deep Cover Assignment</div>
+                            <div class="scroll-item-meta">1 week ago • 2 sources</div>
+                        </div>
+                        <div class="scroll-item">
+                            <div class="scroll-item-title">Classified Briefing Echo</div>
+                            <div class="scroll-item-meta">2 weeks ago • 4 sources</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Avatar -->
+        <section id="avatar" class="section">
+            <h2 class="section-header">Avatar <span class="count">4</span></h2>
+            <div class="component-grid">
+                <div class="component-row">
+                    <div class="component-name">Small</div>
+                    <div class="avatar avatar-sm">SC</div>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Medium</div>
+                    <div class="avatar avatar-md">AK</div>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Large</div>
+                    <div class="avatar avatar-lg">JL</div>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Group</div>
+                    <div class="avatar-group">
+                        <div class="avatar avatar-md">SC</div>
+                        <div class="avatar avatar-md">AK</div>
+                        <div class="avatar avatar-md">JL</div>
+                        <div class="avatar avatar-md">+3</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Kbd Enhanced -->
+        <section id="kbd" class="section">
+            <h2 class="section-header">Keyboard Badges <span class="count">2</span></h2>
+            <div class="component-grid">
+                <div class="component-row">
+                    <div class="component-name">Individual Keys</div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <span class="kbd-enhanced">⌘</span>
+                        <span class="kbd-enhanced">K</span>
+                        <span class="kbd-enhanced">C</span>
+                        <span class="kbd-enhanced">M</span>
+                        <span class="kbd-enhanced">R</span>
+                        <span class="kbd-enhanced">S</span>
+                        <span class="kbd-enhanced">↵</span>
+                        <span class="kbd-enhanced">Esc</span>
+                    </div>
+                </div>
+                <div class="component-row">
+                    <div class="component-name">Combinations</div>
+                    <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+                        <div class="kbd-combo">
+                            <span class="kbd-enhanced">⌘</span>
+                            <span class="kbd-enhanced">K</span>
+                        </div>
+                        <div class="kbd-combo">
+                            <span class="kbd-enhanced">⌘</span>
+                            <span class="kbd-enhanced">C</span>
+                        </div>
+                        <div class="kbd-combo">
+                            <span class="kbd-enhanced">⌘</span>
+                            <span class="kbd-enhanced">/</span>
+                        </div>
+                        <div class="kbd-combo">
+                            <span class="kbd-enhanced">⌘</span>
+                            <span class="kbd-enhanced">M</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Toast -->
+        <section id="toast" class="section">
+            <h2 class="section-header">Toast Notifications <span class="count">2</span></h2>
+            <div class="component-grid">
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">Success</div>
+                    <div class="toast toast-success">
+                        <div class="toast-icon" style="color: var(--success);">✓</div>
+                        <div class="toast-content">
+                            <div class="toast-title">Secure channel established — Jira</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="component-row" style="align-items: flex-start;">
+                    <div class="component-name">Info</div>
+                    <div class="toast toast-info">
+                        <div class="toast-icon" style="color: var(--jira);">ⓘ</div>
+                        <div class="toast-content">
+                            <div class="toast-title">Brief compiled in 18s</div>
+                            <div class="toast-description">4 sources</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // Make redacted section interactive
+        document.querySelector('.redacted-section').addEventListener('click', function() {
+            const overlay = this.querySelector('.redacted-overlay');
+            const content = this.querySelector('.redacted-content');
+            
+            overlay.style.opacity = '0';
+            content.style.filter = 'none';
+            
+            setTimeout(() => {
+                overlay.style.display = 'none';
+            }, 200);
+        });
+
+        // Add some hover effects for interactive rows
+        document.querySelectorAll('.interactive-row').forEach(row => {
+            row.addEventListener('click', function() {
+                console.log('Row clicked:', this.querySelector('.row-title').textContent);
+            });
+        });
+
+        // Tab switching functionality
+        function switchTab(event, tabId) {
+            // Remove active class from all triggers and contents
+            document.querySelectorAll('.tab-trigger').forEach(trigger => {
+                trigger.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Add active class to clicked trigger and corresponding content
+            event.target.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        // Dialog expandable section toggle
+        function toggleDialogSection(trigger) {
+            const content = trigger.nextElementSibling;
+            const isVisible = content.style.display !== 'none';
+            
+            content.style.display = isVisible ? 'none' : 'block';
+            trigger.textContent = isVisible ? 'What we access ▼' : 'What we access ▲';
+        }
+    </script>
+</body>
+</html>

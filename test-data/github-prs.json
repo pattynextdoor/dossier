@@ -1,0 +1,179 @@
+{
+  "pulls": [
+    {
+      "number": 847,
+      "title": "WIP: Add GraphQL schema and resolvers for Progress API",
+      "state": "open",
+      "draft": true,
+      "user": {
+        "login": "alexchen",
+        "id": 1234567
+      },
+      "created_at": "2026-03-15T10:30:00Z",
+      "updated_at": "2026-03-19T16:45:00Z",
+      "head": {
+        "ref": "feature/graphql-progress-api",
+        "sha": "a1b2c3d4e5f6"
+      },
+      "base": {
+        "ref": "main",
+        "sha": "f6e5d4c3b2a1"
+      },
+      "body": "## Overview\n\nImplements GraphQL schema and resolvers for the Learning Progress API as part of ENG-4521.\n\n**Note:** Taking a hybrid approach - maintaining REST endpoints alongside new GraphQL interface. This differs from the original plan in the Confluence doc but provides a safer migration path.\n\n## Changes\n\n- Added GraphQL schema definition for Progress, Activity, and User types\n- Implemented resolvers with dataloader pattern to avoid N+1 queries\n- Added integration tests for key user journeys\n- Updated API documentation\n\n## Testing\n\n- [ ] Unit tests pass\n- [ ] Integration tests pass  \n- [ ] Performance benchmarks meet SLA\n- [ ] Mobile team validation pending\n\n## Related\n\n- Jira: ENG-4521\n- Confluence: [GraphQL Migration Technical Approach](https://eduleap.atlassian.net/wiki/spaces/ENG/pages/65537)\n- Depends on: #831 (merged)\n\n## Notes\n\n- Schema follows Apollo Federation patterns\n- Error handling mirrors existing REST API behavior\n- Caching strategy needs review (see comments below)",
+      "additions": 1247,
+      "deletions": 83,
+      "changed_files": 23,
+      "commits": 12,
+      "comments": 3,
+      "review_comments": 3,
+      "labels": [
+        {
+          "name": "work-in-progress",
+          "color": "fbca04"
+        },
+        {
+          "name": "api",
+          "color": "0052cc"
+        }
+      ]
+    },
+    {
+      "number": 831,
+      "title": "Update GraphQL schema registry permissions and federation config",
+      "state": "closed",
+      "merged": true,
+      "merged_at": "2026-03-12T14:20:00Z",
+      "user": {
+        "login": "marcusrodriguez",
+        "id": 2345678
+      },
+      "created_at": "2026-03-08T09:15:00Z",
+      "updated_at": "2026-03-12T14:20:00Z",
+      "head": {
+        "ref": "fix/schema-registry-permissions",
+        "sha": "b2c3d4e5f6a1"
+      },
+      "base": {
+        "ref": "main", 
+        "sha": "a1f6e5d4c3b2"
+      },
+      "body": "## Overview\n\nFixes schema registry permissions blocking ENG-4521. Updates Apollo Federation configuration and adds proper RBAC for GraphQL schema management.\n\n## Changes\n\n- Updated schema registry IAM policies\n- Added `progress-api` service to federation gateway\n- Fixed introspection query permissions\n- Added monitoring for schema validation failures\n\n## Testing\n\n- [x] Schema upload/download works with service account\n- [x] Federation gateway can introspect new schemas\n- [x] No breaking changes to existing federated services\n\n## Related\n\n- Resolves: ENG-4489\n- Unblocks: ENG-4521",
+      "additions": 67,
+      "deletions": 34,
+      "changed_files": 8,
+      "commits": 5,
+      "comments": 8,
+      "review_comments": 12
+    }
+  ],
+  "reviews": [
+    {
+      "pr_number": 847,
+      "id": 1001,
+      "user": {
+        "login": "marcusrodriguez",
+        "id": 2345678
+      },
+      "submitted_at": "2026-03-16T15:30:00Z",
+      "state": "CHANGES_REQUESTED",
+      "body": "Overall approach looks good but I have concerns about the caching strategy and error handling. See inline comments."
+    },
+    {
+      "pr_number": 847,
+      "id": 1002,
+      "user": {
+        "login": "jenniferliu",
+        "id": 3456789
+      },
+      "submitted_at": "2026-03-17T11:45:00Z", 
+      "state": "COMMENTED",
+      "body": "Schema design looks solid. A few suggestions around the nested resolvers but nothing blocking."
+    }
+  ],
+  "review_comments": [
+    {
+      "pr_number": 847,
+      "id": 2001,
+      "user": {
+        "login": "marcusrodriguez",
+        "id": 2345678
+      },
+      "created_at": "2026-03-16T15:35:00Z",
+      "updated_at": "2026-03-16T15:35:00Z",
+      "body": "This caching approach is going to cause issues with the mobile app. They have their own caching layer that expects specific TTL headers. We need to think about how GraphQL responses will work with their existing cache invalidation logic.\n\nAlso, running both REST and GraphQL means we need cache coherency between the two systems. What happens when a GraphQL mutation updates data that's cached by a REST client?",
+      "path": "src/graphql/resolvers/progress.ts",
+      "line": 45,
+      "resolved": false
+    },
+    {
+      "pr_number": 847,
+      "id": 2002,
+      "user": {
+        "login": "jenniferliu",
+        "id": 3456789
+      },
+      "created_at": "2026-03-17T11:50:00Z",
+      "updated_at": "2026-03-17T11:50:00Z",
+      "body": "Consider using DataLoader batching for the nested activity queries. Right now each progress object will trigger a separate database query for its activities.",
+      "path": "src/graphql/resolvers/activity.ts",
+      "line": 23,
+      "resolved": false
+    },
+    {
+      "pr_number": 847,
+      "id": 2003,
+      "user": {
+        "login": "alexchen",
+        "id": 1234567
+      },
+      "created_at": "2026-03-18T09:20:00Z",
+      "updated_at": "2026-03-18T09:20:00Z", 
+      "body": "Good catch @jenniferliu - I'll implement DataLoader in the next iteration. @marcusrodriguez the cache coherency is a valid concern. Maybe we need a shared cache invalidation service?",
+      "path": "src/graphql/resolvers/activity.ts",
+      "line": 23,
+      "resolved": false
+    },
+    {
+      "pr_number": 831,
+      "id": 3001,
+      "user": {
+        "login": "davidkumar",
+        "id": 4567890
+      },
+      "created_at": "2026-03-09T14:15:00Z",
+      "updated_at": "2026-03-11T10:30:00Z",
+      "body": "What happens when schema validation fails? Do we fall back to the previous schema version or fail open?\n\nThis could cause cascading failures if multiple services try to update schemas simultaneously.",
+      "path": "config/federation-gateway.yml",
+      "line": 67,
+      "resolved": true
+    },
+    {
+      "pr_number": 831,
+      "id": 3002,
+      "user": {
+        "login": "marcusrodriguez", 
+        "id": 2345678
+      },
+      "created_at": "2026-03-09T16:45:00Z",
+      "updated_at": "2026-03-11T10:30:00Z",
+      "body": "@davidkumar Good question. I've updated the config to fail closed and added circuit breaker logic. Schema updates now go through a validation pipeline before being applied to the gateway.\n\nAlso added alerting for schema validation failures and automatic rollback after 3 consecutive failures.",
+      "path": "config/federation-gateway.yml", 
+      "line": 67,
+      "resolved": true
+    },
+    {
+      "pr_number": 831,
+      "id": 3003,
+      "user": {
+        "login": "jenniferliu",
+        "id": 3456789
+      },
+      "created_at": "2026-03-10T09:30:00Z",
+      "updated_at": "2026-03-11T10:30:00Z",
+      "body": "The IAM policy looks correct but we should test with a service account that doesn't have admin privileges. Make sure the least-privilege principle is working.",
+      "path": "infrastructure/schema-registry-iam.tf",
+      "line": 34,
+      "resolved": true
+    }
+  ]
+}

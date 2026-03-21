@@ -1,0 +1,124 @@
+{
+  "source_type": "github",
+  "source_id": "PR#847",
+  "extracted_at": "2026-03-20T23:21:00Z",
+  "facts": [
+    {
+      "id": "f1",
+      "type": "decision",
+      "what": "PR implements hybrid approach, explicitly differs from Confluence doc",
+      "who": ["Alex Chen"],
+      "when": "2026-03-15T10:30:00Z",
+      "confidence": "high",
+      "quote": "Taking a hybrid approach - maintaining REST endpoints alongside new GraphQL interface. This differs from the original plan in the Confluence doc",
+      "still_current": true
+    },
+    {
+      "id": "f2",
+      "type": "context",
+      "what": "GraphQL schema follows Apollo Federation patterns with dataloader for N+1 prevention",
+      "who": ["Alex Chen"],
+      "when": "2026-03-15T10:30:00Z",
+      "confidence": "high",
+      "quote": "Implemented resolvers with dataloader pattern to avoid N+1 queries. Schema follows Apollo Federation patterns",
+      "still_current": true
+    },
+    {
+      "id": "f3",
+      "type": "blocker",
+      "what": "Marcus has unresolved concerns about caching strategy affecting mobile app",
+      "who": ["Marcus Rodriguez"],
+      "when": "2026-03-16T15:35:00Z",
+      "confidence": "high",
+      "quote": "This caching approach is going to cause issues with the mobile app. They have their own caching layer that expects specific TTL headers",
+      "still_current": true
+    },
+    {
+      "id": "f4",
+      "type": "question",
+      "what": "Cache coherency problem between REST and GraphQL systems",
+      "who": ["Marcus Rodriguez"],
+      "when": "2026-03-16T15:35:00Z",
+      "confidence": "high",
+      "quote": "Also, running both REST and GraphQL means we need cache coherency between the two systems. What happens when a GraphQL mutation updates data that's cached by a REST client?",
+      "still_current": true
+    },
+    {
+      "id": "f5",
+      "type": "question",
+      "what": "DataLoader batching needed for nested activity queries",
+      "who": ["Jennifer Liu"],
+      "when": "2026-03-17T11:50:00Z",
+      "confidence": "high",
+      "quote": "Consider using DataLoader batching for the nested activity queries. Right now each progress object will trigger a separate database query for its activities",
+      "still_current": true
+    },
+    {
+      "id": "f6",
+      "type": "action_item",
+      "what": "Alex to implement DataLoader and investigate shared cache invalidation service",
+      "who": ["Alex Chen"],
+      "when": "2026-03-18T09:20:00Z",
+      "confidence": "high",
+      "quote": "Good catch @jenniferliu - I'll implement DataLoader in the next iteration. @marcusrodriguez the cache coherency is a valid concern. Maybe we need a shared cache invalidation service?",
+      "still_current": true
+    },
+    {
+      "id": "f7",
+      "type": "context",
+      "what": "PR depends on merged PR #831 (schema registry permissions)",
+      "who": ["Alex Chen"],
+      "when": "2026-03-15T10:30:00Z",
+      "confidence": "high",
+      "quote": "Depends on: #831 (merged)",
+      "still_current": true
+    }
+  ],
+  "people": [
+    {
+      "name": "Alex Chen",
+      "role": "PR author",
+      "stance": "Implementing hybrid approach with Apollo Federation",
+      "activity_level": "high"
+    },
+    {
+      "name": "Marcus Rodriguez",
+      "role": "Reviewer requesting changes",
+      "stance": "Concerned about caching strategy and cache coherency issues",
+      "activity_level": "high"
+    },
+    {
+      "name": "Jennifer Liu",
+      "role": "Commenting reviewer",
+      "stance": "Supportive with technical suggestions for optimization",
+      "activity_level": "medium"
+    }
+  ],
+  "timeline": [
+    {
+      "when": "2026-03-15T10:30:00Z",
+      "what": "Draft PR created with hybrid approach implementation",
+      "who": "Alex Chen"
+    },
+    {
+      "when": "2026-03-16T15:30:00Z",
+      "what": "Marcus requested changes due to caching concerns",
+      "who": "Marcus Rodriguez"
+    },
+    {
+      "when": "2026-03-17T11:45:00Z",
+      "what": "Jennifer provided technical comments and suggestions",
+      "who": "Jennifer Liu"
+    },
+    {
+      "when": "2026-03-18T09:20:00Z",
+      "what": "Alex acknowledged feedback and committed to implementing improvements",
+      "who": "Alex Chen"
+    }
+  ],
+  "staleness": {
+    "last_updated": "2026-03-19T16:45:00Z",
+    "days_stale": 1,
+    "likely_outdated_sections": []
+  }
+}

@@ -1,0 +1,190 @@
+{
+  "meeting": {
+    "title": "Platform Sprint 12 Planning",
+    "date": "2026-03-18T14:00:00Z",
+    "duration_minutes": 45,
+    "participants": [
+      {
+        "name": "Alex Chen",
+        "role": "Senior Software Engineer",
+        "email": "alex.chen@eduleap.com"
+      },
+      {
+        "name": "Jennifer Liu",
+        "role": "Tech Lead",
+        "email": "jennifer.liu@eduleap.com"
+      },
+      {
+        "name": "Priya Patel",
+        "role": "Senior Product Manager",
+        "email": "priya.patel@eduleap.com"
+      },
+      {
+        "name": "David Kumar",
+        "role": "Engineering Manager",
+        "email": "david.kumar@eduleap.com"
+      }
+    ]
+  },
+  "transcript_excerpt": {
+    "start_time": "00:23:15",
+    "end_time": "00:31:42",
+    "content": [
+      {
+        "timestamp": "00:23:15",
+        "speaker": "Priya Patel",
+        "text": "Okay, let's talk about ENG-4521, the GraphQL migration. Alex, where are we with this? I know there was some discussion in Slack about changing the approach."
+      },
+      {
+        "timestamp": "00:23:28",
+        "speaker": "Alex Chen", 
+        "text": "Right, so we've pivoted from the original plan. Instead of doing a full REST-to-GraphQL migration, we're going with a hybrid approach where both APIs run in parallel."
+      },
+      {
+        "timestamp": "00:23:41",
+        "speaker": "Priya Patel",
+        "text": "Okay, and what drove that decision? Timeline concerns?"
+      },
+      {
+        "timestamp": "00:23:46",
+        "speaker": "Alex Chen",
+        "text": "Partially timeline, but mostly risk. The existing API has 15 different client integrations, and some of them have pretty complex caching logic that we didn't want to break. The mobile team especially was concerned."
+      },
+      {
+        "timestamp": "00:24:02",
+        "speaker": "Jennifer Liu",
+        "text": "Yeah, and this way we can ship GraphQL support for new features while keeping existing clients stable. It's a safer incremental approach."
+      },
+      {
+        "timestamp": "00:24:13",
+        "speaker": "Priya Patel",
+        "text": "Makes sense. What's the timeline looking like? I've got a client asking about GraphQL support and I told them Q2."
+      },
+      {
+        "timestamp": "00:24:22",
+        "speaker": "Alex Chen",
+        "text": "Q2 should be doable for the GraphQL endpoints, but... well, there are some unknowns. The draft PR is up but Marcus has some concerns about the caching strategy that we're still working through."
+      },
+      {
+        "timestamp": "00:24:37",
+        "speaker": "David Kumar",
+        "text": "What kind of concerns?"
+      },
+      {
+        "timestamp": "00:24:40",
+        "speaker": "Alex Chen",
+        "text": "Cache coherency between the two systems. If a GraphQL mutation updates something, how do we invalidate the REST API cache? And vice versa. It's not trivial."
+      },
+      {
+        "timestamp": "00:24:53",
+        "speaker": "Jennifer Liu",
+        "text": "We're looking at a shared cache invalidation service, but it adds complexity."
+      },
+      {
+        "timestamp": "00:25:01",
+        "speaker": "Priya Patel",
+        "text": "Complexity is fine if it solves the business need. What's the worst case timeline if the caching issues take longer to resolve?"
+      },
+      {
+        "timestamp": "00:25:11",
+        "speaker": "Alex Chen",
+        "text": "Uh... honestly, hard to say. Could be a few weeks delay if we need to redesign the approach. Maybe push to early Q3?"
+      },
+      {
+        "timestamp": "00:25:21",
+        "speaker": "Priya Patel",
+        "text": "Hmm, that's cutting it close for the client demo. Can we do a limited rollout first? Maybe just the read-only queries?"
+      },
+      {
+        "timestamp": "00:25:31",
+        "speaker": "Jennifer Liu",
+        "text": "That's actually not a bad idea. Queries don't have the cache coherency issues that mutations do."
+      },
+      {
+        "timestamp": "00:25:38",
+        "speaker": "Alex Chen",
+        "text": "Yeah, we could ship read-only GraphQL by mid-Q2 and add mutations later once we solve the caching problem."
+      },
+      {
+        "timestamp": "00:25:47",
+        "speaker": "David Kumar",
+        "text": "Wait, do we need to loop in the API consumers team on this? I feel like there might be integration work on their side that we're not accounting for."
+      },
+      {
+        "timestamp": "00:25:58",
+        "speaker": "Priya Patel",
+        "text": "Which team is that exactly?"
+      },
+      {
+        "timestamp": "00:26:01",
+        "speaker": "David Kumar", 
+        "text": "The partner integrations team. They manage the external API clients - the LMS vendors, analytics platforms, that stuff. Some of them might want to adopt GraphQL too."
+      },
+      {
+        "timestamp": "00:26:14",
+        "speaker": "Jennifer Liu",
+        "text": "Oh right, I hadn't thought about the external partners. They probably have their own migration timelines and testing requirements."
+      },
+      {
+        "timestamp": "00:26:24",
+        "speaker": "Alex Chen",
+        "text": "Do we know who owns that relationship? I can reach out and see what their requirements are."
+      },
+      {
+        "timestamp": "00:26:31",
+        "speaker": "Priya Patel",
+        "text": "Let's table that for now and make sure we hit our internal timeline first. We can always extend GraphQL support to external partners in a follow-up phase."
+      },
+      {
+        "timestamp": "00:26:43", 
+        "speaker": "David Kumar",
+        "text": "But if they need significant changes, shouldn't we know about that now? It could affect our schema design."
+      },
+      {
+        "timestamp": "00:26:50",
+        "speaker": "Jennifer Liu",
+        "text": "David's right, but this is already a complex project. Maybe let's take this offline and figure out the right forum to discuss partner requirements?"
+      },
+      {
+        "timestamp": "00:27:02",
+        "speaker": "Priya Patel",
+        "text": "Agreed. Jennifer, can you own that conversation? Loop in whoever you need."
+      },
+      {
+        "timestamp": "00:27:08",
+        "speaker": "Jennifer Liu",
+        "text": "Sure, I'll set up time with the partner team after this meeting."
+      },
+      {
+        "timestamp": "00:27:14",
+        "speaker": "Alex Chen",
+        "text": "So to summarize - we're targeting read-only GraphQL by mid-Q2, mutations to follow once we solve caching, and we'll coordinate with partners separately?"
+      },
+      {
+        "timestamp": "00:27:27",
+        "speaker": "Priya Patel",
+        "text": "That works for me. The client demo only needs read queries anyway."
+      },
+      {
+        "timestamp": "00:27:33",
+        "speaker": "David Kumar",
+        "text": "Sounds good. Alex, make sure to update the Jira ticket with the new timeline and approach."
+      },
+      {
+        "timestamp": "00:27:40",
+        "speaker": "Alex Chen",
+        "text": "Will do. Should I also update the Confluence doc?"
+      },
+      {
+        "timestamp": "00:27:44",
+        "speaker": "Jennifer Liu",
+        "text": "Yeah, that doc is pretty stale at this point. Might be worth a full rewrite given how much the approach has changed."
+      },
+      {
+        "timestamp": "00:27:53",
+        "speaker": "Priya Patel",
+        "text": "Perfect. Alright, let's move on to the next ticket..."
+      }
+    ]
+  }
+}

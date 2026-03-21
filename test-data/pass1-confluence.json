@@ -1,0 +1,124 @@
+{
+  "source_type": "confluence",
+  "source_id": "page/65537",
+  "extracted_at": "2026-03-20T23:21:00Z",
+  "facts": [
+    {
+      "id": "f1",
+      "type": "decision",
+      "what": "Original decision for complete REST-to-GraphQL migration",
+      "who": ["Sarah Kim"],
+      "when": "2026-02-28T16:45:00Z",
+      "confidence": "high",
+      "quote": "We will implement a complete migration from REST to GraphQL, replacing all existing endpoints with GraphQL equivalents",
+      "still_current": false
+    },
+    {
+      "id": "f2",
+      "type": "decision",
+      "what": "Schema-first development approach using Apollo Federation",
+      "who": ["Sarah Kim"],
+      "when": "2026-02-28T16:45:00Z",
+      "confidence": "high",
+      "quote": "The GraphQL schema will follow a schema-first approach using Apollo Federation",
+      "still_current": true
+    },
+    {
+      "id": "f3",
+      "type": "decision",
+      "what": "Deprecate all REST endpoints by Q3 2026",
+      "who": ["Sarah Kim"],
+      "when": "2026-02-28T16:45:00Z",
+      "confidence": "high",
+      "quote": "Deprecate all REST endpoints by Q3 2026",
+      "still_current": false
+    },
+    {
+      "id": "f4",
+      "type": "risk",
+      "what": "Mobile team caching issues with nested objects - risk materialized",
+      "who": ["Unknown"],
+      "when": "2026-03-10T15:30:00Z",
+      "confidence": "high",
+      "quote": "This risk materialized - mobile team reports caching issues with nested objects",
+      "still_current": true
+    },
+    {
+      "id": "f5",
+      "type": "question",
+      "what": "Unresolved question about API keys and rate limiting backward compatibility",
+      "who": ["Marcus Rodriguez"],
+      "when": "2026-03-02T14:20:00Z",
+      "confidence": "high",
+      "quote": "Question about backward compatibility - what happens to existing API keys and rate limiting? Will those transfer over to GraphQL or do clients need new credentials?",
+      "still_current": true
+    },
+    {
+      "id": "f6",
+      "type": "question",
+      "what": "Pagination concerns for mobile clients resolved",
+      "who": ["David Kumar"],
+      "when": "2026-03-03T09:15:00Z",
+      "confidence": "high",
+      "quote": "The nested progress structure is going to be challenging for mobile clients with limited bandwidth. Have we considered pagination strategies for the deeper object graphs?",
+      "still_current": false
+    }
+  ],
+  "people": [
+    {
+      "name": "Sarah Kim",
+      "role": "Document author / Product Manager",
+      "stance": "Originally advocated complete migration approach",
+      "activity_level": "low"
+    },
+    {
+      "name": "Jennifer Liu", 
+      "role": "Last editor",
+      "stance": "Updated timeline section",
+      "activity_level": "medium"
+    },
+    {
+      "name": "Marcus Rodriguez",
+      "role": "Commenter",
+      "stance": "Concerned about backward compatibility for credentials",
+      "activity_level": "medium"
+    },
+    {
+      "name": "David Kumar",
+      "role": "Commenter", 
+      "stance": "Concerned about mobile performance, question resolved",
+      "activity_level": "low"
+    }
+  ],
+  "timeline": [
+    {
+      "when": "2026-02-28T16:45:00Z",
+      "what": "Document created with complete migration approach and Q3 deprecation timeline",
+      "who": "Sarah Kim"
+    },
+    {
+      "when": "2026-03-02T14:20:00Z",
+      "what": "Marcus raised unresolved question about API key backward compatibility",
+      "who": "Marcus Rodriguez"
+    },
+    {
+      "when": "2026-03-03T09:15:00Z",
+      "what": "David raised pagination concerns for mobile (later resolved)",
+      "who": "David Kumar"
+    },
+    {
+      "when": "2026-03-10T15:30:00Z",
+      "what": "Jennifer updated timeline section, noted mobile caching risk materialized",
+      "who": "Jennifer Liu"
+    }
+  ],
+  "staleness": {
+    "last_updated": "2026-03-10T15:30:00Z",
+    "days_stale": 10,
+    "likely_outdated_sections": [
+      "Proposed Architecture (describes complete migration, not hybrid)",
+      "Decision #2 (REST deprecation by Q3)",
+      "Migration Strategy (phases don't match current approach)"
+    ]
+  }
+}

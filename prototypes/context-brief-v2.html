@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recon — Context Brief v2</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+  /* Using Inter as Geist stand-in (Geist not on Google Fonts) */
+  :root {
+    --bg: #020617;
+    --surface-hover: #111111;
+    --primary: #EDEDED;
+    --body: #B4B4BD;
+    --secondary: #888888;
+    --tertiary: #555555;
+    --border: #1A1A1A;
+    --card-bg: #0a0c14;
+
+    /* Source brand colors (used sparingly on icons only) */
+    --jira: #4c9aff;
+    --slack: #E01E5A;
+    --confluence: #1868DB;
+    --github: #EDEDED;
+    --granola: #F59E0B;
+    --warning: #FBBF24;
+    --insight: #A78BFA;
+
+    --font-sans: 'Inter', -apple-system, system-ui, sans-serif;
+    --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.6;
+  }
+
+  ::selection { background: rgba(237, 237, 237, 0.12); }
+
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--tertiary); }
+
+  /* Film grain */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+    opacity: 0.012;
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ============ COMMAND PALETTE ============ */
+  .palette-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.7);
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 22vh;
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+  }
+  .palette-overlay.active { opacity: 1; pointer-events: all; }
+
+  .palette {
+    width: 520px;
+    background: #0c0e18;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+  }
+
+  .palette-input-wrap {
+    display: flex;
+    align-items: center;
+    padding: 14px 18px;
+    gap: 10px;
+  }
+
+  .palette-search-icon {
+    color: var(--tertiary);
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+
+  .palette-input {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 400;
+    outline: none;
+  }
+  .palette-input::placeholder { color: var(--tertiary); }
+
+  .palette-footer {
+    padding: 8px 18px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 16px;
+  }
+
+  .palette-hint {
+    font-size: 11px;
+    color: var(--tertiary);
+    font-family: var(--font-mono);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    background: #111318;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    font-size: 10px;
+    color: var(--tertiary);
+    font-family: var(--font-mono);
+    line-height: 1.4;
+  }
+
+  /* ============ SIDEBAR (closed by default) ============ */
+  .sidebar-toggle {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    color: var(--tertiary);
+    cursor: pointer;
+    font-size: 16px;
+    z-index: 60;
+    transition: all 0.15s;
+  }
+  .sidebar-toggle:hover {
+    background: var(--surface-hover);
+    border-color: var(--border);
+    color: var(--secondary);
+  }
+
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 280px;
+    background: #060812;
+    border-right: 1px solid var(--border);
+    z-index: 55;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .sidebar.open { transform: translateX(0); }
+
+  .sidebar-header {
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sidebar-logo {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--primary);
+  }
+
+  .sidebar-logo-mark {
+    width: 22px;
+    height: 22px;
+    background: linear-gradient(135deg, #1a1d2e 0%, #2a2d3e 100%);
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: var(--secondary);
+  }
+
+  .sidebar-close {
+    background: none;
+    border: none;
+    color: var(--tertiary);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 4px;
+  }
+  .sidebar-close:hover { color: var(--secondary); }
+
+  .sidebar-section {
+    padding: 12px 12px 4px;
+  }
+
+  .sidebar-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--tertiary);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    padding: 0 6px 8px;
+  }
+
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--secondary);
+    transition: all 0.1s;
+  }
+  .sidebar-item:hover {
+    background: var(--surface-hover);
+    color: var(--body);
+  }
+  .sidebar-item.active {
+    background: var(--surface-hover);
+    color: var(--primary);
+  }
+
+  .sidebar-item-icon {
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    flex-shrink: 0;
+    opacity: 0.6;
+  }
+
+  .sidebar-item-id {
+    margin-left: auto;
+    font-size: 11px;
+    color: var(--tertiary);
+    font-family: var(--font-mono);
+  }
+
+  .sidebar-sources-section {
+    margin-top: auto;
+    padding: 12px 18px 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .sidebar-source-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 12px;
+    color: var(--secondary);
+  }
+
+  .sidebar-source-icon {
+    width: 14px;
+    height: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+  }
+
+  .sidebar-source-status {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #22c55e;
+    margin-left: auto;
+  }
+
+  /* ============ MAIN BRIEF ============ */
+  .brief {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 64px 24px 140px;
+  }
+
+  /* Top bar */
+  .brief-topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 32px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    color: var(--tertiary);
+  }
+
+  .brief-gen-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #22c55e;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 1; }
+  }
+
+  .brief-gen-sources {
+    margin-left: auto;
+    display: flex;
+    gap: 6px;
+  }
+
+  .brief-gen-check {
+    font-size: 10px;
+  }
+
+  /* Ticket badge */
+  .ticket-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--jira);
+    margin-bottom: 12px;
+  }
+
+  .ticket-badge-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--jira);
+    border-radius: 2px;
+    opacity: 0.6;
+  }
+
+  /* Title */
+  .brief-title {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    line-height: 1.15;
+    color: var(--primary);
+    margin-bottom: 20px;
+  }
+
+  /* Meta row (matches personal site's experience row style) */
+  .brief-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .meta-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--secondary);
+    padding: 3px 0;
+    margin-right: 14px;
+  }
+
+  .meta-label {
+    color: var(--tertiary);
+  }
+
+  .meta-tag {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 6px;
+    border-radius: 3px;
+    background: rgba(76, 154, 255, 0.08);
+    color: var(--jira);
+  }
+
+  /* Divider (matches personal site's 1px bg-border) */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: var(--border);
+    margin: 28px 0;
+  }
+
+  /* ============ SECTIONS ============ */
+
+  /* Section header (matches personal site's section label style) */
+  .section-label {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--tertiary);
+    margin-bottom: 16px;
+  }
+
+  .section-label-count {
+    font-weight: 400;
+    font-size: 11px;
+    letter-spacing: 0;
+    text-transform: none;
+    margin-left: 8px;
+    font-family: var(--font-mono);
+  }
+
+  /* Summary */
+  .summary {
+    font-size: 14px;
+    color: var(--body);
+    line-height: 1.75;
+  }
+
+  .summary strong {
+    color: var(--primary);
+    font-weight: 500;
+  }
+
+  /* ============ TIMELINE ============ */
+  .timeline {
+    position: relative;
+  }
+
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 7px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .tl-item {
+    position: relative;
+    padding-left: 32px;
+    padding-bottom: 24px;
+  }
+  .tl-item:last-child { padding-bottom: 0; }
+
+  /* Source icon in timeline (replaces colored dot) */
+  .tl-icon {
+    position: absolute;
+    left: 0;
+    top: 2px;
+    width: 15px;
+    height: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    background: var(--bg);
+    z-index: 1;
+    border-radius: 3px;
+    color: var(--secondary);
+  }
+
+  /* Small monochrome logos as text stand-ins */
+  .tl-icon-jira { color: var(--jira); }
+  .tl-icon-slack { color: var(--slack); }
+  .tl-icon-confluence { color: var(--confluence); }
+  .tl-icon-github { color: var(--github); }
+  .tl-icon-meeting { color: var(--granola); }
+
+  .tl-date {
+    font-size: 11px;
+    color: var(--tertiary);
+    font-family: var(--font-mono);
+    margin-bottom: 4px;
+  }
+
+  .tl-text {
+    font-size: 13px;
+    color: var(--body);
+    line-height: 1.55;
+  }
+
+  .tl-text strong {
+    color: var(--primary);
+    font-weight: 500;
+  }
+
+  .tl-quote {
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: var(--card-bg);
+    border-left: 2px solid var(--border);
+    border-radius: 0 4px 4px 0;
+    font-size: 13px;
+    color: var(--secondary);
+    font-style: italic;
+    line-height: 1.5;
+  }
+
+  .tl-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--tertiary);
+    margin-top: 6px;
+    cursor: pointer;
+    transition: color 0.1s;
+  }
+  .tl-source:hover { color: var(--secondary); }
+
+  /* ============ CODE ROWS (matches personal site row pattern) ============ */
+  .code-row {
+    display: flex;
+    align-items: start;
+    gap: 10px;
+    padding: 10px 8px;
+    margin: 0 -8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .code-row:hover { background: var(--surface-hover); }
+
+  .code-row-icon {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+    font-size: 14px;
+    color: var(--secondary);
+  }
+
+  .code-row-body { flex: 1; min-width: 0; }
+
+  .code-row-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--primary);
+  }
+
+  .code-row-sub {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    margin-top: 2px;
+  }
+
+  .code-row-pr {
+    font-size: 13px;
+    color: var(--secondary);
+  }
+
+  .code-row-desc {
+    font-size: 13px;
+    color: var(--secondary);
+    margin-top: 2px;
+  }
+
+  .code-row-tag {
+    font-size: 11px;
+    color: var(--tertiary);
+    font-family: var(--font-mono);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .code-row-tag-merged { color: #22c55e; }
+
+  /* File chips */
+  .file-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 14px;
+  }
+
+  .file-chip {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--secondary);
+    padding: 3px 8px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.1s;
+  }
+  .file-chip:hover {
+    border-color: var(--tertiary);
+    color: var(--body);
+  }
+
+  /* ============ PEOPLE (row pattern) ============ */
+  .person-row {
+    display: flex;
+    align-items: start;
+    gap: 10px;
+    padding: 10px 8px;
+    margin: 0 -8px;
+    border-radius: 6px;
+    transition: background 0.1s;
+  }
+  .person-row:hover { background: var(--surface-hover); }
+
+  .person-avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    flex-shrink: 0;
+    margin-top: 1px;
+    background: #111318;
+    color: var(--secondary);
+  }
+
+  .person-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--primary);
+  }
+
+  .person-detail {
+    font-size: 13px;
+    color: var(--secondary);
+    margin-top: 1px;
+  }
+
+  .person-context {
+    font-size: 12px;
+    color: var(--tertiary);
+    margin-top: 2px;
+  }
+
+  /* ============ OPEN QUESTIONS ============ */
+  .question {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    align-items: flex-start;
+  }
+
+  .question-warning {
+    background: rgba(251, 191, 36, 0.03);
+    border: 1px solid rgba(251, 191, 36, 0.08);
+  }
+
+  .question-insight {
+    background: rgba(167, 139, 250, 0.03);
+    border: 1px solid rgba(167, 139, 250, 0.08);
+  }
+
+  .question-icon {
+    flex-shrink: 0;
+    margin-top: 1px;
+    font-size: 12px;
+    width: 16px;
+    text-align: center;
+  }
+
+  .question-text {
+    font-size: 13px;
+    color: var(--body);
+    line-height: 1.55;
+  }
+
+  .question-text strong {
+    color: var(--primary);
+    font-weight: 500;
+  }
+
+  /* ============ ACTION BAR ============ */
+  .action-bar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 1px;
+    background: var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    z-index: 50;
+  }
+
+  .action-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border: none;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.1s;
+    background: #0c0e18;
+    color: var(--secondary);
+  }
+  .action-btn:hover {
+    background: var(--surface-hover);
+    color: var(--primary);
+  }
+
+  .action-btn-primary {
+    background: var(--primary);
+    color: var(--bg);
+  }
+  .action-btn-primary:hover {
+    background: #d4d4d4;
+    color: var(--bg);
+  }
+
+  .action-kbd {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    opacity: 0.4;
+  }
+
+  /* ============ KEYBOARD SHORTCUT HINT ============ */
+  .shortcut-hint {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--tertiary);
+    z-index: 10;
+  }
+</style>
+</head>
+<body>
+
+<!-- Keyboard hint -->
+<div class="shortcut-hint">
+  <kbd>⌘K</kbd> to search
+</div>
+
+<!-- Sidebar toggle -->
+<button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+
+<!-- Sidebar (closed by default) -->
+<div class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="sidebar-brand">
+      <div class="sidebar-logo-mark">◆</div>
+      <span class="sidebar-logo">Recon</span>
+    </div>
+    <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Recent</div>
+    <div class="sidebar-item active">
+      <span class="sidebar-item-icon">◆</span>
+      Payment retry logic
+      <span class="sidebar-item-id">PAY-1234</span>
+    </div>
+    <div class="sidebar-item">
+      <span class="sidebar-item-icon">◆</span>
+      Auth migration v2
+      <span class="sidebar-item-id">AUTH-892</span>
+    </div>
+    <div class="sidebar-item">
+      <span class="sidebar-item-icon">◆</span>
+      Onboarding redesign
+      <span class="sidebar-item-id">FE-341</span>
+    </div>
+    <div class="sidebar-item">
+      <span class="sidebar-item-icon">◆</span>
+      Rate limiting
+      <span class="sidebar-item-id">INFRA-77</span>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Saved</div>
+    <div class="sidebar-item">
+      <span class="sidebar-item-icon">☆</span>
+      Q1 Architecture RFC
+    </div>
+  </div>
+
+  <div class="sidebar-sources-section">
+    <div class="sidebar-label">Sources</div>
+    <div class="sidebar-source-row">
+      <span class="sidebar-source-icon">◇</span> Jira Cloud
+      <span class="sidebar-source-status"></span>
+    </div>
+    <div class="sidebar-source-row">
+      <span class="sidebar-source-icon">#</span> Slack
+      <span class="sidebar-source-status"></span>
+    </div>
+    <div class="sidebar-source-row">
+      <span class="sidebar-source-icon">◇</span> Confluence
+      <span class="sidebar-source-status"></span>
+    </div>
+    <div class="sidebar-source-row">
+      <span class="sidebar-source-icon">⑂</span> GitHub
+      <span class="sidebar-source-status"></span>
+    </div>
+    <div class="sidebar-source-row">
+      <span class="sidebar-source-icon">●</span> Granola
+      <span class="sidebar-source-status"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Command Palette -->
+<div class="palette-overlay" id="palette">
+  <div class="palette">
+    <div class="palette-input-wrap">
+      <span class="palette-search-icon">⌕</span>
+      <input class="palette-input" placeholder="Ticket ID or question..." value="PAY-1234" />
+    </div>
+    <div class="palette-footer">
+      <span class="palette-hint"><kbd>↵</kbd> generate</span>
+      <span class="palette-hint"><kbd>esc</kbd> close</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ BRIEF ============ -->
+<div class="brief">
+
+  <!-- Generation bar -->
+  <div class="brief-topbar">
+    <span class="brief-gen-dot"></span>
+    generated in 18s · 4 sources · 12 items
+    <div class="brief-gen-sources">
+      <span class="brief-gen-check" style="color:var(--jira)">✓</span>
+      <span class="brief-gen-check" style="color:var(--slack)">✓</span>
+      <span class="brief-gen-check" style="color:var(--confluence)">✓</span>
+      <span class="brief-gen-check" style="color:var(--github)">✓</span>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="ticket-badge">
+    <span class="ticket-badge-dot"></span>
+    PAY-1234
+  </div>
+  <h1 class="brief-title">Add retry logic to payment webhook handler</h1>
+  <div class="brief-meta">
+    <span class="meta-chip"><span class="meta-label">Status</span> <span class="meta-tag">In Progress</span></span>
+    <span class="meta-chip"><span class="meta-label">Sprint</span> Sprint 24</span>
+    <span class="meta-chip"><span class="meta-label">Reporter</span> Sarah Chen</span>
+    <span class="meta-chip"><span class="meta-label">Epic</span> Payment Reliability</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Summary -->
+  <div class="section-label">Summary</div>
+  <p class="summary">
+    Implement <strong>exponential backoff retry logic</strong> for the payment webhook handler. Failed webhooks from Stripe are currently dropped silently, causing ~2.3% of payment confirmations to never reach our system. The team agreed on <strong>max 3 retries</strong> with exponential backoff (1s, 4s, 16s). Part of the <strong>Payment Reliability</strong> epic targeting 99.9% webhook delivery by end of Q2.
+  </p>
+
+  <div class="divider"></div>
+
+  <!-- Decision Trail -->
+  <div class="section-label">Decision Trail <span class="section-label-count">6 events</span></div>
+  <div class="timeline">
+
+    <div class="tl-item">
+      <div class="tl-icon tl-icon-slack">#</div>
+      <div>
+        <div class="tl-date">Mar 1</div>
+        <div class="tl-text">Sarah flagged payment failures in <strong>#payments-team</strong></div>
+        <div class="tl-quote">"Just pulled the numbers. 2.3% of webhooks are failing and we're not retrying. That's real money."</div>
+        <div class="tl-source"># Slack · #payments-team → </div>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-icon tl-icon-confluence">◇</div>
+      <div>
+        <div class="tl-date">Mar 2</div>
+        <div class="tl-text">RFC published: <strong>"Payment Retry Strategy"</strong> — compares exponential backoff vs fixed delay vs circuit breaker</div>
+        <div class="tl-source">◇ Confluence · Engineering RFCs →</div>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-icon tl-icon-jira">◆</div>
+      <div>
+        <div class="tl-date">Mar 3</div>
+        <div class="tl-text">Ticket created. Sarah scoped it down.</div>
+        <div class="tl-quote">"Let's start with exponential backoff, max 3 retries. Circuit breaker comes later if needed."</div>
+        <div class="tl-source">◆ Jira · PAY-1234 →</div>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-icon tl-icon-github">⑂</div>
+      <div>
+        <div class="tl-date">Mar 5</div>
+        <div class="tl-text">Alex shipped <strong>PR #892</strong> — webhook endpoint with Stripe signature verification. This is the handler you'll modify.</div>
+        <div class="tl-source">⑂ GitHub · PR #892 (merged) →</div>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-icon tl-icon-meeting">●</div>
+      <div>
+        <div class="tl-date">Mar 7</div>
+        <div class="tl-text"><strong>Sprint Planning</strong> — 5-point estimate agreed. Jordan asked about dead letter queue for exhausted retries. No resolution documented.</div>
+        <div class="tl-source">● Granola · Sprint Planning →</div>
+      </div>
+    </div>
+
+    <div class="tl-item">
+      <div class="tl-icon tl-icon-slack">#</div>
+      <div>
+        <div class="tl-date">Mar 12</div>
+        <div class="tl-text">Alex shared a <strong>retry utility pattern</strong> from the notifications service that could be reused.</div>
+        <div class="tl-source"># Slack · #payments-team →</div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Related Code -->
+  <div class="section-label">Related Code <span class="section-label-count">2 PRs · 4 files</span></div>
+
+  <div class="code-row">
+    <span class="code-row-icon">⑂</span>
+    <div class="code-row-body">
+      <div class="code-row-name">Add webhook endpoint for payments</div>
+      <div class="code-row-sub">
+        <span style="color:var(--tertiary);font-size:13px;">∴</span>
+        <span class="code-row-pr">#892 · alex-kim · Sets up the POST /webhooks/stripe handler you'll modify</span>
+      </div>
+    </div>
+    <span class="code-row-tag code-row-tag-merged">merged</span>
+  </div>
+
+  <div class="code-row">
+    <span class="code-row-icon">⑂</span>
+    <div class="code-row-body">
+      <div class="code-row-name">Payment service error handling</div>
+      <div class="code-row-sub">
+        <span style="color:var(--tertiary);font-size:13px;">∴</span>
+        <span class="code-row-pr">#847 · jordan-lee · Existing error patterns to follow</span>
+      </div>
+    </div>
+    <span class="code-row-tag code-row-tag-merged">merged</span>
+  </div>
+
+  <div class="file-chips">
+    <span class="file-chip">webhook-handler.ts</span>
+    <span class="file-chip">retry.ts</span>
+    <span class="file-chip">payment/types.ts</span>
+    <span class="file-chip">webhook.test.ts</span>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Key People -->
+  <div class="section-label">Key People <span class="section-label-count">3</span></div>
+
+  <div class="person-row">
+    <div class="person-avatar">SC</div>
+    <div>
+      <div class="person-name">Sarah Chen</div>
+      <div class="person-detail">Product Manager</div>
+      <div class="person-context">Requested the feature · Has requirements context</div>
+    </div>
+  </div>
+
+  <div class="person-row">
+    <div class="person-avatar">AK</div>
+    <div>
+      <div class="person-name">Alex Kim</div>
+      <div class="person-detail">Software Engineer</div>
+      <div class="person-context">Built webhook endpoint (#892) · Shared retry pattern · Good reviewer</div>
+    </div>
+  </div>
+
+  <div class="person-row">
+    <div class="person-avatar">JL</div>
+    <div>
+      <div class="person-name">Jordan Lee</div>
+      <div class="person-detail">Engineering Lead</div>
+      <div class="person-context">Approved retry strategy · Raised dead letter queue question</div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- Open Questions -->
+  <div class="section-label">Open Questions <span class="section-label-count">3 gaps</span></div>
+
+  <div class="question question-warning">
+    <span class="question-icon">▲</span>
+    <span class="question-text"><strong>No decision on exhausted retries.</strong> Jordan asked about dead letter queue in sprint planning but no resolution was documented. What happens after 3 failed attempts?</span>
+  </div>
+
+  <div class="question question-warning">
+    <span class="question-icon">▲</span>
+    <span class="question-text"><strong>Monitoring not specified.</strong> Acceptance criteria don't mention alerting or metrics. Should failed webhooks trigger PagerDuty?</span>
+  </div>
+
+  <div class="question question-insight">
+    <span class="question-icon">◈</span>
+    <span class="question-text"><strong>Idempotency keys mentioned in RFC</strong> but absent from ticket scope. Likely deferred — confirm with Sarah.</span>
+  </div>
+
+</div>
+
+<!-- Action Bar -->
+<div class="action-bar">
+  <button class="action-btn action-btn-primary">
+    Copy for Agent <span class="action-kbd">⌘C</span>
+  </button>
+  <button class="action-btn">
+    Markdown <span class="action-kbd">⌘M</span>
+  </button>
+  <button class="action-btn">
+    Regenerate <span class="action-kbd">⌘R</span>
+  </button>
+  <button class="action-btn">
+    Save <span class="action-kbd">⌘S</span>
+  </button>
+</div>
+
+<script>
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      e.preventDefault();
+      const p = document.getElementById('palette');
+      p.classList.toggle('active');
+      if (p.classList.contains('active')) p.querySelector('.palette-input').focus();
+    }
+    if (e.key === 'Escape') {
+      document.getElementById('palette').classList.remove('active');
+      document.getElementById('sidebar').classList.remove('open');
+    }
+    // ⌘/ to toggle sidebar
+    if ((e.metaKey || e.ctrlKey) && e.key === '/') {
+      e.preventDefault();
+      toggleSidebar();
+    }
+  });
+
+  document.getElementById('palette').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) e.currentTarget.classList.remove('active');
+  });
+</script>
+
+</body>
+</html>

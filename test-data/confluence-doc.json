@@ -1,0 +1,60 @@
+{
+  "id": "65537",
+  "title": "GraphQL Migration: Technical Approach",
+  "space": {
+    "key": "ENG",
+    "name": "Engineering"
+  },
+  "version": {
+    "number": 3,
+    "when": "2026-03-10T15:30:00.000Z",
+    "by": {
+      "displayName": "Jennifer Liu",
+      "email": "jennifer.liu@eduleap.com"
+    },
+    "message": "Updated timeline section"
+  },
+  "created": {
+    "when": "2026-02-28T16:45:00.000Z",
+    "by": {
+      "displayName": "Sarah Kim",
+      "email": "sarah.kim@eduleap.com"
+    }
+  },
+  "body": {
+    "storage": {
+      "value": "<h1>GraphQL Migration: Technical Approach</h1><p><strong>Epic:</strong> <a href=\"/jira/browse/ENG-4200\">ENG-4200 - API Modernization Initiative</a></p><p><strong>Primary Ticket:</strong> <a href=\"/jira/browse/ENG-4521\">ENG-4521 - Migrate Learning Progress API from REST to GraphQL</a></p><h2>Overview</h2><p>This document outlines the technical approach for migrating the Learning Progress API (/api/v2/progress) from REST to GraphQL. The migration is part of our broader platform modernization effort and aims to improve developer experience while maintaining system reliability.</p><h2>Current State</h2><ul><li>REST API with 12 endpoints serving ~50,000 requests/day</li><li>Complex nested data structures (Module → Unit → Lesson → Activity → Attempt)</li><li>15 client integrations (web app, mobile apps, 3rd party partners)</li><li>Average response time: p50 85ms, p95 180ms</li><li>99.9% uptime SLA</li></ul><h2>Proposed Architecture</h2><p>We will implement a <strong>complete migration</strong> from REST to GraphQL, replacing all existing endpoints with GraphQL equivalents. This approach provides the cleanest long-term architecture and avoids the complexity of maintaining dual APIs.</p><h3>Schema Design</h3><p>The GraphQL schema will follow a schema-first approach using Apollo Federation. Key types:</p><ul><li><code>User</code> - Learner information and enrollment status</li><li><code>LearningPath</code> - Course/program structure</li><li><code>Progress</code> - Nested progress tracking data</li><li><code>Activity</code> - Individual learning activities and assessments</li></ul><h3>Migration Strategy</h3><ol><li><strong>Phase 1 (Weeks 1-2):</strong> Implement GraphQL schema and resolvers</li><li><strong>Phase 2 (Weeks 3-4):</strong> Update client libraries and documentation</li><li><strong>Phase 3 (Weeks 5-6):</strong> Migrate clients and validate functionality</li><li><strong>Phase 4 (Weeks 7-8):</strong> Deprecate REST endpoints and monitor</li></ol><h2>Decision Log</h2><table><tr><th>Decision</th><th>Rationale</th><th>Date</th><th>Status</th></tr><tr><td>1. Use Apollo Federation for schema management</td><td>Provides good tooling and supports our microservices architecture</td><td>2026-02-28</td><td>✅ Confirmed</td></tr><tr><td>2. Deprecate all REST endpoints by Q3 2026</td><td>Clean break avoids long-term maintenance burden</td><td>2026-02-28</td><td>✅ Confirmed</td></tr><tr><td>3. Schema-first development approach</td><td>Better documentation and contract testing</td><td>2026-03-01</td><td>✅ Confirmed</td></tr></table><h2>Risks and Mitigation</h2><h3>High Risk: Breaking Changes During Migration</h3><p><strong>Risk:</strong> Client applications may break if we modify data structures or remove fields during the migration process.</p><p><strong>Mitigation:</strong> Maintain strict backward compatibility during transition period. Use feature flags to gradually roll out changes.</p><p><strong>Status:</strong> ⚠️ <em>This risk materialized - mobile team reports caching issues with nested objects</em></p><h3>Medium Risk: Performance Regression</h3><p><strong>Risk:</strong> GraphQL's flexibility might lead to inefficient queries or N+1 problems.</p><p><strong>Mitigation:</strong> Implement dataloader pattern and query complexity analysis.</p><h3>Low Risk: Team Learning Curve</h3><p><strong>Risk:</strong> Development team unfamiliar with GraphQL best practices.</p><p><strong>Mitigation:</strong> Dedicated training sessions and pair programming with experienced developers.</p><h2>Timeline</h2><p><em>Updated 2026-03-10:</em> Timeline extended due to mobile team constraints and performance requirements.</p><ul><li><strong>Start Date:</strong> 2026-03-05</li><li><strong>GraphQL MVP:</strong> 2026-04-15</li><li><strong>Client Migration Complete:</strong> 2026-05-30</li><li><strong>REST Deprecation:</strong> 2026-07-01</li></ul><h2>Success Metrics</h2><ul><li>Zero data loss during migration</li><li>Maintain current SLA (p95 < 200ms)</li><li>100% client adoption within 8 weeks</li><li>No increase in error rates</li></ul>",
+      "representation": "storage"
+    }
+  },
+  "comments": [
+    {
+      "id": "comment-98765",
+      "author": {
+        "displayName": "Marcus Rodriguez",
+        "email": "marcus.rodriguez@eduleap.com"
+      },
+      "created": "2026-03-02T14:20:00.000Z",
+      "body": "Question about backward compatibility - what happens to existing API keys and rate limiting? Will those transfer over to GraphQL or do clients need new credentials?",
+      "parentId": null,
+      "resolved": false
+    },
+    {
+      "id": "comment-98766", 
+      "author": {
+        "displayName": "David Kumar",
+        "email": "david.kumar@eduleap.com"
+      },
+      "created": "2026-03-03T09:15:00.000Z",
+      "body": "The nested progress structure is going to be challenging for mobile clients with limited bandwidth. Have we considered pagination strategies for the deeper object graphs?",
+      "parentId": null,
+      "resolved": true
+    }
+  ],
+  "labels": [
+    "api-migration",
+    "graphql", 
+    "architecture"
+  ],
+  "lastModified": "2026-03-10T15:30:00.000Z"
+}

@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dossier - Intelligence Brief Generator</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #020617;
+            color: #B4B4BD;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        /* Film grain overlay */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.03;
+            background-image: 
+                radial-gradient(circle, #fff 1px, transparent 1px),
+                radial-gradient(circle, #fff 1px, transparent 1px);
+            background-size: 25px 25px, 50px 50px;
+            background-position: 0 0, 25px 25px;
+            z-index: 1;
+        }
+        
+        .container {
+            max-width: 640px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            position: relative;
+            z-index: 2;
+        }
+        
+        .screen {
+            display: none;
+            min-height: calc(100vh - 80px);
+        }
+        
+        .screen.active {
+            display: block;
+        }
+        
+        /* Typography */
+        h1, h2, h3 {
+            color: #EDEDED;
+            font-weight: 600;
+        }
+        
+        .section-header {
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #888888;
+            margin-bottom: 16px;
+            font-weight: 500;
+        }
+        
+        .secondary-text {
+            color: #888888;
+        }
+        
+        .tertiary-text {
+            color: #555555;
+        }
+        
+        /* Logo */
+        .logo {
+            width: 40px;
+            height: 40px;
+            margin-bottom: 24px;
+        }
+        
+        /* Screen 1 - Initial */
+        .welcome-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 60px 0;
+        }
+        
+        .welcome-screen h1 {
+            font-size: 32px;
+            margin-bottom: 16px;
+            font-weight: 700;
+        }
+        
+        .welcome-screen .subtitle {
+            font-size: 18px;
+            color: #888888;
+            margin-bottom: 48px;
+            max-width: 480px;
+        }
+        
+        .ticket-input-container {
+            width: 100%;
+            max-width: 400px;
+            position: relative;
+        }
+        
+        .ticket-input {
+            width: 100%;
+            padding: 16px 20px;
+            font-size: 16px;
+            background: transparent;
+            border: 1px solid #1A1A1A;
+            border-radius: 8px;
+            color: #EDEDED;
+            font-family: 'JetBrains Mono', monospace;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        
+        .ticket-input:focus {
+            border-color: #333;
+            background: #111111;
+        }
+        
+        .ticket-input::placeholder {
+            color: #555555;
+        }
+        
+        .submit-btn {
+            margin-top: 24px;
+            padding: 12px 32px;
+            background: transparent;
+            border: 1px solid #1A1A1A;
+            color: #B4B4BD;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .submit-btn:hover {
+            background: #111111;
+            border-color: #333;
+        }
+        
+        .submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        /* Screen 2 - Partial Brief */
+        .brief-screen {
+            padding: 20px 0;
+        }
+        
+        .brief-header {
+            margin-bottom: 40px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid #1A1A1A;
+        }
+        
+        .brief-header h2 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .brief-header .ticket-id {
+            font-family: 'JetBrains Mono', monospace;
+            color: #888888;
+            font-size: 14px;
+        }
+        
+        .brief-section {
+            margin-bottom: 32px;
+            border: 1px solid #1A1A1A;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .brief-section-header {
+            padding: 16px 20px;
+            background: rgba(26, 26, 26, 0.5);
+            border-bottom: 1px solid #1A1A1A;
+        }
+        
+        .brief-section-content {
+            padding: 20px;
+        }
+        
+        .gap-indicator {
+            padding: 24px 20px;
+            text-align: center;
+            background: rgba(17, 17, 17, 0.5);
+            border: 1px dashed #333;
+            border-radius: 6px;
+            margin: 16px 0;
+        }
+        
+        .gap-indicator .icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+            opacity: 0.6;
+        }
+        
+        .gap-indicator .message {
+            color: #555555;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+        
+        .connect-link {
+            color: #888888;
+            text-decoration: none;
+            font-size: 13px;
+            border-bottom: 1px solid transparent;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        
+        .connect-link:hover {
+            color: #B4B4BD;
+            border-bottom-color: #888888;
+        }
+        
+        .setup-later-btn {
+            margin-top: 40px;
+            padding: 10px 24px;
+            background: transparent;
+            border: 1px solid #333;
+            color: #888888;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.2s ease;
+        }
+        
+        .setup-later-btn:hover {
+            background: #111111;
+            color: #B4B4BD;
+        }
+        
+        /* Screen 3 - Complete Brief */
+        .complete-content {
+            color: #B4B4BD;
+            line-height: 1.6;
+        }
+        
+        .complete-content ul {
+            margin-left: 16px;
+            margin-top: 8px;
+        }
+        
+        .complete-content li {
+            margin-bottom: 6px;
+        }
+        
+        .code-ref {
+            font-family: 'JetBrains Mono', monospace;
+            background: rgba(26, 26, 26, 0.8);
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 13px;
+            color: #EDEDED;
+        }
+        
+        .timestamp {
+            font-family: 'JetBrains Mono', monospace;
+            color: #555555;
+            font-size: 12px;
+        }
+        
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            background: #888888;
+            margin: 0 2px;
+            animation: pulse 1.4s ease-in-out infinite both;
+        }
+        
+        .loading:nth-child(1) { animation-delay: -0.32s; }
+        .loading:nth-child(2) { animation-delay: -0.16s; }
+        
+        @keyframes pulse {
+            0%, 80%, 100% { opacity: 0.3; }
+            40% { opacity: 1; }
+        }
+        
+        /* Transitions */
+        .screen {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+        }
+        
+        .screen.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Screen 1: Welcome / Input -->
+        <div class="screen active welcome-screen" id="screen1">
+            <svg class="logo" viewBox="0 0 1200 1200" fill="#EDEDED">
+                <path d="m612.1 846.89c-205.82-90.703-282.66-193.6-230.44-308.63 0.046875-0.046874 0.046875-0.09375 0.09375-0.14062 57.234-100.97 40.969-184.08-48.703-249.32 0 0 18-24 53.953-71.953 0.46875-0.65625 1.3125-0.89062 2.0625-0.65625 69.938 22.453 145.92 12.703 207.71-25.922 10.125-6.3281 22.172-6.3281 32.25 0 61.781 38.625 137.76 48.375 207.71 25.922 0.75-0.23438 1.5938 0 2.0625 0.65625 35.953 47.953 53.953 71.953 53.953 71.953-89.672 65.25-105.94 148.36-48.703 249.32 0.046875 0.046874 0.046875 0.09375 0.09375 0.14062 52.219 115.08-24.609 217.92-230.44 308.63-0.5625 0.1875-1.0781 0.1875-1.5938 0zm-126.94-518.53c26.156 58.969 24.328 124.31 2.2969 191.02 0 0.046875-0.046875 0.09375-0.046875 0.14062l-1.5469 3.7031c0 0.046875-0.046875 0.09375-0.046875 0.14062-15.188 30.141-25.406 64.641-17.391 98.391 14.766 62.109 87.375 102.38 143.68 125.95 0.46875 0.1875 0.98438 0.1875 1.4531 0 56.297-23.578 128.9-63.844 143.68-125.95 8.0156-33.75-2.1562-68.203-17.391-98.391 0-0.046875-0.046875-0.09375-0.046875-0.14062l-1.5469-3.7031c0-0.046875-0.046875-0.09375-0.046875-0.14062-22.031-66.703-23.859-132.05 2.2969-191.02 0.23438-0.5625 0.23438-1.1719-0.09375-1.7344s-0.84375-0.84375-1.5-0.89062c-43.359-2.7656-88.312-20.766-125.26-39.281-0.5625-0.28125-1.125-0.28125-1.6875 0-36.938 18.516-81.891 36.516-125.26 39.281-0.60938 0.046875-1.1719 0.375-1.5 0.89062-0.28125 0.51562-0.28125 1.125-0.046875 1.7344zm-82.406 517.03c0.5625-0.1875 1.0781-0.09375 1.5469 0.1875 42.75 27.188 93.141 48.75 150.61 70.688 0.75 0.28125 1.2188 0.98438 1.2188 1.7812s-0.46875 1.4531-1.2188 1.7344c-52.547 19.312-109.92 40.688-172.18 67.875-7.0781 3.0938-10.312 11.344-7.2656 18.422 3.0938 7.0781 11.344 10.312 18.422 7.2656 66.562-29.062 128.48-51.75 184.78-72.422 6.9844-2.5781 13.875-5.0625 20.672-7.5938 0.42188-0.14062 0.84375-0.14062 1.3125 0 6.7969 2.4844 13.688 5.0156 20.672 7.5938 56.297 20.625 118.22 43.359 184.78 72.422 7.0781 3.0938 15.328-0.14062 18.422-7.2656 3.0938-7.0781-0.14062-15.328-7.2656-18.422-62.297-27.188-119.62-48.562-172.18-67.875-0.75-0.28125-1.2188-0.9375-1.2188-1.7344s0.46875-1.5 1.2188-1.7812c57.328-21.891 107.62-43.406 150.28-70.5 0.46875-0.28125 0.98438-0.375 1.5469-0.23438 33 9.9844 86.25 15.562 116.06-0.46875 28.828-15.469 49.828-46.922 60.094-78.375 0.23438-0.75 0-1.5469-0.60938-2.0625-0.65625-0.51562-1.4531-0.51562-2.1562-0.09375-54.656 34.359-69.609 14.953-106.55 30.516-0.84375 0.32812-1.7812 0.09375-2.25-0.65625-0.51562-0.75-0.42188-1.6875 0.1875-2.3438 37.781-39.797 65.484-90.891 82.312-161.58 0.1875-0.75 0.75-1.2656 1.5-1.4062 30.281-5.25 60.422-18.375 79.219-42.094 20.25-25.5 27.094-62.484 24.141-95.344-0.09375-0.79688-0.65625-1.4531-1.4531-1.6406s-1.5938 0.14062-2.0156 0.84375c-31.406 50.625-64.031 53.672-85.969 69.047-0.60938 0.42188-1.4062 0.46875-2.0156 0.09375-0.65625-0.375-0.98438-1.0781-0.89062-1.8281 5.4844-46.266 7.5469-99.234 6.0469-160.45 0-0.60938 0.23438-1.1719 0.75-1.5469 21.75-16.312 39.938-38.016 46.828-63.75 8.4375-31.453 0-68.109-15.75-97.078-0.375-0.70312-1.1719-1.0781-1.9688-0.9375s-1.4062 0.75-1.5469 1.5938c-13.031 88.734-71.578 79.688-56.906 144.19 0.046875 0.14062 0.046875 0.23438 0.046875 0.375 13.172 377.68-109.36 439.5-333.37 522.42-0.42188 0.14062-0.84375 0.14062-1.3125 0-224.02-82.922-346.55-144.71-333.37-522.56v-0.65625c0-0.14062 0-0.23438 0.046875-0.375 11.016-59.719-45.047-53.109-57.797-139.78-0.14062-0.79688-0.70312-1.4531-1.5469-1.5938-0.79688-0.14062-1.5938 0.23438-1.9688 0.9375-15.75 28.969-24.188 65.625-15.75 97.078 6.9844 26.062 25.547 47.953 47.672 64.359 0.51562 0.375 0.75 0.9375 0.75 1.5469-1.3125 59.438 0.79688 111.09 6.1406 156.28 0.09375 0.75-0.23438 1.4531-0.89062 1.8281s-1.4062 0.375-2.0156-0.09375c-21.938-15.375-54.562-18.469-85.969-69.047-0.42188-0.70312-1.2188-1.0312-2.0156-0.84375s-1.3594 0.84375-1.4531 1.6406c-2.9531 32.812 3.9375 69.844 24.141 95.344 18.844 23.719 48.984 36.844 79.266 42.094 0.75 0.14062 1.3125 0.65625 1.5 1.4062 16.922 71.156 44.906 122.44 83.062 162.37 0.60938 0.65625 0.70312 1.6406 0.1875 2.3906s-1.4531 0.98438-2.2969 0.65625c-38.25-16.969-52.781 3.6094-108.33-31.312-0.70312-0.42188-1.5-0.375-2.1562 0.09375-0.65625 0.51562-0.89062 1.3125-0.60938 2.0625 10.266 31.453 31.266 62.906 60.094 78.375 30 16.125 83.812 10.312 116.72 0.23438zm38.344-547.64c-0.79688-0.23438-1.6406 0.046874-2.1094 0.70312-0.46875 0.70313-0.46875 1.5469 0.046875 2.2031 9.0469 11.812 12.562 21.844 19.453 36.891 25.5 55.688 21.141 115.97 2.25 173.06-18.234 36.188-29.25 77.25-19.641 117.56 17.484 73.5 96.188 118.64 160.92 145.69l10.125 4.2188c0.46875 0.1875 0.98438 0.1875 1.4531 0l10.125-4.2188c64.688-27 143.44-72.188 160.92-145.69 9.6094-40.359-1.4062-81.422-19.641-117.56-18.844-57.094-23.25-117.38 2.25-173.06 6.8906-15.047 10.406-25.125 19.5-36.938 0.51562-0.65625 0.51562-1.5469 0.046875-2.2031-0.46875-0.70313-1.3125-0.98438-2.1094-0.70313-38.812 12.094-127.97-21.094-159.19-36.797l-11.766-5.9531c-0.5625-0.28125-1.125-0.28125-1.6875 0l-11.766 5.9531c-30.516 15.328-119.67 49.406-159.19 36.844z" fill-rule="evenodd"/>
+            </svg>
+            
+            <h1>Dossier</h1>
+            <div class="subtitle">Intelligence brief generator for development teams</div>
+            
+            <div class="ticket-input-container">
+                <input 
+                    type="text" 
+                    class="ticket-input" 
+                    placeholder="PROJ-1234" 
+                    id="ticketInput"
+                    autocomplete="off"
+                >
+                <button class="submit-btn" id="analyzeBtn" disabled>
+                    Enter a ticket to begin
+                </button>
+            </div>
+        </div>
+
+        <!-- Screen 2: Partial Brief -->
+        <div class="screen brief-screen" id="screen2">
+            <div class="brief-header">
+                <h2>Intelligence Brief</h2>
+                <div class="ticket-id">PROJ-1234</div>
+            </div>
+            
+            <div class="brief-section">
+                <div class="brief-section-header">
+                    <div class="section-header">Threat Assessment</div>
+                </div>
+                <div class="brief-section-content">
+                    <div class="complete-content">
+                        <strong>Authentication bypass vulnerability in user login endpoint</strong><br>
+                        Critical security flaw allowing unauthorized access through malformed JWT tokens. 
+                        Affects production systems handling ~50k daily authentication requests.
+                    </div>
+                </div>
+            </div>
+            
+            <div class="brief-section">
+                <div class="brief-section-header">
+                    <div class="section-header">Communication Intelligence</div>
+                </div>
+                <div class="brief-section-content">
+                    <div class="gap-indicator">
+                        <div class="icon">📡</div>
+                        <div class="message">[Slack context unavailable]</div>
+                        <a href="#" class="connect-link" onclick="showSourceSetup('slack')">Establish secure channel →</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="brief-section">
+                <div class="brief-section-header">
+                    <div class="section-header">Operational History</div>
+                </div>
+                <div class="brief-section-content">
+                    <div class="gap-indicator">
+                        <div class="icon">🔒</div>
+                        <div class="message">[No linked PRs found]</div>
+                        <a href="#" class="connect-link" onclick="showSourceSetup('github')">Connect asset repository →</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="brief-section">
+                <div class="brief-section-header">
+                    <div class="section-header">Meeting Intelligence</div>
+                </div>
+                <div class="brief-section-content">
+                    <div class="gap-indicator">
+                        <div class="icon">🎙️</div>
+                        <div class="message">[Transcript access denied]</div>
+                        <a href="#" class="connect-link" onclick="showSourceSetup('meetings')">Enable surveillance feeds →</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="brief-section">
+                <div class="brief-section-header">
+                    <div class="section-header">Knowledge Base</div>
+                </div>
+                <div class="brief-section-content">
+                    <div class="gap-indicator">
+                        <div class="icon">📋</div>
+                        <div class="message">[Documentation vault sealed]</div>
+                        <a href="#" class="connect-link" onclick="showSourceSetup('confluence')">Decrypt archives →</a>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="setup-later-btn" onclick="skipToComplete()">
+                I'll establish channels later
+            </button>
+        </div>
+
+        <!-- Screen 3: Complete Brief -->
+        <div class="screen brief-screen" id="screen3">
+            <div class="brief-header">
+                <h2>Intelligence Brief</h2>
+                <div class="ticket-id">PROJ-1234 • <span class="timestamp">Sources synchronized</span></div>
+            </div>
+            
+            <div class="brief-section">
+                <div class="brief-section-header">
+                    <div class="section-header">Threat Assessment</div>
+                </div>
+                <div class="brief-section-content">
+                    <div class="complete-content">
+                        <strong>Authentication bypass vulnerability in user login endpoint</strong><br>
+                        Critical security flaw allowing unauthorized access through malformed JWT tokens. 
+                        Affects production systems handling ~50k daily authentication requests.
+                    </div>
+                </div>
+            </div>
+            
+            <div class="brief-section">
+                <div class="brief-section-header">
+                    <div class="section-header">Communication Intelligence</div>
+                </div>
+                <div class="brief-section-content">
+                    <div class="complete-content">
+                        <strong>Active discussions across 3 channels:</strong>
+                        <ul>
+                            <li><strong>#security-team:</strong> Sarah flagged this as P0, estimates 2-day fix</li>
+                            <li><strong>#backend:</strong> Mike confirmed JWT validation is broken in <span class="code-ref">auth.service.js</span></li>
+                            <li><strong>#incident-response:</strong> Coordinating with DevOps for emergency patch deployment</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="brief-section">
+                <div class="brief-section-header">
+                    <div class="section-header">Operational History</div>
+                </div>
+                <div class="brief-section-content">
+                    <div class="complete-content">
+                        <strong>Related development activity:</strong>
+                        <ul>
+                            <li>PR <span class="code-ref">#847</span> - JWT library upgrade (merged 3 days ago) likely introduced regression</li>
+                            <li>PR <span class="code-ref">#851</span> - Hotfix in progress by Mike Chen</li>
+                            <li>Branch <span class="code-ref">feature/secure-auth</span> contains additional hardening measures</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="brief-section">
+                <div class="brief-section-header">
+                    <div class="section-header">Meeting Intelligence</div>
+                </div>
+                <div class="brief-section-content">
+                    <div class="complete-content">
+                        <strong>Security standup (yesterday 2:00 PM):</strong>
+                        <ul>
+                            <li>Team agreed to implement rate limiting alongside the fix</li>
+                            <li>Sarah mentioned similar issues in competitor analysis</li>
+                            <li>Next review scheduled for Thursday to validate patch effectiveness</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="brief-section">
+                <div class="brief-section-header">
+                    <div class="section-header">Knowledge Base</div>
+                </div>
+                <div class="brief-section-content">
+                    <div class="complete-content">
+                        <strong>Relevant documentation:</strong>
+                        <ul>
+                            <li><strong>Security Playbook:</strong> Standard incident response protocol for auth vulnerabilities</li>
+                            <li><strong>API Docs:</strong> JWT implementation guidelines and testing procedures</li>
+                            <li><strong>Runbook:</strong> Emergency deployment process for critical security patches</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Input validation and button state
+        const ticketInput = document.getElementById('ticketInput');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        
+        ticketInput.addEventListener('input', function() {
+            const value = this.value.trim();
+            const isValid = value.length > 0;
+            
+            analyzeBtn.disabled = !isValid;
+            analyzeBtn.textContent = isValid ? 'Generate brief' : 'Enter a ticket to begin';
+        });
+        
+        ticketInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !analyzeBtn.disabled) {
+                startAnalysis();
+            }
+        });
+        
+        analyzeBtn.addEventListener('click', startAnalysis);
+        
+        function startAnalysis() {
+            if (analyzeBtn.disabled) return;
+            
+            // Show loading state
+            analyzeBtn.innerHTML = 'Analyzing <span class="loading"></span><span class="loading"></span><span class="loading"></span>';
+            analyzeBtn.disabled = true;
+            
+            // Transition to screen 2 after brief delay
+            setTimeout(() => {
+                showScreen(2);
+            }, 2000);
+        }
+        
+        function showScreen(screenNumber) {
+            // Hide all screens
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            // Show target screen
+            document.getElementById(`screen${screenNumber}`).classList.add('active');
+        }
+        
+        function showSourceSetup(source) {
+            // In a real app, this would open source connection flow
+            console.log(`Setting up ${source} connection...`);
+            
+            // For demo, skip directly to complete view
+            setTimeout(() => {
+                showScreen(3);
+            }, 1000);
+        }
+        
+        function skipToComplete() {
+            showScreen(3);
+        }
+    </script>
+</body>
+</html>

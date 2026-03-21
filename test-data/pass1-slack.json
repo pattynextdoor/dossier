@@ -1,0 +1,172 @@
+{
+  "source_type": "slack",
+  "source_id": "C0123456789/1709737200.123456",
+  "extracted_at": "2026-03-20T23:21:00Z",
+  "facts": [
+    {
+      "id": "f1",
+      "type": "decision",
+      "what": "Team decided on hybrid approach - GraphQL alongside REST instead of full migration",
+      "who": ["Alex Chen", "Jennifer Liu", "Sarah Kim", "David Kumar"],
+      "when": "2026-03-07T09:40:00Z",
+      "confidence": "high",
+      "quote": "Oh that's interesting. So like a hybrid approach - new stuff goes to GraphQL, legacy stuff stays REST but maybe gets a GraphQL facade eventually",
+      "still_current": true
+    },
+    {
+      "id": "f2",
+      "type": "disagreement",
+      "what": "Marcus pushed back on hybrid approach due to operational complexity",
+      "who": ["Marcus Rodriguez"],
+      "when": "2026-03-07T09:46:40Z",
+      "confidence": "high",
+      "quote": "Hmm I'm still not convinced. We're just kicking the can down the road. What about performance? Running both systems is going to be complex",
+      "still_current": true
+    },
+    {
+      "id": "f3",
+      "type": "disagreement",
+      "what": "Marcus concerned about debugging nightmare with two different systems",
+      "who": ["Marcus Rodriguez"],
+      "when": "2026-03-07T10:00:00Z",
+      "confidence": "high",
+      "quote": "Yeah, and the fact that we'll have two different ways to do the same thing. Different error handling, different caching strategies, different monitoring. It's going to be a nightmare to debug issues",
+      "still_current": true
+    },
+    {
+      "id": "f4",
+      "type": "context",
+      "what": "Reference to auth service migration disaster influenced decision",
+      "who": ["Alex Chen"],
+      "when": "2026-03-07T10:01:00Z",
+      "confidence": "high",
+      "quote": "Those are valid concerns but I think the risk of a big bang migration is higher. We've seen how that went with the auth service last year",
+      "still_current": true
+    },
+    {
+      "id": "f5",
+      "type": "decision",
+      "what": "Marcus reluctantly agreed to hybrid approach with conditions",
+      "who": ["Marcus Rodriguez"],
+      "when": "2026-03-07T10:03:20Z",
+      "confidence": "high",
+      "quote": "Fine, but I want to see detailed monitoring and rollback plans. And we absolutely need end-to-end tests for both paths",
+      "still_current": true
+    },
+    {
+      "id": "f6",
+      "type": "action_item",
+      "what": "Alex to prototype hybrid approach",
+      "who": ["Alex Chen"],
+      "when": "2026-03-07T10:04:00Z",
+      "confidence": "high",
+      "quote": ":+1: from me. Will prototype this week",
+      "still_current": true
+    },
+    {
+      "id": "f7",
+      "type": "question",
+      "what": "Customer asking about GraphQL support timeline for Q2",
+      "who": ["Priya Patel"],
+      "when": "2026-03-14T14:00:00Z",
+      "confidence": "high",
+      "quote": "Hey jumping in late here - when will this be ready? I have a client asking about GraphQL support and I told them Q2",
+      "still_current": true
+    },
+    {
+      "id": "f8",
+      "type": "context",
+      "what": "Draft PR shows hybrid approach direction",
+      "who": ["Alex Chen"],
+      "when": "2026-03-14T14:03:00Z",
+      "confidence": "high",
+      "quote": "Draft PR is up: https://github.com/eduleap/progress-api/pull/847. Still work in progress but shows the direction",
+      "still_current": true
+    },
+    {
+      "id": "f9",
+      "type": "context",
+      "what": "Confluence doc has outdated technical decisions",
+      "who": ["Jennifer Liu"],
+      "when": "2026-03-14T14:05:00Z",
+      "confidence": "high",
+      "quote": "Yeah that doc is helpful but some of the technical decisions are outdated now",
+      "still_current": true
+    }
+  ],
+  "people": [
+    {
+      "name": "Alex Chen",
+      "role": "Lead implementer",
+      "stance": "Advocates for hybrid approach, risk-averse after auth service incident",
+      "activity_level": "high"
+    },
+    {
+      "name": "Marcus Rodriguez",
+      "role": "Technical reviewer/skeptic",
+      "stance": "Initially opposed hybrid approach, reluctantly agreed with conditions",
+      "activity_level": "high"
+    },
+    {
+      "name": "Jennifer Liu",
+      "role": "Technical contributor",
+      "stance": "Supports hybrid approach, notes doc staleness",
+      "activity_level": "medium"
+    },
+    {
+      "name": "Sarah Kim",
+      "role": "Product stakeholder",
+      "stance": "Supports hybrid approach for risk mitigation",
+      "activity_level": "medium"
+    },
+    {
+      "name": "Priya Patel",
+      "role": "Customer-facing PM",
+      "stance": "Focused on timeline delivery for client needs",
+      "activity_level": "medium"
+    },
+    {
+      "name": "David Kumar",
+      "role": "Silent approver",
+      "stance": "Agreed with team consensus",
+      "activity_level": "low"
+    }
+  ],
+  "timeline": [
+    {
+      "when": "2026-03-06T09:00:00Z",
+      "what": "Alex started work on schema approach, hit complexity issues with nested objects",
+      "who": "Alex Chen"
+    },
+    {
+      "when": "2026-03-07T09:20:00Z",
+      "what": "Sarah suggested hybrid approach - GraphQL alongside REST",
+      "who": "Sarah Kim"
+    },
+    {
+      "when": "2026-03-07T09:40:00Z",
+      "what": "Alex agreed to hybrid approach concept",
+      "who": "Alex Chen"
+    },
+    {
+      "when": "2026-03-07T09:46:40Z",
+      "what": "Marcus raised operational complexity concerns",
+      "who": "Marcus Rodriguez"
+    },
+    {
+      "when": "2026-03-07T10:03:20Z",
+      "what": "Marcus reluctantly agreed with monitoring/testing conditions",
+      "who": "Marcus Rodriguez"
+    },
+    {
+      "when": "2026-03-14T14:03:00Z",
+      "what": "Draft PR published showing hybrid implementation",
+      "who": "Alex Chen"
+    }
+  ],
+  "staleness": {
+    "last_updated": "2026-03-14T14:05:00Z",
+    "days_stale": 6,
+    "likely_outdated_sections": []
+  }
+}

@@ -1,0 +1,166 @@
+{
+  "source_type": "jira",
+  "source_id": "ENG-4521",
+  "extracted_at": "2026-03-20T23:21:00Z",
+  "facts": [
+    {
+      "id": "f1",
+      "type": "requirement",
+      "what": "Original scope was full REST-to-GraphQL migration with complete endpoint replacement",
+      "who": ["Sarah Kim"],
+      "when": "2026-02-28T10:15:00Z",
+      "confidence": "high",
+      "quote": "Replace all REST endpoints with GraphQL equivalents. Deprecate REST endpoints by Q3 2026",
+      "still_current": false
+    },
+    {
+      "id": "f2",
+      "type": "status_change",
+      "what": "Ticket went from Open to In Progress to Blocked to In Progress to In Review",
+      "who": ["Alex Chen", "Marcus Rodriguez"],
+      "when": "2026-03-19T16:45:00Z",
+      "confidence": "high",
+      "quote": "Status transitions in changelog",
+      "still_current": true
+    },
+    {
+      "id": "f3",
+      "type": "blocker",
+      "what": "Blocked on ENG-4489 (GraphQL schema registry permissions)",
+      "who": ["Alex Chen"],
+      "when": "2026-03-12T11:32:00Z",
+      "confidence": "high",
+      "quote": "Blocked on ENG-4489 - need schema registry permissions before I can register the new GraphQL schema",
+      "still_current": false
+    },
+    {
+      "id": "f4",
+      "type": "status_change",
+      "what": "ENG-4489 blocker was resolved",
+      "who": ["Marcus Rodriguez"],
+      "when": "2026-03-17T09:47:00Z",
+      "confidence": "high",
+      "quote": "ENG-4489 is resolved. You can proceed",
+      "still_current": true
+    },
+    {
+      "id": "f5",
+      "type": "decision",
+      "what": "Different approach taken than originally planned",
+      "who": ["Alex Chen"],
+      "when": "2026-03-15T16:30:00Z",
+      "confidence": "high",
+      "quote": "Draft PR is up. Taking a different approach than originally planned - details in #eng-platform",
+      "still_current": true
+    },
+    {
+      "id": "f6",
+      "type": "risk",
+      "what": "Mobile team has custom caching logic that might break",
+      "who": ["Marcus Rodriguez"],
+      "when": "2026-03-06T10:15:00Z",
+      "confidence": "high",
+      "quote": "Make sure to coordinate with mobile team - they have some custom caching logic that might break",
+      "still_current": true
+    },
+    {
+      "id": "f7",
+      "type": "context",
+      "what": "Timeline changed - customer demo is Q3, not Q2, impacting deprecation schedule",
+      "who": ["Priya Patel"],
+      "when": "2026-03-14T15:20:00Z",
+      "confidence": "high",
+      "quote": "Timeline update: customer demo is Q3, not Q2. This impacts the deprecation schedule",
+      "still_current": true
+    },
+    {
+      "id": "f8",
+      "type": "question",
+      "what": "When will this be production ready for stakeholder updates?",
+      "who": ["Priya Patel"],
+      "when": "2026-03-19T16:20:00Z",
+      "confidence": "high",
+      "quote": "When can we expect this to be production ready? Need to update stakeholders",
+      "still_current": true
+    }
+  ],
+  "people": [
+    {
+      "name": "Alex Chen",
+      "role": "Assignee / Senior Software Engineer",
+      "stance": "Changed approach from original plan, now in review phase",
+      "activity_level": "high"
+    },
+    {
+      "name": "Sarah Kim",
+      "role": "Reporter / Product Manager",
+      "stance": "Originally defined full migration scope",
+      "activity_level": "low"
+    },
+    {
+      "name": "Marcus Rodriguez",
+      "role": "Reviewer / Engineer",
+      "stance": "Concerned about mobile team coordination and caching",
+      "activity_level": "medium"
+    },
+    {
+      "name": "Priya Patel",
+      "role": "Product Manager",
+      "stance": "Focused on timeline and stakeholder updates",
+      "activity_level": "medium"
+    },
+    {
+      "name": "Jennifer Liu",
+      "role": "Reviewer",
+      "stance": "Reviewing GraphQL schema design",
+      "activity_level": "medium"
+    }
+  ],
+  "timeline": [
+    {
+      "when": "2026-02-28T10:15:00Z",
+      "what": "Ticket created with full REST-to-GraphQL migration scope",
+      "who": "Sarah Kim"
+    },
+    {
+      "when": "2026-03-05T14:20:00Z",
+      "what": "Started work, found data model inconsistencies",
+      "who": "Alex Chen"
+    },
+    {
+      "when": "2026-03-06T10:15:00Z",
+      "what": "Marcus raised concern about mobile team caching",
+      "who": "Marcus Rodriguez"
+    },
+    {
+      "when": "2026-03-12T11:30:00Z",
+      "what": "Blocked on ENG-4489 schema registry permissions",
+      "who": "Alex Chen"
+    },
+    {
+      "when": "2026-03-14T15:20:00Z",
+      "what": "Timeline update - customer demo moved to Q3",
+      "who": "Priya Patel"
+    },
+    {
+      "when": "2026-03-15T16:30:00Z",
+      "what": "Draft PR created with different approach than planned",
+      "who": "Alex Chen"
+    },
+    {
+      "when": "2026-03-17T09:45:00Z",
+      "what": "Blocker resolved, moved back to In Progress",
+      "who": "Marcus Rodriguez"
+    },
+    {
+      "when": "2026-03-19T16:45:00Z",
+      "what": "Moved to In Review status",
+      "who": "Alex Chen"
+    }
+  ],
+  "staleness": {
+    "last_updated": "2026-03-19T16:45:00Z",
+    "days_stale": 1,
+    "likely_outdated_sections": ["Description mentions full migration but comments suggest different approach"]
+  }
+}

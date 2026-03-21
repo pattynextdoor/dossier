@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+target/
+
+# Build
+dist/
+build/
+*.dmg
+*.exe
+*.AppImage
+*.msi
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.local
+*.key
+
+# Tauri
+src-tauri/target/

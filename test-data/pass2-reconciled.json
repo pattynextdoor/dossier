@@ -1,0 +1,281 @@
+{
+  "unified_timeline": [
+    {
+      "when": "2026-02-28T10:15:00Z",
+      "what": "Ticket ENG-4521 created with full REST-to-GraphQL migration scope",
+      "who": "Sarah Kim",
+      "source": "jira"
+    },
+    {
+      "when": "2026-02-28T16:45:00Z", 
+      "what": "Confluence doc created describing complete migration approach with Q3 REST deprecation",
+      "who": "Sarah Kim",
+      "source": "confluence"
+    },
+    {
+      "when": "2026-03-02T14:20:00Z",
+      "what": "Marcus raised unresolved question about API key backward compatibility in Confluence",
+      "who": "Marcus Rodriguez",
+      "source": "confluence"
+    },
+    {
+      "when": "2026-03-05T14:20:00Z",
+      "what": "Alex started work, found data model inconsistencies",
+      "who": "Alex Chen",
+      "source": "jira"
+    },
+    {
+      "when": "2026-03-06T09:00:00Z",
+      "what": "Alex hit complexity issues with nested objects in schema-first approach",
+      "who": "Alex Chen",
+      "source": "slack"
+    },
+    {
+      "when": "2026-03-06T10:15:00Z",
+      "what": "Marcus raised concern about mobile team custom caching logic",
+      "who": "Marcus Rodriguez",
+      "source": "jira"
+    },
+    {
+      "when": "2026-03-07T09:20:00Z",
+      "what": "Sarah suggested hybrid approach - GraphQL alongside REST",
+      "who": "Sarah Kim",
+      "source": "slack"
+    },
+    {
+      "when": "2026-03-07T09:40:00Z",
+      "what": "Alex agreed to hybrid approach concept",
+      "who": "Alex Chen",
+      "source": "slack"
+    },
+    {
+      "when": "2026-03-07T09:46:40Z",
+      "what": "Marcus raised operational complexity concerns about hybrid approach",
+      "who": "Marcus Rodriguez", 
+      "source": "slack"
+    },
+    {
+      "when": "2026-03-07T10:03:20Z",
+      "what": "Marcus reluctantly agreed to hybrid with monitoring/testing conditions",
+      "who": "Marcus Rodriguez",
+      "source": "slack"
+    },
+    {
+      "when": "2026-03-10T15:30:00Z",
+      "what": "Jennifer updated Confluence timeline, noted mobile caching risk materialized",
+      "who": "Jennifer Liu",
+      "source": "confluence"
+    },
+    {
+      "when": "2026-03-12T11:30:00Z",
+      "what": "Alex blocked on ENG-4489 (schema registry permissions)",
+      "who": "Alex Chen",
+      "source": "jira"
+    },
+    {
+      "when": "2026-03-14T14:03:00Z",
+      "what": "Draft PR published showing hybrid implementation",
+      "who": "Alex Chen",
+      "source": "slack"
+    },
+    {
+      "when": "2026-03-14T15:20:00Z",
+      "what": "Priya announced timeline change - customer demo moved to Q3",
+      "who": "Priya Patel",
+      "source": "jira"
+    },
+    {
+      "when": "2026-03-15T10:30:00Z",
+      "what": "Draft PR #847 created with hybrid approach, explicitly differs from Confluence doc",
+      "who": "Alex Chen",
+      "source": "github"
+    },
+    {
+      "when": "2026-03-16T15:30:00Z",
+      "what": "Marcus requested changes to PR due to mobile caching strategy concerns",
+      "who": "Marcus Rodriguez",
+      "source": "github"
+    },
+    {
+      "when": "2026-03-17T09:45:00Z",
+      "what": "ENG-4489 blocker resolved, ticket moved back to In Progress",
+      "who": "Marcus Rodriguez",
+      "source": "jira"
+    },
+    {
+      "when": "2026-03-17T11:45:00Z",
+      "what": "Jennifer provided technical comments on PR suggesting DataLoader optimization",
+      "who": "Jennifer Liu",
+      "source": "github"
+    },
+    {
+      "when": "2026-03-18T09:20:00Z",
+      "what": "Alex acknowledged PR feedback, committed to DataLoader and cache investigation",
+      "who": "Alex Chen",
+      "source": "github"
+    },
+    {
+      "when": "2026-03-18T14:23:28Z",
+      "what": "Sprint planning meeting formally confirmed hybrid approach decision",
+      "who": "Alex Chen",
+      "source": "meeting"
+    },
+    {
+      "when": "2026-03-18T14:25:38Z",
+      "what": "Team agreed on phased delivery: read-only GraphQL first, mutations later",
+      "who": "Team",
+      "source": "meeting"
+    },
+    {
+      "when": "2026-03-18T14:27:08Z",
+      "what": "Jennifer committed to coordinate with external partner team",
+      "who": "Jennifer Liu",
+      "source": "meeting"
+    },
+    {
+      "when": "2026-03-19T16:45:00Z",
+      "what": "Ticket moved to In Review status",
+      "who": "Alex Chen",
+      "source": "jira"
+    }
+  ],
+  "contradictions": [
+    {
+      "fact": "Migration approach",
+      "sources": {
+        "jira": "full REST→GraphQL migration (description)",
+        "confluence": "complete migration from REST to GraphQL, replacing all existing endpoints",
+        "slack": "hybrid approach - new stuff goes to GraphQL, legacy stuff stays REST",
+        "github": "Taking a hybrid approach - maintaining REST endpoints alongside new GraphQL interface",
+        "meeting": "hybrid approach where both APIs run in parallel"
+      },
+      "current_truth": "Hybrid approach with REST and GraphQL running in parallel",
+      "severity": "critical",
+      "resolution": "Jira description and Confluence doc are stale. Slack, GitHub PR, and meeting all align on hybrid approach as of March 7-18."
+    },
+    {
+      "fact": "REST endpoint deprecation timeline",
+      "sources": {
+        "jira": "Deprecate REST endpoints by Q3 2026 (description)", 
+        "confluence": "Deprecate all REST endpoints by Q3 2026 (Decision #2)",
+        "meeting": "Not addressed - hybrid approach implies indefinite coexistence"
+      },
+      "current_truth": "REST deprecation timeline is no longer defined due to hybrid approach",
+      "severity": "medium",
+      "resolution": "Original Q3 deprecation was part of complete migration plan which has been abandoned. Meeting discussion suggests timeline is now open-ended."
+    }
+  ],
+  "gaps": [
+    {
+      "type": "unanswered_question",
+      "description": "Marcus's question about backward compatibility for API keys and rate limiting (Confluence comment) was never answered",
+      "raised_by": "Marcus Rodriguez",
+      "raised_in": "Confluence comment, 2026-03-02",
+      "severity": "high",
+      "why_it_matters": "Could affect all 15 client integrations if credentials don't transfer to GraphQL. No evidence this was addressed in any subsequent discussion."
+    },
+    {
+      "type": "dropped_action",
+      "description": "Meeting action item to loop in API consumers team was discussed but never followed up",
+      "raised_by": "David Kumar",
+      "raised_in": "Sprint planning meeting, 2026-03-18",
+      "severity": "medium",
+      "why_it_matters": "External partner integrations may need different migration approach but team deferred this conversation"
+    },
+    {
+      "type": "dropped_action",
+      "description": "Alex was supposed to update Jira ticket with new timeline and approach but description still shows full migration",
+      "raised_by": "David Kumar (assigned to Alex)",
+      "raised_in": "Sprint planning meeting, 2026-03-18",
+      "severity": "medium",
+      "why_it_matters": "Jira ticket description contradicts current approach, could confuse stakeholders"
+    },
+    {
+      "type": "dropped_action",
+      "description": "Confluence doc full rewrite was agreed upon but not completed",
+      "raised_by": "Jennifer Liu and Alex Chen",
+      "raised_in": "Sprint planning meeting, 2026-03-18",
+      "severity": "low",
+      "why_it_matters": "Doc contains multiple outdated decisions that could mislead future readers"
+    },
+    {
+      "type": "stale_dependency",
+      "description": "ENG-4489 was resolved but main ticket status wasn't updated promptly",
+      "raised_by": "Marcus Rodriguez",
+      "raised_in": "Jira comment, 2026-03-17",
+      "severity": "low",
+      "why_it_matters": "2-day lag between blocker resolution and status update suggests poor communication"
+    }
+  ],
+  "people": [
+    {
+      "name": "Alex Chen",
+      "role": "Senior Software Engineer / Assignee",
+      "stance": "Advocates for hybrid approach due to risk aversion after auth service incident, now implementing solution",
+      "consistency": "Consistent across sources - risk-aware, technically focused",
+      "activity": "Very high - driving implementation",
+      "concerns": ["Cache coherency", "Timeline uncertainty", "Technical complexity"]
+    },
+    {
+      "name": "Marcus Rodriguez",
+      "role": "Technical Reviewer / Skeptic",
+      "stance": "Initially opposed hybrid approach, reluctantly agreed with monitoring conditions, still concerned about operational complexity",
+      "consistency": "Consistent - always the technical skeptic raising operational concerns",
+      "activity": "High - active reviewer",
+      "concerns": ["Operational complexity", "Cache coherency", "Mobile app compatibility", "Debugging challenges"]
+    },
+    {
+      "name": "Jennifer Liu",
+      "role": "Tech Lead",
+      "stance": "Supports hybrid approach, focused on technical execution and cross-team coordination",
+      "consistency": "Consistent - technical contributor and coordinator",
+      "activity": "High - reviewing code and managing coordination",
+      "concerns": ["Technical optimization", "Partner coordination", "Documentation staleness"]
+    },
+    {
+      "name": "Sarah Kim",
+      "role": "Product Manager / Reporter",
+      "stance": "Originally defined full migration scope, later supported hybrid approach",
+      "consistency": "Shifted position - from full migration advocate to hybrid supporter",
+      "activity": "Low after initial requirements definition",
+      "concerns": ["Requirements definition", "Risk mitigation"]
+    },
+    {
+      "name": "Priya Patel",
+      "role": "Senior Product Manager",
+      "stance": "Customer-focused, timeline-driven, supports pragmatic approach",
+      "consistency": "Consistent - always focused on delivery and customer needs",
+      "activity": "Medium - engaged on timeline and stakeholder updates",
+      "concerns": ["Customer timeline", "Stakeholder communication", "Q2 delivery commitment"]
+    },
+    {
+      "name": "David Kumar",
+      "role": "Engineering Manager",
+      "stance": "Process-focused, concerned about external dependencies and communication",
+      "consistency": "Consistent - always thinking about coordination and process",
+      "activity": "Medium - participating in planning and coordination",
+      "concerns": ["Partner coordination", "Process adherence", "External dependencies"]
+    }
+  ],
+  "current_state": {
+    "approach": "Hybrid approach with GraphQL endpoints running alongside existing REST API. Phased delivery: read-only GraphQL queries by mid-Q2, mutations to follow once caching issues are resolved.",
+    "status": "In Review - Draft PR #847 is under review with requested changes from Marcus about caching strategy",
+    "blockers": [
+      "Cache coherency between REST and GraphQL systems (unresolved)",
+      "Mobile app caching strategy compatibility (Marcus's requested changes)",
+      "Shared cache invalidation service investigation needed"
+    ],
+    "next_steps": [
+      "Alex to implement DataLoader optimization in PR",
+      "Investigate shared cache invalidation service solution",
+      "Jennifer to coordinate with external partner team",
+      "Update Jira description to reflect hybrid approach",
+      "Rewrite Confluence doc to match current approach"
+    ],
+    "deadlines": [
+      "Read-only GraphQL by mid-Q2 (soft commitment)",
+      "Client demo in Q3 (external commitment to customer)",
+      "Full mutations support timeline TBD based on caching solution"
+    ]
+  }
+}

@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dossier - Intelligence for every ticket</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #020617;
+            --surface-hover: #111111;
+            --primary: #EDEDED;
+            --body: #B4B4BD;
+            --secondary: #888888;
+            --tertiary: #555555;
+            --border: #1A1A1A;
+            --card-bg: #0a0c14;
+            --jira: #4c9aff;
+            --slack: #E01E5A;
+            --confluence: #1868DB;
+            --github: #EDEDED;
+            --granola: #F59E0B;
+            --warning: #FBBF24;
+            --insight: #A78BFA;
+            --font-sans: 'Inter', -apple-system, system-ui, sans-serif;
+            --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background: var(--bg);
+            color: var(--body);
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+
+        /* Film grain overlay */
+        .film-grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.012;
+            pointer-events: none;
+            z-index: 9999;
+            background-image: url("data:image/svg+xml,%3Csvg width='200' height='200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+        }
+
+        /* Screen containers */
+        .screen {
+            min-height: 100vh;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* Entry Screen */
+        .entry-screen {
+            text-align: center;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .logo {
+            width: 48px;
+            height: 48px;
+        }
+
+        .brand-name {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: -0.02em;
+        }
+
+        .tagline {
+            font-size: 16px;
+            color: var(--secondary);
+            margin-bottom: 48px;
+        }
+
+        .ticket-input-container {
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .ticket-input {
+            width: 480px;
+            max-width: 90vw;
+            height: 56px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0 20px;
+            font-size: 15px;
+            color: var(--primary);
+            font-family: var(--font-mono);
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+
+        .ticket-input:focus {
+            border-color: #333;
+        }
+
+        .ticket-input::placeholder {
+            color: var(--tertiary);
+        }
+
+        .submit-hint {
+            font-size: 13px;
+            color: var(--tertiary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .submit-hint kbd {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 5px;
+            background: #111318;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            font-size: 10px;
+            color: var(--tertiary);
+            font-family: var(--font-mono);
+        }
+
+        .submit-button {
+            display: none;
+        }
+
+        /* Brief Screen */
+        .brief-container {
+            max-width: 640px;
+            width: 100%;
+            padding: 64px 24px 140px;
+        }
+
+        .brief-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 32px;
+        }
+
+        .brief-meta {
+            font-size: 13px;
+            color: var(--secondary);
+            font-family: var(--font-mono);
+        }
+
+        .sources-status {
+            font-size: 13px;
+            color: var(--tertiary);
+            font-family: var(--font-mono);
+        }
+
+        .connected-count {
+            color: var(--jira);
+        }
+
+        .ticket-badge {
+            background: rgba(76, 154, 255, 0.1);
+            color: var(--jira);
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 16px;
+            display: inline-block;
+        }
+
+        .ticket-title {
+            font-size: 32px;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 24px;
+            line-height: 1.2;
+        }
+
+        .meta-chips {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--body);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .chip-label {
+            color: var(--tertiary);
+            text-transform: uppercase;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+        }
+
+        .section-label {
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--tertiary);
+            margin-bottom: 16px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 28px 0;
+        }
+
+        .summary-content {
+            color: var(--body);
+            line-height: 1.6;
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 11px;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: var(--border);
+        }
+
+        .timeline-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .timeline-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            z-index: 1;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .timeline-icon.jira {
+            background: var(--jira);
+            color: #fff;
+        }
+
+        .timeline-icon.slack {
+            background: var(--slack);
+            color: #fff;
+        }
+
+        .timeline-icon.confluence {
+            background: var(--confluence);
+            color: #fff;
+        }
+
+        .timeline-icon.github {
+            background: var(--github);
+            color: var(--bg);
+        }
+
+        .timeline-icon.meeting {
+            background: var(--granola);
+            color: #fff;
+        }
+
+        .timeline-content {
+            flex: 1;
+            padding-top: 2px;
+        }
+
+        .timeline-date {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--tertiary);
+            margin-bottom: 4px;
+        }
+
+        .timeline-text {
+            color: var(--body);
+            line-height: 1.5;
+        }
+
+        .timeline-quote {
+            background: var(--card-bg);
+            border-left: 3px solid var(--border);
+            padding: 12px 16px;
+            margin-top: 8px;
+            border-radius: 0 6px 6px 0;
+            font-style: italic;
+            color: var(--secondary);
+        }
+
+        /* Redacted sections */
+        .redacted {
+            position: relative;
+            user-select: none;
+        }
+
+        .redacted > *:not(.reveal-prompt) {
+            filter: blur(6px);
+            transition: filter 0.5s ease-out;
+        }
+
+        .redacted.revealed > *:not(.reveal-prompt) {
+            filter: blur(0);
+        }
+
+        .redacted.revealed {
+            user-select: auto;
+        }
+
+        .reveal-prompt {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--secondary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            z-index: 10;
+            white-space: nowrap;
+        }
+
+        .reveal-prompt:hover {
+            background: var(--surface-hover);
+            border-color: var(--tertiary);
+        }
+
+        .reveal-prompt.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .newly-revealed {
+            animation: highlightReveal 1s ease-out;
+        }
+
+        @keyframes highlightReveal {
+            0% { background: rgba(76, 154, 255, 0.1); }
+            100% { background: transparent; }
+        }
+
+        /* Code section */
+        .code-list {
+            list-style: none;
+        }
+
+        .code-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .code-item:last-child {
+            border-bottom: none;
+        }
+
+        .code-icon {
+            width: 16px;
+            height: 16px;
+            background: var(--github);
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        .code-info {
+            flex: 1;
+        }
+
+        .code-name {
+            color: var(--primary);
+            font-weight: 500;
+            font-size: 14px;
+            margin-bottom: 2px;
+        }
+
+        .code-description {
+            color: var(--secondary);
+            font-size: 13px;
+        }
+
+        .code-tag {
+            background: #10b981;
+            color: #fff;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        /* People section */
+        .people-list {
+            list-style: none;
+        }
+
+        .person-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .person-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--jira);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .person-info {
+            flex: 1;
+        }
+
+        .person-name {
+            color: var(--primary);
+            font-weight: 500;
+            margin-bottom: 2px;
+        }
+
+        .person-role {
+            color: var(--secondary);
+            font-size: 13px;
+            margin-bottom: 2px;
+        }
+
+        .person-context {
+            color: var(--tertiary);
+            font-size: 12px;
+        }
+
+        /* Questions section */
+        .questions-list {
+            list-style: none;
+        }
+
+        .question-item {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .question-item.warning {
+            border-left: 4px solid var(--warning);
+            background: rgba(251, 191, 36, 0.05);
+        }
+
+        .question-item.insight {
+            border-left: 4px solid var(--insight);
+            background: rgba(167, 139, 250, 0.05);
+        }
+
+        .question-text {
+            color: var(--body);
+            font-size: 14px;
+        }
+
+        /* Action bar */
+        .action-bar {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 12, 20, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            display: flex;
+            gap: 8px;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .action-bar.visible {
+            opacity: 1;
+        }
+
+        .action-button {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--body);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .action-button.primary {
+            background: var(--jira);
+            border-color: var(--jira);
+            color: #fff;
+        }
+
+        .action-button:hover {
+            background: var(--surface-hover);
+        }
+
+        .action-button.primary:hover {
+            background: #3d8bff;
+        }
+
+        .kbd {
+            font-family: var(--font-mono);
+            font-size: 11px;
+            opacity: 0.7;
+        }
+
+        /* Skip button */
+        .skip-button {
+            background: none;
+            border: none;
+            color: var(--tertiary);
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: underline;
+            margin-top: 24px;
+            transition: color 0.2s ease;
+        }
+
+        .skip-button:hover {
+            color: var(--secondary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .brief-container {
+                padding: 32px 16px 120px;
+            }
+
+            .ticket-title {
+                font-size: 24px;
+            }
+
+            .meta-chips {
+                gap: 8px;
+            }
+
+            .action-bar {
+                flex-direction: column;
+                width: calc(100% - 48px);
+                gap: 8px;
+            }
+
+            .action-button {
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Film grain overlay -->
+    <div class="film-grain"></div>
+
+    <!-- Entry Screen -->
+    <div class="screen entry-screen active" id="entry-screen">
+        <div class="logo-container">
+            <svg class="logo" viewBox="0 0 1200 1200" fill="#EDEDED">
+                <path d="m612.1 846.89c-205.82-90.703-282.66-193.6-230.44-308.63 0.046875-0.046874 0.046875-0.09375 0.09375-0.14062 57.234-100.97 40.969-184.08-48.703-249.32 0 0 18-24 53.953-71.953 0.46875-0.65625 1.3125-0.89062 2.0625-0.65625 69.938 22.453 145.92 12.703 207.71-25.922 10.125-6.3281 22.172-6.3281 32.25 0 61.781 38.625 137.76 48.375 207.71 25.922 0.75-0.23438 1.5938 0 2.0625 0.65625 35.953 47.953 53.953 71.953 53.953 71.953-89.672 65.25-105.94 148.36-48.703 249.32 0.046875 0.046874 0.046875 0.09375 0.09375 0.14062 52.219 115.08-24.609 217.92-230.44 308.63-0.5625 0.1875-1.0781 0.1875-1.5938 0zm-126.94-518.53c26.156 58.969 24.328 124.31 2.2969 191.02 0 0.046875-0.046875 0.09375-0.046875 0.14062l-1.5469 3.7031c0 0.046875-0.046875 0.09375-0.046875 0.14062-15.188 30.141-25.406 64.641-17.391 98.391 14.766 62.109 87.375 102.38 143.68 125.95 0.46875 0.1875 0.98438 0.1875 1.4531 0 56.297-23.578 128.9-63.844 143.68-125.95 8.0156-33.75-2.1562-68.203-17.391-98.391 0-0.046875-0.046875-0.09375-0.046875-0.14062l-1.5469-3.7031c0-0.046875-0.046875-0.09375-0.046875-0.14062-22.031-66.703-23.859-132.05 2.2969-191.02 0.23438-0.5625 0.23438-1.1719-0.09375-1.7344s-0.84375-0.84375-1.5-0.89062c-43.359-2.7656-88.312-20.766-125.26-39.281-0.5625-0.28125-1.125-0.28125-1.6875 0-36.938 18.516-81.891 36.516-125.26 39.281-0.60938 0.046875-1.1719 0.375-1.5 0.89062-0.28125 0.51562-0.28125 1.125-0.046875 1.7344zm-82.406 517.03c0.5625-0.1875 1.0781-0.09375 1.5469 0.1875 42.75 27.188 93.141 48.75 150.61 70.688 0.75 0.28125 1.2188 0.98438 1.2188 1.7812s-0.46875 1.4531-1.2188 1.7344c-52.547 19.312-109.92 40.688-172.18 67.875-7.0781 3.0938-10.312 11.344-7.2656 18.422 3.0938 7.0781 11.344 10.312 18.422 7.2656 66.562-29.062 128.48-51.75 184.78-72.422 6.9844-2.5781 13.875-5.0625 20.672-7.5938 0.42188-0.14062 0.84375-0.14062 1.3125 0 6.7969 2.4844 13.688 5.0156 20.672 7.5938 56.297 20.625 118.22 43.359 184.78 72.422 7.0781 3.0938 15.328-0.14062 18.422-7.2656 3.0938-7.0781-0.14062-15.328-7.2656-18.422-62.297-27.188-119.62-48.562-172.18-67.875-0.75-0.28125-1.2188-0.9375-1.2188-1.7344s0.46875-1.5 1.2188-1.7812c57.328-21.891 107.62-43.406 150.28-70.5 0.46875-0.28125 0.98438-0.375 1.5469-0.23438 33 9.9844 86.25 15.562 116.06-0.46875 28.828-15.469 49.828-46.922 60.094-78.375 0.23438-0.75 0-1.5469-0.60938-2.0625-0.65625-0.51562-1.4531-0.51562-2.1562-0.09375-54.656 34.359-69.609 14.953-106.55 30.516-0.84375 0.32812-1.7812 0.09375-2.25-0.65625-0.51562-0.75-0.42188-1.6875 0.1875-2.3438 37.781-39.797 65.484-90.891 82.312-161.58 0.1875-0.75 0.75-1.2656 1.5-1.4062 30.281-5.25 60.422-18.375 79.219-42.094 20.25-25.5 27.094-62.484 24.141-95.344-0.09375-0.79688-0.65625-1.4531-1.4531-1.6406s-1.5938 0.14062-2.0156 0.84375c-31.406 50.625-64.031 53.672-85.969 69.047-0.60938 0.42188-1.4062 0.46875-2.0156 0.09375-0.65625-0.375-0.98438-1.0781-0.89062-1.8281 5.4844-46.266 7.5469-99.234 6.0469-160.45 0-0.60938 0.23438-1.1719 0.75-1.5469 21.75-16.312 39.938-38.016 46.828-63.75 8.4375-31.453 0-68.109-15.75-97.078-0.375-0.70312-1.1719-1.0781-1.9688-0.9375s-1.4062 0.75-1.5469 1.5938c-13.031 88.734-71.578 79.688-56.906 144.19 0.046875 0.14062 0.046875 0.23438 0.046875 0.375 13.172 377.68-109.36 439.5-333.37 522.42-0.42188 0.14062-0.84375 0.14062-1.3125 0-224.02-82.922-346.55-144.71-333.37-522.56v-0.65625c0-0.14062 0-0.23438 0.046875-0.375 11.016-59.719-45.047-53.109-57.797-139.78-0.14062-0.79688-0.70312-1.4531-1.5469-1.5938-0.79688-0.14062-1.5938 0.23438-1.9688 0.9375-15.75 28.969-24.188 65.625-15.75 97.078 6.9844 26.062 25.547 47.953 47.672 64.359 0.51562 0.375 0.75 0.9375 0.75 1.5469-1.3125 59.438 0.79688 111.09 6.1406 156.28 0.09375 0.75-0.23438 1.4531-0.89062 1.8281s-1.4062 0.375-2.0156-0.09375c-21.938-15.375-54.562-18.469-85.969-69.047-0.42188-0.70312-1.2188-1.0312-2.0156-0.84375s-1.3594 0.84375-1.4531 1.6406c-2.9531 32.812 3.9375 69.844 24.141 95.344 18.844 23.719 48.984 36.844 79.266 42.094 0.75 0.14062 1.3125 0.65625 1.5 1.4062 16.922 71.156 44.906 122.44 83.062 162.37 0.60938 0.65625 0.70312 1.6406 0.1875 2.3906s-1.4531 0.98438-2.2969 0.65625c-38.25-16.969-52.781 3.6094-108.33-31.312-0.70312-0.42188-1.5-0.375-2.1562 0.09375-0.65625 0.51562-0.89062 1.3125-0.60938 2.0625 10.266 31.453 31.266 62.906 60.094 78.375 30 16.125 83.812 10.312 116.72 0.23438zm38.344-547.64c-0.79688-0.23438-1.6406 0.046874-2.1094 0.70312-0.46875 0.70313-0.46875 1.5469 0.046875 2.2031 9.0469 11.812 12.562 21.844 19.453 36.891 25.5 55.688 21.141 115.97 2.25 173.06-18.234 36.188-29.25 77.25-19.641 117.56 17.484 73.5 96.188 118.64 160.92 145.69l10.125 4.2188c0.46875 0.1875 0.98438 0.1875 1.4531 0l10.125-4.2188c64.688-27 143.44-72.188 160.92-145.69 9.6094-40.359-1.4062-81.422-19.641-117.56-18.844-57.094-23.25-117.38 2.25-173.06 6.8906-15.047 10.406-25.125 19.5-36.938 0.51562-0.65625 0.51562-1.5469 0.046875-2.2031-0.46875-0.70313-1.3125-0.98438-2.1094-0.70313-38.812 12.094-127.97-21.094-159.19-36.797l-11.766-5.9531c-0.5625-0.28125-1.125-0.28125-1.6875 0l-11.766 5.9531c-30.516 15.328-119.67 49.406-159.19 36.844z" fill-rule="evenodd"/>
+            </svg>
+            <h1 class="brand-name">Dossier</h1>
+        </div>
+        <p class="tagline">Intelligence for every ticket.</p>
+        
+        <div class="ticket-input-container">
+            <input 
+                type="text" 
+                class="ticket-input" 
+                placeholder="JIRA-1234 or paste a URL"
+                id="ticket-input"
+            >
+            <button class="submit-button" id="submit-button" style="display:none"></button>
+        </div>
+        
+        <p class="submit-hint"><kbd>↵</kbd> to compile brief</p>
+    </div>
+
+    <!-- Brief Screen -->
+    <div class="screen brief-screen" id="brief-screen">
+        <div class="brief-container">
+            <div class="brief-header">
+                <div class="brief-meta">generated in 18s · 4 sources · 12 items</div>
+                <div class="sources-status">
+                    <span class="connected-count" id="connected-count">1</span> of 4 connected
+                </div>
+            </div>
+
+            <div class="ticket-badge">PAY-1234</div>
+            <h1 class="ticket-title">Add retry logic to payment webhook handler</h1>
+
+            <div class="meta-chips">
+                <div class="chip">
+                    <span class="chip-label">Status</span>
+                    <span>In Progress</span>
+                </div>
+                <div class="chip">
+                    <span class="chip-label">Sprint</span>
+                    <span>Payment Sprint 3</span>
+                </div>
+                <div class="chip">
+                    <span class="chip-label">Reporter</span>
+                    <span>Sarah Chen</span>
+                </div>
+                <div class="chip">
+                    <span class="chip-label">Epic</span>
+                    <span>Payment Reliability</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-label">Summary</div>
+                <div class="summary-content">
+                    Payment webhooks are occasionally failing due to temporary network issues and third-party service outages. When Stripe sends webhook notifications about successful payments, our handler sometimes fails to process them, leading to orders being stuck in a pending state. This affects user experience and creates support burden.
+                    
+                    <br><br>The solution involves implementing exponential backoff retry logic with proper error handling and dead letter queues for ultimate failures.
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section">
+                <div class="section-label">Decision Trail</div>
+                <div class="timeline">
+                    <!-- Jira items (visible) -->
+                    <div class="timeline-item">
+                        <div class="timeline-icon jira">J</div>
+                        <div class="timeline-content">
+                            <div class="timeline-date">2024-03-15 09:23</div>
+                            <div class="timeline-text">Ticket created by Sarah Chen</div>
+                        </div>
+                    </div>
+                    
+                    <div class="timeline-item">
+                        <div class="timeline-icon jira">J</div>
+                        <div class="timeline-content">
+                            <div class="timeline-date">2024-03-15 14:30</div>
+                            <div class="timeline-text">Scoped to Sprint 3 by Alex Kumar</div>
+                        </div>
+                    </div>
+
+                    <!-- Slack items (redacted) -->
+                    <div class="timeline-item redacted slack-section" data-source="slack">
+                        <div class="timeline-icon slack">S</div>
+                        <div class="timeline-content">
+                            <div class="timeline-date">2024-03-16 10:45</div>
+                            <div class="timeline-text">Discussion about retry strategies in #payments</div>
+                            <div class="timeline-quote">"We should probably use exponential backoff with jitter to avoid thundering herd issues when Stripe has outages."</div>
+                        </div>
+                        <div class="reveal-prompt" data-target="slack-section">Connect Slack to reveal →</div>
+                    </div>
+
+                    <!-- Confluence items (redacted) -->
+                    <div class="timeline-item redacted confluence-section" data-source="confluence">
+                        <div class="timeline-icon confluence">C</div>
+                        <div class="timeline-content">
+                            <div class="timeline-date">2024-03-16 15:20</div>
+                            <div class="timeline-text">Architecture decision record updated</div>
+                            <div class="timeline-quote">Decision: Use AWS SQS with dead letter queues for failed webhook processing. Max 3 retries with exponential backoff.</div>
+                        </div>
+                        <div class="reveal-prompt" data-target="confluence-section">Connect Confluence to reveal →</div>
+                    </div>
+
+                    <!-- GitHub items (redacted) -->
+                    <div class="timeline-item redacted github-section" data-source="github">
+                        <div class="timeline-icon github">G</div>
+                        <div class="timeline-content">
+                            <div class="timeline-date">2024-03-17 11:30</div>
+                            <div class="timeline-text">Pull request opened: "Implement webhook retry logic"</div>
+                        </div>
+                        <div class="reveal-prompt" data-target="github-section">Connect GitHub to reveal →</div>
+                    </div>
+
+                    <!-- Meeting items (redacted) -->
+                    <div class="timeline-item redacted meeting-section" data-source="meeting">
+                        <div class="timeline-icon meeting">M</div>
+                        <div class="timeline-content">
+                            <div class="timeline-date">2024-03-17 16:00</div>
+                            <div class="timeline-text">Tech review meeting</div>
+                            <div class="timeline-quote">"The retry logic looks good, but we need to make sure we're not retrying on 4xx errors - only 5xx and network timeouts."</div>
+                        </div>
+                        <div class="reveal-prompt" data-target="meeting-section">Connect Calendar to reveal →</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section redacted code-section" data-source="github">
+                <div class="section-label">Related Code</div>
+                <ul class="code-list">
+                    <li class="code-item">
+                        <div class="code-icon"></div>
+                        <div class="code-info">
+                            <div class="code-name">webhook-handler.ts</div>
+                            <div class="code-description">Main webhook processing logic with retry implementation</div>
+                        </div>
+                        <div class="code-tag">merged</div>
+                    </li>
+                    <li class="code-item">
+                        <div class="code-icon"></div>
+                        <div class="code-info">
+                            <div class="code-name">retry-queue.ts</div>
+                            <div class="code-description">SQS-based retry queue with exponential backoff</div>
+                        </div>
+                        <div class="code-tag">merged</div>
+                    </li>
+                    <li class="code-item">
+                        <div class="code-icon"></div>
+                        <div class="code-info">
+                            <div class="code-name">webhook.test.ts</div>
+                            <div class="code-description">Test cases for retry scenarios and error handling</div>
+                        </div>
+                        <div class="code-tag">merged</div>
+                    </li>
+                </ul>
+                <div class="reveal-prompt" data-target="code-section">Connect GitHub to reveal →</div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section">
+                <div class="section-label">Key People</div>
+                <ul class="people-list">
+                    <!-- Visible (from Jira) -->
+                    <li class="person-item">
+                        <div class="person-avatar">SC</div>
+                        <div class="person-info">
+                            <div class="person-name">Sarah Chen</div>
+                            <div class="person-role">Product Manager</div>
+                            <div class="person-context">Reporter, ticket owner</div>
+                        </div>
+                    </li>
+                    
+                    <li class="person-item">
+                        <div class="person-avatar">AK</div>
+                        <div class="person-info">
+                            <div class="person-name">Alex Kumar</div>
+                            <div class="person-role">Tech Lead</div>
+                            <div class="person-context">Assignee, sprint planning</div>
+                        </div>
+                    </li>
+
+                    <!-- Redacted (from other sources) -->
+                    <li class="person-item redacted people-section" data-source="slack">
+                        <div class="person-avatar">MR</div>
+                        <div class="person-info">
+                            <div class="person-name">Mike Rodriguez</div>
+                            <div class="person-role">Senior Engineer</div>
+                            <div class="person-context">Led Slack architecture discussion, PR reviewer</div>
+                        </div>
+                    </li>
+                    
+                    <li class="person-item redacted people-section" data-source="meeting">
+                        <div class="person-avatar">JL</div>
+                        <div class="person-info">
+                            <div class="person-name">Jessica Liu</div>
+                            <div class="person-role">Staff Engineer</div>
+                            <div class="person-context">Tech review meeting, error handling expert</div>
+                        </div>
+                    </li>
+                </ul>
+                <div class="reveal-prompt" data-target="people-section">Connect Slack & Calendar to reveal →</div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="section redacted questions-section" data-source="all">
+                <div class="section-label">Open Questions</div>
+                <ul class="questions-list">
+                    <li class="question-item warning">
+                        <div class="question-text">Should we implement circuit breaker pattern for downstream payment services?</div>
+                    </li>
+                    <li class="question-item insight">
+                        <div class="question-text">How do we handle webhook signature validation on retries without replay attacks?</div>
+                    </li>
+                    <li class="question-item warning">
+                        <div class="question-text">What's our monitoring strategy for retry queue depth and dead letter processing?</div>
+                    </li>
+                </ul>
+                <div class="reveal-prompt" data-target="questions-section">Connect all sources to surface gaps</div>
+            </div>
+
+            <button class="skip-button" id="skip-button">I'll connect more later →</button>
+        </div>
+    </div>
+
+    <!-- Action Bar -->
+    <div class="action-bar" id="action-bar">
+        <button class="action-button primary">
+            Copy for Agent <span class="kbd">⌘C</span>
+        </button>
+        <button class="action-button">
+            Markdown <span class="kbd">⌘M</span>
+        </button>
+        <button class="action-button">
+            Regenerate <span class="kbd">⌘R</span>
+        </button>
+        <button class="action-button">
+            Save <span class="kbd">⌘S</span>
+        </button>
+    </div>
+
+    <script>
+        // State management
+        let connectedSources = new Set(['jira']);
+        const totalSources = 4;
+        
+        // DOM elements
+        const entryScreen = document.getElementById('entry-screen');
+        const briefScreen = document.getElementById('brief-screen');
+        const ticketInput = document.getElementById('ticket-input');
+        const submitButton = document.getElementById('submit-button');
+        const connectedCount = document.getElementById('connected-count');
+        const actionBar = document.getElementById('action-bar');
+        const skipButton = document.getElementById('skip-button');
+
+        // Show submit button when user types
+        ticketInput.addEventListener('input', () => {
+            if (ticketInput.value.trim()) {
+                submitButton.classList.add('visible');
+            } else {
+                submitButton.classList.remove('visible');
+            }
+        });
+
+        // Handle ticket submission
+        function submitTicket() {
+            if (!ticketInput.value.trim()) return;
+            
+            entryScreen.classList.remove('active');
+            briefScreen.classList.add('active');
+            
+            // Simulate brief generation
+            setTimeout(() => {
+                briefScreen.scrollIntoView({ behavior: 'smooth' });
+            }, 100);
+        }
+
+        // Submit on Enter or button click
+        ticketInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && ticketInput.value.trim()) {
+                submitTicket();
+            }
+        });
+
+        submitButton.addEventListener('click', submitTicket);
+
+        // Handle source connections
+        function connectSource(source) {
+            if (connectedSources.has(source)) return;
+            
+            connectedSources.add(source);
+            updateSourceCount();
+            
+            // Find and reveal all sections for this source
+            const redactedSections = document.querySelectorAll(`.redacted[data-source="${source}"], .redacted.${source}-section`);
+            
+            redactedSections.forEach(section => {
+                revealSection(section);
+            });
+            
+            // Check if all sources are connected
+            if (connectedSources.size >= totalSources) {
+                showActionBar();
+            }
+        }
+
+        // Reveal a redacted section
+        function revealSection(section) {
+            const prompt = section.querySelector('.reveal-prompt');
+            
+            // Hide prompt
+            if (prompt) {
+                prompt.classList.add('hidden');
+            }
+            
+            // Remove blur
+            section.classList.add('revealed');
+            
+            // Add highlight animation
+            setTimeout(() => {
+                section.classList.add('newly-revealed');
+                setTimeout(() => {
+                    section.classList.remove('newly-revealed');
+                }, 1000);
+            }, 500);
+        }
+
+        // Update source count in header
+        function updateSourceCount() {
+            connectedCount.textContent = connectedSources.size;
+        }
+
+        // Show action bar
+        function showActionBar() {
+            setTimeout(() => {
+                actionBar.classList.add('visible');
+            }, 800);
+        }
+
+        // Handle reveal prompt clicks
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('reveal-prompt')) {
+                const source = e.target.closest('.redacted').dataset.source;
+                
+                if (source === 'all') {
+                    // Connect all remaining sources
+                    const allSources = ['jira', 'slack', 'confluence', 'github', 'meeting'];
+                    allSources.forEach(s => connectSource(s));
+                } else {
+                    connectSource(source);
+                }
+            }
+        });
+
+        // Handle skip button
+        skipButton.addEventListener('click', () => {
+            showActionBar();
+        });
+
+        // Handle keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.metaKey || e.ctrlKey) {
+                switch(e.key) {
+                    case 'c':
+                        if (actionBar.classList.contains('visible')) {
+                            e.preventDefault();
+                            console.log('Copy for Agent');
+                        }
+                        break;
+                    case 'm':
+                        if (actionBar.classList.contains('visible')) {
+                            e.preventDefault();
+                            console.log('Export to Markdown');
+                        }
+                        break;
+                    case 'r':
+                        if (actionBar.classList.contains('visible')) {
+                            e.preventDefault();
+                            console.log('Regenerate');
+                        }
+                        break;
+                    case 's':
+                        if (actionBar.classList.contains('visible')) {
+                            e.preventDefault();
+                            console.log('Save');
+                        }
+                        break;
+                }
+            }
+        });
+
+        // Add some demo interactions
+        setTimeout(() => {
+            // Auto-focus the input
+            ticketInput.focus();
+        }, 500);
+
+        // Demo mode: auto-advance after a delay if no interaction
+        let demoTimer = setTimeout(() => {
+            if (entryScreen.classList.contains('active')) {
+                ticketInput.value = 'PAY-1234';
+                submitButton.classList.add('visible');
+                setTimeout(() => {
+                    submitTicket();
+                }, 1000);
+            }
+        }, 8000);
+
+        // Clear demo timer on any interaction
+        document.addEventListener('click', () => clearTimeout(demoTimer));
+        document.addEventListener('keydown', () => clearTimeout(demoTimer));
+    </script>
+</body>
+</html>
