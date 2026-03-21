@@ -1,5 +1,7 @@
 use std::sync::Mutex;
 
+mod commands;
+mod connectors;
 mod db;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/

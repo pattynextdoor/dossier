@@ -1,8 +1,20 @@
+import { Routes, Route } from "react-router-dom";
+
+function BriefView() {
+  return <div>Brief view placeholder</div>;
+}
+
+function SettingsPage() {
+  return <div>Settings placeholder</div>;
+}
+
 function App() {
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <h1 className="text-2xl font-semibold tracking-tight">Dossier</h1>
-    </main>
+    <Routes>
+      <Route path="/" element={<BriefView />} />
+      <Route path="/settings" element={<SettingsPage />} />
+      <Route path="/brief/:ticketId" element={<BriefView />} />
+    </Routes>
   );
 }
 
