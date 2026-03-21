@@ -5,6 +5,7 @@ import { BriefLoading } from "./BriefLoading";
 import { BriefContent } from "./BriefContent";
 import { ActionBar } from "./ActionBar";
 import { ParticleConstellation } from "./ParticleConstellation";
+import { RecentBriefs } from "./RecentBriefs";
 
 interface BriefViewProps {
   onCompile: () => void;
@@ -19,7 +20,7 @@ export function BriefView({ onCompile }: BriefViewProps) {
     return (
       <div className="relative h-screen">
         <ParticleConstellation />
-        <div className="relative z-10 flex flex-col items-center justify-center h-full gap-3">
+        <div className="relative z-10 flex flex-col items-center justify-center h-full gap-3" style={{ paddingTop: "12vh" }}>
           <p className="text-sm" style={{ color: "var(--ds-secondary)", fontSize: "14px" }}>
             Enter a ticket ID to get started
           </p>
@@ -52,6 +53,7 @@ export function BriefView({ onCompile }: BriefViewProps) {
           >
             or try with sample data
           </button>
+          <RecentBriefs />
         </div>
       </div>
     );
