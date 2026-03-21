@@ -19,6 +19,7 @@ use std::sync::Mutex;
 /// through `serde_json::Value` so the frontend can work with it as a
 /// plain object.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Connection {
     pub id: String,
     pub source_type: String,
@@ -31,6 +32,7 @@ pub struct Connection {
 /// Mirrors the `tickets` table. `raw` stores the full API response
 /// so we never lose data even if our schema evolves.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Ticket {
     pub id: String,
     pub external_id: String,
@@ -47,6 +49,20 @@ pub struct Ticket {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/// Shared row-mapping for the connections table. Extracts all columns in
+/// SELECT order and deserializes the JSON `config` column.
+fn read_connection_row(row: &rusqlite::Row) -> rusqlite::Result<Connection> {
+    let config_str: Option<String> = row.get(5)?;
+    Ok(Connection {
+        id: row.get(0)?,
+        source_type: row.get(1)?,
+        display_name: row.get(2)?,
+        status: row.get(3)?,
+        last_sync: row.get(4)?,
+        config: config_str.and_then(|s| serde_json::from_str(&s).ok()),
+    })
+}
 
 /// Shared row-mapping for the tickets table.  Extracts all columns in
 /// SELECT order and deserializes the JSON `raw` column back into a
@@ -80,17 +96,7 @@ fn get_connections_impl(
         .map_err(|e| e.to_string())?;
 
     let rows = stmt
-        .query_map([], |row| {
-            let config_str: Option<String> = row.get(5)?;
-            Ok(Connection {
-                id: row.get(0)?,
-                source_type: row.get(1)?,
-                display_name: row.get(2)?,
-                status: row.get(3)?,
-                last_sync: row.get(4)?,
-                config: config_str.and_then(|s| serde_json::from_str(&s).ok()),
-            })
-        })
+        .query_map([], read_connection_row)
         .map_err(|e| e.to_string())?;
 
     rows.collect::<Result<Vec<_>, _>>()
@@ -105,25 +111,8 @@ fn get_connection_impl(
     conn.query_row(
         "SELECT id, source_type, display_name, status, last_sync, config FROM connections WHERE id = ?1",
         params![id],
-        |row| {
-            let cs: Option<String> = row.get(5)?;
-            Ok((
-                Connection {
-                    id: row.get(0)?,
-                    source_type: row.get(1)?,
-                    display_name: row.get(2)?,
-                    status: row.get(3)?,
-                    last_sync: row.get(4)?,
-                    config: None, // placeholder, filled below
-                },
-                cs,
-            ))
-        },
+        read_connection_row,
     )
-    .map(|(mut c, cs)| {
-        c.config = cs.and_then(|s| serde_json::from_str(&s).ok());
-        c
-    })
     .map_err(|e| e.to_string())
 }
 
