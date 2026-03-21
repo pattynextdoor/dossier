@@ -373,6 +373,70 @@ function SourceCard({ source }: { source: SourceDef }) {
 }
 
 // ---------------------------------------------------------------------------
+// API Key section
+// ---------------------------------------------------------------------------
+
+function ApiKeySection() {
+  const [apiKey, setApiKey] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    getSetting<string>("anthropic_api_key").then((key) => {
+      if (key) setApiKey(key);
+    });
+  }, []);
+
+  const handleSave = async () => {
+    await setSetting("anthropic_api_key", apiKey);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+
+  return (
+    <div
+      className="mb-8 flex flex-col gap-3"
+      style={{
+        background: "var(--card-bg)",
+        border: "1px solid var(--ds-border)",
+        borderRadius: "8px",
+        padding: "16px",
+      }}
+    >
+      <h2 style={{ fontSize: "14px", fontWeight: 500, color: "var(--ds-primary)" }}>
+        AI Model
+      </h2>
+      <ConfigInput
+        label="Anthropic API Key"
+        placeholder="sk-ant-..."
+        value={apiKey}
+        onChange={setApiKey}
+        type="password"
+      />
+      <a
+        href="https://console.anthropic.com/settings/keys"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center gap-1 text-xs transition-opacity hover:opacity-80"
+        style={{ color: "var(--insight)" }}
+      >
+        Get an API key <ExternalLink size={10} />
+      </a>
+      <button
+        onClick={handleSave}
+        disabled={!apiKey}
+        className="w-full rounded-md px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        style={{
+          background: "var(--insight)",
+          color: "#020617",
+        }}
+      >
+        {saved ? "Saved" : "Save API Key"}
+      </button>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
 
@@ -396,6 +460,8 @@ export function SettingsPage() {
         <ArrowLeft size={14} />
         <span>Back</span>
       </button>
+
+      <ApiKeySection />
 
       <h1 className="mb-6" style={{ fontSize: "18px", fontWeight: 600, color: "var(--ds-primary)" }}>
         Sources
