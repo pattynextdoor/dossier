@@ -1,0 +1,103 @@
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { runCompilation } from '@/lib/compile';
+import type { PipelineResult } from '@/pipeline/types';
+import type { SourceType } from '@/types/sources';
+import { getConfiguredSources } from '@/lib/compile';
+
+export type BriefStatus = 'idle' | 'loading' | 'complete' | 'error';
+
+interface SourceStatus {
+  sourceType: SourceType;
+  status: 'pending' | 'loading' | 'done' | 'error';
+}
+
+interface UseBriefReturn {
+  status: BriefStatus;
+  result: PipelineResult | null;
+  stage: string;
+  sources: SourceStatus[];
+  error: string | null;
+  compile: () => void;
+  retry: () => void;
+}
+
+export function useBrief(ticketId: string | undefined): UseBriefReturn {
+  const [status, setStatus] = useState<BriefStatus>('idle');
+  const [result, setResult] = useState<PipelineResult | null>(null);
+  const [stage, setStage] = useState('');
+  const [sources, setSources] = useState<SourceStatus[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const abortRef = useRef(false);
+
+  const compile = useCallback(async () => {
+    if (!ticketId) return;
+
+    abortRef.current = false;
+    setStatus('loading');
+    setResult(null);
+    setError(null);
+    setStage('initializing');
+
+    // Initialize source badges
+    const configuredSources = await getConfiguredSources();
+    setSources(
+      configuredSources.map((s) => ({ sourceType: s, status: 'pending' as const })),
+    );
+
+    try {
+      const pipelineResult = await runCompilation(ticketId, (progressStage) => {
+        if (abortRef.current) return;
+        setStage(progressStage);
+
+        // Update source badge status based on progress stage
+        if (progressStage.startsWith('fetching:')) {
+          const src = progressStage.replace('fetching:', '') as SourceType;
+          setSources((prev) =>
+            prev.map((s) =>
+              s.sourceType === src ? { ...s, status: 'loading' } : s,
+            ),
+          );
+        } else if (progressStage.startsWith('extracting:')) {
+          // When extraction starts, mark the corresponding fetch as done
+          const src = progressStage.replace('extracting:', '') as SourceType;
+          setSources((prev) =>
+            prev.map((s) =>
+              s.sourceType === src ? { ...s, status: 'done' } : s,
+            ),
+          );
+        } else if (progressStage === 'preprocessing') {
+          // All fetches done
+          setSources((prev) =>
+            prev.map((s) => (s.status === 'loading' ? { ...s, status: 'done' } : s)),
+          );
+        }
+      });
+
+      if (!abortRef.current) {
+        setResult(pipelineResult);
+        setStatus('complete');
+      }
+    } catch (err) {
+      if (!abortRef.current) {
+        setError(err instanceof Error ? err.message : 'An unknown error occurred');
+        setStatus('error');
+      }
+    }
+  }, [ticketId]);
+
+  const retry = useCallback(() => {
+    compile();
+  }, [compile]);
+
+  // Auto-compile when ticketId changes
+  useEffect(() => {
+    if (ticketId) {
+      compile();
+    }
+    return () => {
+      abortRef.current = true;
+    };
+  }, [ticketId, compile]);
+
+  return { status, result, stage, sources, error, compile, retry };
+}
