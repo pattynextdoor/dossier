@@ -2,6 +2,7 @@ export type {
   SourceType,
   ConnectionStatus,
   TicketRef,
+  Ticket,
   SourceChunk,
   SourcePayload,
   FetchOpts,

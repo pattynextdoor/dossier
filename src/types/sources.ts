@@ -8,6 +8,20 @@ export interface TicketRef {
   url?: string;
 }
 
+/** Full cached ticket entity from the database. */
+export interface Ticket {
+  id: string;
+  externalId: string;
+  sourceType: SourceType;
+  title?: string;
+  status?: string;
+  assignee?: string;
+  project?: string;
+  url?: string;
+  lastFetched?: string;
+  raw?: unknown;
+}
+
 export interface SourceChunk {
   id: string;
   kind: string;
