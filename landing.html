@@ -1554,6 +1554,39 @@
 
     .why-divider.is-visible { opacity: 1; }
 
+    /* Scroll progress indicator */
+    .why-progress {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      opacity: 0;
+      transition: opacity 0.4s var(--ease-quart-out);
+      pointer-events: none;
+    }
+
+    .why-progress.is-visible { opacity: 1; }
+
+    .why-progress-track {
+      width: 200px;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .why-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #82d4b4);
+      border-radius: 2px;
+      transition: width 0.1s linear;
+    }
+
     /* Resolution line */
     .why-resolution {
       font-family: var(--font-display);
@@ -2152,6 +2185,11 @@
             <div class="why-feature"><span class="why-feature-name">Structured briefs</span><span class="why-feature-desc"> — decisions, people, risks, all attributed</span></div>
             <div class="why-feature"><span class="why-feature-name">BYOK AI</span><span class="why-feature-desc"> — your key, your model, no lock-in</span></div>
             <div class="why-feature"><span class="why-feature-name">No admin required</span><span class="why-feature-desc"> — download, connect, go</span></div>
+          </div>
+          <div class="why-progress" id="why-progress">
+            <div class="why-progress-track">
+              <div class="why-progress-fill" id="why-progress-fill"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -2771,6 +2809,8 @@
       const whyDivider = document.getElementById('why-divider');
       const resolution = document.getElementById('why-resolution');
       const whyFeatures = document.getElementById('why-features');
+      const whyProgress = document.getElementById('why-progress');
+      const whyProgressFill = document.getElementById('why-progress-fill');
 
       // --- Scroll tracking ---
       function getProgress() {
@@ -2800,6 +2840,10 @@
         whyDivider.classList.toggle('is-visible', p >= 0.55);
         resolution.classList.toggle('is-visible', p >= 0.60);
         whyFeatures.classList.toggle('is-visible', p >= 0.72);
+
+        // Progress bar
+        whyProgress.classList.toggle('is-visible', p > 0.01 && p < 0.95);
+        whyProgressFill.style.width = (p * 100) + '%';
       }
 
       window.addEventListener('scroll', update, { passive: true });
