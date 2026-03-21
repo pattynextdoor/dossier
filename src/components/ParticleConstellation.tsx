@@ -153,13 +153,17 @@ function ConstellationScene({
   const linePositions = useMemo(() => new Float32Array(maxLines * 6), [maxLines]);
   const lineColors = useMemo(() => new Float32Array(maxLines * 6), [maxLines]);
 
+  // Create stable BufferAttributes once — reused every frame via needsUpdate
+  const linePosAttr = useMemo(() => new THREE.BufferAttribute(linePositions, 3), [linePositions]);
+  const lineColorAttr = useMemo(() => new THREE.BufferAttribute(lineColors, 3), [lineColors]);
+
   // Check reduced motion preference once on mount
   const prefersReducedMotion = useMemo(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     [],
   );
 
-  // Set initial instance colors on the InstancedMesh
+  // Set initial instance colors and attach line geometry attributes on mount
   useEffect(() => {
     if (!meshRef.current) return;
     data.colors.forEach((color, i) => {
@@ -170,6 +174,13 @@ function ConstellationScene({
     }
   }, [data.colors]);
 
+  useEffect(() => {
+    if (!linesRef.current) return;
+    const geo = linesRef.current.geometry;
+    geo.setAttribute("position", linePosAttr);
+    geo.setAttribute("color", lineColorAttr);
+  }, [linePosAttr, lineColorAttr]);
+
   useFrame((_state, delta) => {
     if (!meshRef.current || !linesRef.current) return;
 
@@ -177,10 +188,12 @@ function ConstellationScene({
     // This saves GPU on high-refresh-rate displays.
     frameDelta.current += delta;
     if (frameDelta.current < FRAME_INTERVAL) return;
+    // Use accumulated time for consistent drift speed across all refresh rates
+    const accumulated = frameDelta.current;
     frameDelta.current = 0;
 
     if (!prefersReducedMotion) {
-      elapsed.current += DRIFT_SPEED * delta * 60;
+      elapsed.current += DRIFT_SPEED * accumulated * 60;
     }
 
     const t = elapsed.current;
@@ -279,17 +292,11 @@ function ConstellationScene({
       }
     }
 
-    // Push updated line data into the BufferGeometry
-    const lineGeo = linesRef.current.geometry;
-    lineGeo.setAttribute(
-      "position",
-      new THREE.BufferAttribute(linePositions.slice(0, lineIdx * 6), 3),
-    );
-    lineGeo.setAttribute(
-      "color",
-      new THREE.BufferAttribute(lineColors.slice(0, lineIdx * 6), 3),
-    );
-    lineGeo.setDrawRange(0, lineIdx * 2);
+    // Mark pre-allocated attributes as needing GPU upload; setDrawRange limits
+    // how much of the buffer is actually rendered (tail data is harmless).
+    linePosAttr.needsUpdate = true;
+    lineColorAttr.needsUpdate = true;
+    linesRef.current.geometry.setDrawRange(0, lineIdx * 2);
   });
 
   return (
