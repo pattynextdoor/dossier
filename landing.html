@@ -1057,6 +1057,26 @@
       z-index: 2;
     }
 
+    .brief-layout {
+      display: flex;
+      gap: 0;
+      background: rgba(10, 12, 20, 0.97);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .brief-layout::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 100px;
+      background: linear-gradient(to bottom, transparent, rgba(10, 12, 20, 0.97));
+      pointer-events: none;
+      z-index: 2;
+    }
+
     /* Shield watermark in brief */
     .brief-watermark {
       position: absolute;
@@ -1254,6 +1274,194 @@
       stroke-width: 2;
       stroke-linecap: round;
       stroke-linejoin: round;
+    }
+
+    /* Brief intro text */
+    .brief-intro {
+      max-width: 700px;
+      margin-bottom: 56px;
+    }
+
+    .brief-intro-title {
+      font-family: var(--font-display);
+      font-size: clamp(28px, 4vw, 48px);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+      margin-bottom: 20px;
+    }
+
+    .brief-intro-desc {
+      font-size: 17px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+      max-width: 600px;
+    }
+
+    /* Brief layout with sidebar */
+    .brief-sidebar {
+      width: 160px;
+      flex-shrink: 0;
+      padding: 24px 0 24px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      border-right: 1px solid var(--border);
+    }
+
+    .brief-sidebar-item {
+      font-size: 14px;
+      color: var(--text-tertiary);
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: default;
+    }
+
+    .brief-sidebar-item.active {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .brief-content {
+      flex: 1;
+      min-width: 0;
+      padding: clamp(28px, 4vw, 48px);
+    }
+
+    /* Generation metadata */
+    .brief-gen-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .brief-gen-meta .gen-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brief-gen-meta .gen-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #22c55e;
+    }
+
+    .brief-gen-meta .gen-sources {
+      display: flex;
+      gap: 8px;
+      font-size: 11px;
+    }
+
+    .brief-gen-meta .gen-source-check {
+      color: var(--text-tertiary);
+    }
+
+    .brief-gen-meta .gen-source-check.checked {
+      color: var(--accent);
+    }
+
+    /* Source badges */
+    .brief-source-badges {
+      display: flex;
+      gap: 8px;
+      margin: 16px 0 24px;
+    }
+
+    .source-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      padding: 6px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+    }
+
+    .source-badge .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .source-badge .badge-check {
+      color: var(--accent);
+      font-size: 12px;
+    }
+
+    /* Status badge */
+    .brief-status-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: #22c55e;
+      border: 1px solid rgba(34,197,94,0.3);
+      padding: 2px 10px;
+      border-radius: 4px;
+      letter-spacing: 0.05em;
+    }
+
+    /* Brief metadata row */
+    .brief-meta-row {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--text-tertiary);
+      margin-top: 12px;
+    }
+
+    .brief-meta-row .meta-label {
+      color: var(--text-tertiary);
+    }
+
+    .brief-meta-row .meta-value {
+      color: var(--text-secondary);
+      margin-left: 4px;
+    }
+
+    /* Updated decision trail with diamonds */
+    .brief-timeline-item-v2 {
+      padding: 20px 0;
+      padding-left: 32px;
+      position: relative;
+    }
+
+    .brief-timeline-item-v2::before {
+      content: "\25C6";
+      position: absolute;
+      left: 0;
+      top: 22px;
+      font-size: 10px;
+      color: #4c9aff;
+    }
+
+    .brief-timeline-item-v2 .tl-date {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-tertiary);
+      margin-bottom: 6px;
+    }
+
+    .brief-timeline-item-v2 .tl-text {
+      font-size: 14px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+    }
+
+    .brief-timeline-item-v2 .tl-source-link {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-tertiary);
+      margin-top: 6px;
+      font-style: italic;
     }
 
     /* ========================================
@@ -1616,6 +1824,8 @@
       .hero-title { font-size: clamp(32px, 10vw, 56px); }
       .nav-links a:not(.nav-cta) { display: none; }
       .brief-header { flex-direction: column; gap: 16px; }
+      .brief-sidebar { display: none; }
+      .brief-layout { flex-direction: column; }
       .hero-scroll-hint { display: none; }
       .cta-topo svg { width: 500px; height: 400px; }
 
@@ -1665,7 +1875,7 @@
     <div class="container">
       <a href="#" class="nav-logo">
         <svg viewBox="0 0 1200 1200" xmlns="http://www.w3.org/2000/svg">
-          <path d="m612.1 846.89c-205.82-90.703-282.66-193.6-230.44-308.63 0.046875-0.046874 0.046875-0.09375 0.09375-0.14062 57.234-100.97 40.969-184.08-48.703-249.32 0 0 18-24 53.953-71.953 0.46875-0.65625 1.3125-0.89062 2.0625-0.65625 69.938 22.453 145.92 12.703 207.71-25.922 10.125-6.3281 22.172-6.3281 32.25 0 61.781 38.625 137.76 48.375 207.71 25.922 0.75-0.23438 1.5938 0 2.0625 0.65625 35.953 47.953 53.953 71.953 53.953 71.953-89.672 65.25-105.94 148.36-48.703 249.32 0.046875 0.046874 0.046875 0.09375 0.09375 0.14062 52.219 115.08-24.609 217.92-230.44 308.63-0.5625 0.1875-1.0781 0.1875-1.5938 0z" fill-rule="evenodd"/>
+          <path d="m612.1 846.89c-205.82-90.703-282.66-193.6-230.44-308.63 0.046875-0.046874 0.046875-0.09375 0.09375-0.14062 57.234-100.97 40.969-184.08-48.703-249.32 0 0 18-24 53.953-71.953 0.46875-0.65625 1.3125-0.89062 2.0625-0.65625 69.938 22.453 145.92 12.703 207.71-25.922 10.125-6.3281 22.172-6.3281 32.25 0 61.781 38.625 137.76 48.375 207.71 25.922 0.75-0.23438 1.5938 0 2.0625 0.65625 35.953 47.953 53.953 71.953 53.953 71.953-89.672 65.25-105.94 148.36-48.703 249.32 0.046875 0.046874 0.046875 0.09375 0.09375 0.14062 52.219 115.08-24.609 217.92-230.44 308.63-0.5625 0.1875-1.0781 0.1875-1.5938 0zm-126.94-518.53c26.156 58.969 24.328 124.31 2.2969 191.02 0 0.046875-0.046875 0.09375-0.046875 0.14062l-1.5469 3.7031c0 0.046875-0.046875 0.09375-0.046875 0.14062-15.188 30.141-25.406 64.641-17.391 98.391 14.766 62.109 87.375 102.38 143.68 125.95 0.46875 0.1875 0.98438 0.1875 1.4531 0 56.297-23.578 128.9-63.844 143.68-125.95 8.0156-33.75-2.1562-68.203-17.391-98.391 0-0.046875-0.046875-0.09375-0.046875-0.14062l-1.5469-3.7031c0-0.046875-0.046875-0.09375-0.046875-0.14062-22.031-66.703-23.859-132.05 2.2969-191.02 0.23438-0.5625 0.23438-1.1719-0.09375-1.7344s-0.84375-0.84375-1.5-0.89062c-43.359-2.7656-88.312-20.766-125.26-39.281-0.5625-0.28125-1.125-0.28125-1.6875 0-36.938 18.516-81.891 36.516-125.26 39.281-0.60938 0.046875-1.1719 0.375-1.5 0.89062-0.28125 0.51562-0.28125 1.125-0.046875 1.7344zm-82.406 517.03c0.5625-0.1875 1.0781-0.09375 1.5469 0.1875 42.75 27.188 93.141 48.75 150.61 70.688 0.75 0.28125 1.2188 0.98438 1.2188 1.7812s-0.46875 1.4531-1.2188 1.7344c-52.547 19.312-109.92 40.688-172.18 67.875-7.0781 3.0938-10.312 11.344-7.2656 18.422 3.0938 7.0781 11.344 10.312 18.422 7.2656 66.562-29.062 128.48-51.75 184.78-72.422 6.9844-2.5781 13.875-5.0625 20.672-7.5938 0.42188-0.14062 0.84375-0.14062 1.3125 0 6.7969 2.4844 13.688 5.0156 20.672 7.5938 56.297 20.625 118.22 43.359 184.78 72.422 7.0781 3.0938 15.328-0.14062 18.422-7.2656 3.0938-7.0781-0.14062-15.328-7.2656-18.422-62.297-27.188-119.62-48.562-172.18-67.875-0.75-0.28125-1.2188-0.9375-1.2188-1.7344s0.46875-1.5 1.2188-1.7812c57.328-21.891 107.62-43.406 150.28-70.5 0.46875-0.28125 0.98438-0.375 1.5469-0.23438 33 9.9844 86.25 15.562 116.06-0.46875 28.828-15.469 49.828-46.922 60.094-78.375 0.23438-0.75 0-1.5469-0.60938-2.0625-0.65625-0.51562-1.4531-0.51562-2.1562-0.09375-54.656 34.359-69.609 14.953-106.55 30.516-0.84375 0.32812-1.7812 0.09375-2.25-0.65625-0.51562-0.75-0.42188-1.6875 0.1875-2.3438 37.781-39.797 65.484-90.891 82.312-161.58 0.1875-0.75 0.75-1.2656 1.5-1.4062 30.281-5.25 60.422-18.375 79.219-42.094 20.25-25.5 27.094-62.484 24.141-95.344-0.09375-0.79688-0.65625-1.4531-1.4531-1.6406s-1.5938 0.14062-2.0156 0.84375c-31.406 50.625-64.031 53.672-85.969 69.047-0.60938 0.42188-1.4062 0.46875-2.0156 0.09375-0.65625-0.375-0.98438-1.0781-0.89062-1.8281 5.4844-46.266 7.5469-99.234 6.0469-160.45 0-0.60938 0.23438-1.1719 0.75-1.5469 21.75-16.312 39.938-38.016 46.828-63.75 8.4375-31.453 0-68.109-15.75-97.078-0.375-0.70312-1.1719-1.0781-1.9688-0.9375s-1.4062 0.75-1.5469 1.5938c-13.031 88.734-71.578 79.688-56.906 144.19 0.046875 0.14062 0.046875 0.23438 0.046875 0.375 13.172 377.68-109.36 439.5-333.37 522.42-0.42188 0.14062-0.84375 0.14062-1.3125 0-224.02-82.922-346.55-144.71-333.37-522.56v-0.65625c0-0.14062 0-0.23438 0.046875-0.375 11.016-59.719-45.047-53.109-57.797-139.78-0.14062-0.79688-0.70312-1.4531-1.5469-1.5938-0.79688-0.14062-1.5938 0.23438-1.9688 0.9375-15.75 28.969-24.188 65.625-15.75 97.078 6.9844 26.062 25.547 47.953 47.672 64.359 0.51562 0.375 0.75 0.9375 0.75 1.5469-1.3125 59.438 0.79688 111.09 6.1406 156.28 0.09375 0.75-0.23438 1.4531-0.89062 1.8281s-1.4062 0.375-2.0156-0.09375c-21.938-15.375-54.562-18.469-85.969-69.047-0.42188-0.70312-1.2188-1.0312-2.0156-0.84375s-1.3594 0.84375-1.4531 1.6406c-2.9531 32.812 3.9375 69.844 24.141 95.344 18.844 23.719 48.984 36.844 79.266 42.094 0.75 0.14062 1.3125 0.65625 1.5 1.4062 16.922 71.156 44.906 122.44 83.062 162.37 0.60938 0.65625 0.70312 1.6406 0.1875 2.3906s-1.4531 0.98438-2.2969 0.65625c-38.25-16.969-52.781 3.6094-108.33-31.312-0.70312-0.42188-1.5-0.375-2.1562 0.09375-0.65625 0.51562-0.89062 1.3125-0.60938 2.0625 10.266 31.453 31.266 62.906 60.094 78.375 30 16.125 83.812 10.312 116.72 0.23438zm38.344-547.64c-0.79688-0.23438-1.6406 0.046874-2.1094 0.70312-0.46875 0.70313-0.46875 1.5469 0.046875 2.2031 9.0469 11.812 12.562 21.844 19.453 36.891 25.5 55.688 21.141 115.97 2.25 173.06-18.234 36.188-29.25 77.25-19.641 117.56 17.484 73.5 96.188 118.64 160.92 145.69l10.125 4.2188c0.46875 0.1875 0.98438 0.1875 1.4531 0l10.125-4.2188c64.688-27 143.44-72.188 160.92-145.69 9.6094-40.359-1.4062-81.422-19.641-117.56-18.844-57.094-23.25-117.38 2.25-173.06 6.8906-15.047 10.406-25.125 19.5-36.938 0.51562-0.65625 0.51562-1.5469 0.046875-2.2031-0.46875-0.70313-1.3125-0.98438-2.1094-0.70313-38.812 12.094-127.97-21.094-159.19-36.797l-11.766-5.9531c-0.5625-0.28125-1.125-0.28125-1.6875 0l-11.766 5.9531c-30.516 15.328-119.67 49.406-159.19 36.844z" fill-rule="evenodd"/>
         </svg>
         <span>Dossier</span>
       </a>
@@ -1839,76 +2049,81 @@
   <section class="section section--bordered brief-section" id="brief-section">
     <div class="container">
       <div class="section-label reveal">What you get</div>
+      <div class="brief-intro reveal">
+        <h2 class="brief-intro-title">A structured intelligence brief.</h2>
+        <p class="brief-intro-desc">Not a summary. Not a chat log. A structured brief with a decision trail, key people, contradictions flagged, and open questions surfaced &mdash; all attributed to sources.</p>
+      </div>
       <div class="brief-scene reveal">
         <div class="brief-window">
           <div class="brief-titlebar">
             <div class="titlebar-dots"><span></span><span></span><span></span></div>
-            <span class="titlebar-text">Dossier &mdash; ENG-4521</span>
+            <span class="titlebar-text">Dossier &mdash; DOSSIER-42</span>
           </div>
-          <div class="brief-preview">
-            <div class="brief-ref">
-              <span>BRIEF-2026-0314 // 5 sources // compiled in 4.2s</span>
-              <span class="ref-classification">DOSSIER</span>
+          <div class="brief-layout">
+            <div class="brief-sidebar">
+              <div class="brief-sidebar-item active">Summary</div>
+              <div class="brief-sidebar-item">Approach</div>
+              <div class="brief-sidebar-item">Timeline</div>
+              <div class="brief-sidebar-item">People</div>
+              <div class="brief-sidebar-item">Questions</div>
+              <div class="brief-sidebar-item">Contradictions</div>
+              <div class="brief-sidebar-item">Blockers</div>
+              <div class="brief-sidebar-item">Reading</div>
             </div>
-            <div class="brief-header">
-              <div>
-                <div class="brief-ticket">ENG-4521</div>
-                <div class="brief-title-text">Migrate payment webhooks to async processing</div>
-                <div class="brief-meta">
-                  <span>5 sources</span>
-                  <span>32 signals</span>
-                  <span>compiled 4s ago</span>
+            <div class="brief-content">
+              <div class="brief-gen-meta">
+                <div class="gen-status">
+                  <span class="gen-dot"></span>
+                  Generated just now &middot; 24,588 tokens &middot; 87.0s
+                </div>
+                <div class="gen-sources">
+                  <span class="gen-source-check checked">Jira</span>
+                  <span class="gen-source-check checked">GitHub</span>
                 </div>
               </div>
-              <div class="brief-status">
-                <span class="dot"></span>
-                Current
-              </div>
-            </div>
-            <div class="brief-section-label">Summary</div>
-            <p class="brief-body">
-              Payment webhook processing is moving from synchronous to async via a new job queue. <strong>The Confluence spec describes a Redis-backed queue</strong>, but the most recent Slack discussion (Mar 14) shifted consensus to <strong>Postgres-backed with SKIP LOCKED</strong>. Two PRs are in flight. The spec has not been updated to reflect the architectural change.
-            </p>
-            <div class="brief-section-label">Decision Trail</div>
-              <div class="brief-timeline-item">
-                <span class="tl-date">Mar 8</span>
+              <div class="brief-header">
                 <div>
-                  <div class="tl-text">Initial spec published proposing Redis-backed job queue with Bull processor</div>
-                  <div class="tl-source">
-                    <img src="https://cdn.simpleicons.org/confluence/1868DB" alt="" width="10" height="10">
-                    confluence
+                  <div class="brief-ticket">DOSSIER-42</div>
+                  <div class="brief-title-text">WebSocket Notification Migration</div>
+                  <div class="brief-source-badges">
+                    <span class="source-badge"><span class="badge-dot" style="background:#4c9aff"></span> Jira <span class="badge-check">&#10003;</span></span>
+                    <span class="source-badge"><span class="badge-dot" style="background:#888"></span> GitHub <span class="badge-check">&#10003;</span></span>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                    <span class="brief-status-badge">IN REVIEW</span>
+                    <div class="brief-meta-row">
+                      <span><span class="meta-label">Priority</span><span class="meta-value">High</span></span>
+                      <span><span class="meta-label">Reporter</span><span class="meta-value">Sarah Chen</span></span>
+                      <span><span class="meta-label">Assignee</span><span class="meta-value">Marcus Rivera</span></span>
+                      <span><span class="meta-label">Sprint</span><span class="meta-value">Sprint 4</span></span>
+                    </div>
                   </div>
                 </div>
               </div>
-              <div class="brief-timeline-item">
-                <span class="tl-date">Mar 12</span>
-                <div>
-                  <div class="tl-text"><strong>Diana Rogers</strong> raised concerns about Redis persistence guarantees for payment-critical jobs in #eng-payments</div>
-                  <div class="tl-source">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="#E01E5A" xmlns="http://www.w3.org/2000/svg"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
-                    slack
-                  </div>
-                </div>
+              <div class="brief-section-label">Summary</div>
+              <p class="brief-body">
+                PR #247 is approved but blocked on load testing validation with ~50K concurrent connections before merge. The team has agreed to run WebSocket and polling systems <strong>in parallel for 30 days after launch</strong>, with infrastructure budget approved and load balancer configuration planned.
+              </p>
+              <div class="brief-section-label">Current Approach</div>
+              <p class="brief-body">
+                Migration from long-polling to WebSocket-based notification delivery using a <strong>feature-flagged rollout</strong>. The implementation runs both systems in parallel during the transition period, with automatic fallback to polling if WebSocket connections drop below a health threshold.
+              </p>
+              <div class="brief-section-label">Decision Trail</div>
+              <div class="brief-timeline-item-v2">
+                <div class="tl-date">Mar 6</div>
+                <div class="tl-text"><strong>Ticket created</strong> for migrating notifications from polling to WebSocket</div>
+                <div class="tl-source-link">Jira - DOSSIER-42 &rarr;</div>
               </div>
-              <div class="brief-timeline-item">
-                <span class="tl-date">Mar 14</span>
-                <div>
-                  <div class="tl-text">Team aligned on Postgres SKIP LOCKED approach. <strong>Earl Bennett</strong>: &ldquo;Let&rsquo;s not add Redis as a dependency for this.&rdquo;</div>
-                  <div class="tl-source">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="#E01E5A" xmlns="http://www.w3.org/2000/svg"><path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zm1.271 0a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zm0 1.271a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zm10.122 2.521a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zm-1.268 0a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zm-2.523 10.122a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zm0-1.268a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg>
-                    slack
-                  </div>
-                </div>
+              <div class="brief-timeline-item-v2">
+                <div class="tl-date">Mar 9</div>
+                <div class="tl-text"><strong>Infrastructure budget approved</strong> &mdash; $1,200/month for additional server nodes</div>
+                <div class="tl-source-link">Jira - DOSSIER-42 &rarr;</div>
               </div>
-            </div>
-          </div>
-
-            <div class="brief-warning">
-              <div class="label">
-                <svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                Open Question
+              <div class="brief-timeline-item-v2">
+                <div class="tl-date">Mar 12</div>
+                <div class="tl-text"><strong>Agreed to 30-day parallel operation</strong> with feature flag capability</div>
+                <div class="tl-source-link">Jira - DOSSIER-42 &rarr;</div>
               </div>
-              The Confluence spec (last edited Mar 9) still describes the Redis approach. No one has updated it to reflect the Postgres decision from Mar 14. Which is the source of truth?
             </div>
           </div>
         </div><!-- /brief-window -->
