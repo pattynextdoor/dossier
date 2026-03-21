@@ -23,14 +23,18 @@ const SOURCE_NAMES: Record<string, string> = {
   linear: "Linear",
 };
 
-/** Maps pipeline stage strings to progress bar percentage (0-100). */
-function getStageProgress(stage: string, sourceCount: number): number {
-  if (stage === 'initializing') return 5;
-  if (stage.startsWith('fetching:')) return 10 + Math.min(10, 10 / Math.max(sourceCount, 1));
-  if (stage === 'preprocessing') return 25;
-  if (stage.startsWith('extracting:')) return 30 + Math.min(30, 30 / Math.max(sourceCount, 1));
-  if (stage === 'reconciling') return 70;
+/** Maps pipeline stage strings to progress bar percentage (0-100).
+ *  Uses the full stage history so progress increments as each source completes. */
+function getStageProgress(stage: string, stageHistory: string[]): number {
+  const fetchCount = stageHistory.filter((s) => s.startsWith('fetching:')).length;
+  const extractCount = stageHistory.filter((s) => s.startsWith('extracting:')).length;
+
   if (stage === 'generating') return 90;
+  if (stage === 'reconciling') return 70;
+  if (stage.startsWith('extracting:')) return 30 + Math.min(30, extractCount * 15);
+  if (stage === 'preprocessing') return 25;
+  if (stage.startsWith('fetching:')) return 10 + Math.min(10, fetchCount * 5);
+  if (stage === 'initializing') return 5;
   return 0;
 }
 
@@ -70,9 +74,12 @@ export function BriefLoading({ ticketId, stage, sources }: BriefLoadingProps) {
   const [progress, setProgress] = useState(0);
   const [typingLine, setTypingLine] = useState('');
   const [typingIndex, setTypingIndex] = useState(0);
+  const [_stageHistory, setStageHistory] = useState<string[]>([]);
+  const [lineQueue, setLineQueue] = useState<string[]>([]);
   const flavorIndexRef = useRef(0);
   const flavorOrderRef = useRef<number[]>([]);
   const lastStageRef = useRef('');
+  const typingLineRef = useRef('');
 
   // Initialize shuffled flavor order once
   useEffect(() => {
@@ -84,22 +91,35 @@ export function BriefLoading({ ticketId, stage, sources }: BriefLoadingProps) {
     flavorOrderRef.current = indices;
   }, []);
 
-  // Update progress when stage changes
-  useEffect(() => {
-    setProgress(getStageProgress(stage, sources.length));
-  }, [stage, sources.length]);
-
-  // Add stage-driven log line when stage changes
+  // Track stage changes: update history, progress, and queue log lines
   useEffect(() => {
     if (stage && stage !== lastStageRef.current) {
       lastStageRef.current = stage;
+
+      // Update stage history and derive progress from the cumulative list
+      setStageHistory((prev) => {
+        const next = [...prev, stage];
+        setProgress(getStageProgress(stage, next));
+        return next;
+      });
+
+      // Queue the log line instead of overwriting the current typing line
       const line = STAGE_LOG_LINES[stage];
       if (line) {
-        setTypingLine(line);
-        setTypingIndex(0);
+        setLineQueue((prev) => [...prev, line]);
       }
     }
   }, [stage]);
+
+  // Dequeue next line when the typewriter is idle
+  useEffect(() => {
+    if (typingLine || lineQueue.length === 0) return;
+    const [next, ...rest] = lineQueue;
+    setLineQueue(rest);
+    setTypingLine(next);
+    typingLineRef.current = next;
+    setTypingIndex(0);
+  }, [typingLine, lineQueue]);
 
   // Typewriter effect: type out current line character by character
   useEffect(() => {
@@ -107,6 +127,7 @@ export function BriefLoading({ ticketId, stage, sources }: BriefLoadingProps) {
       if (typingLine && typingIndex >= typingLine.length) {
         setLogLines((prev) => [...prev.slice(-4), typingLine]);
         setTypingLine('');
+        typingLineRef.current = '';
         setTypingIndex(0);
       }
       return;
@@ -119,10 +140,11 @@ export function BriefLoading({ ticketId, stage, sources }: BriefLoadingProps) {
     return () => clearTimeout(timer);
   }, [typingLine, typingIndex]);
 
-  // Flavor line interval -- add filler lines every 3-4s during long waits
+  // Flavor line interval -- add filler lines every 3-4s during long waits.
+  // Uses typingLineRef so the interval is stable (no reset on every keystroke).
   useEffect(() => {
     const interval = setInterval(() => {
-      if (typingLine) return;
+      if (typingLineRef.current) return;
 
       const order = flavorOrderRef.current;
       if (flavorIndexRef.current >= order.length) return;
@@ -131,11 +153,12 @@ export function BriefLoading({ ticketId, stage, sources }: BriefLoadingProps) {
       flavorIndexRef.current += 1;
 
       setTypingLine(nextFlavor);
+      typingLineRef.current = nextFlavor;
       setTypingIndex(0);
     }, 3500);
 
     return () => clearInterval(interval);
-  }, [typingLine]);
+  }, []);
 
   const visibleTyping = typingLine.slice(0, typingIndex);
 
