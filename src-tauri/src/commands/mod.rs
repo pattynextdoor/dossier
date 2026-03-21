@@ -917,4 +917,185 @@ mod tests {
         assert_eq!(limited[0].id, "t-new");
     }
 
+    // -- Brief tests --------------------------------------------------------
+
+    /// Creates a Brief with one person and one contradiction for testing.
+    /// Requires a ticket to already exist (FK constraint).
+    fn make_brief(id: &str, ticket_id: &str, generated_at: &str) -> Brief {
+        Brief {
+            id: id.to_string(),
+            ticket_id: ticket_id.to_string(),
+            version: 1,
+            status: "complete".to_string(),
+            generated_at: generated_at.to_string(),
+            sources_used: Some(serde_json::json!(["jira", "slack"])),
+            input_hash: Some("abc123".to_string()),
+            pass2_reconciled: Some(serde_json::json!({"merged": true})),
+            markdown: Some("# Brief\nSome content".to_string()),
+            agent_format: Some("structured".to_string()),
+            generation_time_ms: Some(1500),
+            token_usage: Some(serde_json::json!({"input": 1000, "output": 500})),
+            people: vec![BriefPerson {
+                id: format!("{}-person-1", id),
+                brief_id: id.to_string(),
+                name: "Alice".to_string(),
+                role: Some("engineer".to_string()),
+                stance: Some("supportive".to_string()),
+                activity_level: Some("high".to_string()),
+                sources: Some(serde_json::json!(["jira", "slack"])),
+            }],
+            contradictions: vec![BriefContradiction {
+                id: format!("{}-contra-1", id),
+                brief_id: id.to_string(),
+                severity: "medium".to_string(),
+                description: "Timeline mismatch between Jira and Slack".to_string(),
+                source_a: Some("jira".to_string()),
+                source_b: Some("slack".to_string()),
+                resolved: false,
+            }],
+        }
+    }
+
+    #[test]
+    fn save_and_get_brief() {
+        let db = test_db();
+        // Briefs have a FK to tickets, so create the ticket first.
+        let ticket = make_ticket("t-1", "PROJ-100", "jira", "2026-03-20T12:00:00Z");
+        save_ticket_impl(&db, &ticket).expect("save ticket");
+
+        let brief = make_brief("b-1", "t-1", "2026-03-20T12:30:00Z");
+        save_brief_impl(&db, &brief).expect("save brief");
+
+        let found = get_brief_impl(&db, "t-1")
+            .expect("get should succeed")
+            .expect("should return Some");
+
+        assert_eq!(found.id, "b-1");
+        assert_eq!(found.ticket_id, "t-1");
+        assert_eq!(found.version, 1);
+        assert_eq!(found.status, "complete");
+        assert_eq!(found.markdown, Some("# Brief\nSome content".to_string()));
+        assert_eq!(found.sources_used, Some(serde_json::json!(["jira", "slack"])));
+        assert_eq!(found.token_usage, Some(serde_json::json!({"input": 1000, "output": 500})));
+        assert_eq!(found.generation_time_ms, Some(1500));
+
+        // Verify nested people
+        assert_eq!(found.people.len(), 1);
+        assert_eq!(found.people[0].name, "Alice");
+        assert_eq!(found.people[0].role, Some("engineer".to_string()));
+        assert_eq!(found.people[0].sources, Some(serde_json::json!(["jira", "slack"])));
+
+        // Verify nested contradictions
+        assert_eq!(found.contradictions.len(), 1);
+        assert_eq!(found.contradictions[0].severity, "medium");
+        assert_eq!(found.contradictions[0].resolved, false);
+    }
+
+    #[test]
+    fn save_brief_overwrites_existing() {
+        let db = test_db();
+        let ticket = make_ticket("t-2", "PROJ-200", "jira", "2026-03-20T12:00:00Z");
+        save_ticket_impl(&db, &ticket).expect("save ticket");
+
+        // Save first brief
+        let brief1 = make_brief("b-old", "t-2", "2026-03-20T12:00:00Z");
+        save_brief_impl(&db, &brief1).expect("save first brief");
+
+        // Save second brief for the same ticket (should replace)
+        let mut brief2 = make_brief("b-new", "t-2", "2026-03-20T13:00:00Z");
+        brief2.markdown = Some("# Updated brief".to_string());
+        brief2.people[0].name = "Bob".to_string();
+        save_brief_impl(&db, &brief2).expect("save second brief");
+
+        // Should only find the new brief
+        let found = get_brief_impl(&db, "t-2")
+            .expect("get should succeed")
+            .expect("should return Some");
+        assert_eq!(found.id, "b-new");
+        assert_eq!(found.markdown, Some("# Updated brief".to_string()));
+        assert_eq!(found.people.len(), 1);
+        assert_eq!(found.people[0].name, "Bob");
+
+        // Verify old people and contradictions are deleted by checking counts
+        let conn = db.lock().unwrap();
+        let people_count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM brief_people", [], |row| row.get(0))
+            .unwrap();
+        let contra_count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM brief_contradictions", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(people_count, 1, "only new brief's person should remain");
+        assert_eq!(contra_count, 1, "only new brief's contradiction should remain");
+    }
+
+    #[test]
+    fn get_brief_returns_none_for_missing_ticket() {
+        let db = test_db();
+        let result = get_brief_impl(&db, "nonexistent-ticket")
+            .expect("get should succeed");
+        assert!(result.is_none(), "nonexistent ticket should return None");
+    }
+
+    #[test]
+    fn list_briefs_ordered_by_generated_at() {
+        let db = test_db();
+
+        // Create two tickets (briefs FK to tickets)
+        let t1 = make_ticket("t-a", "PROJ-A", "jira", "2026-03-20T12:00:00Z");
+        let t2 = make_ticket("t-b", "PROJ-B", "jira", "2026-03-20T12:00:00Z");
+        save_ticket_impl(&db, &t1).expect("save ticket a");
+        save_ticket_impl(&db, &t2).expect("save ticket b");
+
+        // Save older brief first, then newer
+        let older = make_brief("b-older", "t-a", "2026-03-19T10:00:00Z");
+        let newer = make_brief("b-newer", "t-b", "2026-03-20T10:00:00Z");
+        save_brief_impl(&db, &older).expect("save older brief");
+        save_brief_impl(&db, &newer).expect("save newer brief");
+
+        let list = list_briefs_impl(&db, 10).expect("list should succeed");
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].id, "b-newer", "newest brief should be first");
+        assert_eq!(list[1].id, "b-older", "oldest brief should be second");
+
+        // Verify summary fields are populated
+        assert_eq!(list[0].sources_used, Some(serde_json::json!(["jira", "slack"])));
+        assert_eq!(list[0].generation_time_ms, Some(1500));
+    }
+
+    #[test]
+    fn delete_brief_cascades() {
+        let db = test_db();
+        let ticket = make_ticket("t-del", "PROJ-DEL", "jira", "2026-03-20T12:00:00Z");
+        save_ticket_impl(&db, &ticket).expect("save ticket");
+
+        let brief = make_brief("b-del", "t-del", "2026-03-20T12:30:00Z");
+        save_brief_impl(&db, &brief).expect("save brief");
+
+        // Verify data exists before delete
+        assert!(get_brief_impl(&db, "t-del").unwrap().is_some());
+
+        delete_brief_impl(&db, "b-del").expect("delete should succeed");
+
+        // Brief should be gone
+        assert!(get_brief_impl(&db, "t-del").unwrap().is_none());
+
+        // People and contradictions should also be gone
+        let conn = db.lock().unwrap();
+        let people_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM brief_people WHERE brief_id = ?1",
+                params!["b-del"],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let contra_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM brief_contradictions WHERE brief_id = ?1",
+                params!["b-del"],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(people_count, 0, "people should be deleted");
+        assert_eq!(contra_count, 0, "contradictions should be deleted");
+    }
 }
