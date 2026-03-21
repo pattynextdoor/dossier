@@ -1,3 +1,4 @@
+import { useState, useEffect, useRef } from 'react';
 import { SourceBadge, getSourceColor } from "./SourceBadge";
 import type { SourceType } from "@/types/sources";
 
@@ -22,26 +23,124 @@ const SOURCE_NAMES: Record<string, string> = {
   linear: "Linear",
 };
 
-const STAGE_MESSAGES: Record<string, string> = {
-  initializing: "Preparing intelligence briefing...",
-  "fetching:jira": "Establishing contact with Jira...",
-  "fetching:github": "Establishing contact with GitHub...",
-  "fetching:slack": "Establishing contact with Slack...",
-  preprocessing: "Sources acquired. Preparing extraction...",
-  "extracting:jira": "Extracting key facts from Jira...",
-  "extracting:github": "Extracting key facts from GitHub...",
-  "extracting:slack": "Extracting key facts from Slack...",
-  reconciling: "Cross-referencing sources...",
-  generating: "Compiling your dossier...",
-};
-
-function getStageMessage(stage: string): string {
-  return STAGE_MESSAGES[stage] ?? stage;
+/** Maps pipeline stage strings to progress bar percentage (0-100). */
+function getStageProgress(stage: string, sourceCount: number): number {
+  if (stage === 'initializing') return 5;
+  if (stage.startsWith('fetching:')) return 10 + Math.min(10, 10 / Math.max(sourceCount, 1));
+  if (stage === 'preprocessing') return 25;
+  if (stage.startsWith('extracting:')) return 30 + Math.min(30, 30 / Math.max(sourceCount, 1));
+  if (stage === 'reconciling') return 70;
+  if (stage === 'generating') return 90;
+  return 0;
 }
 
+const STAGE_LOG_LINES: Record<string, string> = {
+  initializing: '> INITIALIZING SECURE BRIEFING PROTOCOL...',
+  'fetching:jira': '> ESTABLISHING CONTACT... Jira',
+  'fetching:github': '> ESTABLISHING CONTACT... GitHub',
+  'fetching:slack': '> ESTABLISHING CONTACT... Slack',
+  preprocessing: '> ALL SOURCES ACQUIRED. Preparing extraction...',
+  'extracting:jira': '> RUNNING EXTRACTION PROTOCOL... Jira',
+  'extracting:github': '> RUNNING EXTRACTION PROTOCOL... GitHub',
+  'extracting:slack': '> RUNNING EXTRACTION PROTOCOL... Slack',
+  reconciling: '> CROSS-REFERENCING INTELLIGENCE...',
+  generating: '> COMPILING FINAL DOSSIER...',
+};
+
+const FLAVOR_LINES = [
+  '> Scanning commit history for anomalies...',
+  '> Checking for contradictions in the record...',
+  '> Correlating timestamps across sources...',
+  '> Verifying personnel identities...',
+  '> Analyzing discussion sentiment...',
+  '> Cross-checking review approvals...',
+  '> Mapping stakeholder connections...',
+  '> Evaluating priority signals...',
+  '> Parsing technical specifications...',
+  '> Reviewing decision audit trail...',
+  '> Indexing related discussions...',
+  '> Assessing implementation risk factors...',
+  '> Triangulating status reports...',
+  '> Decoding architectural decisions...',
+  '> Cataloging open questions...',
+];
+
 export function BriefLoading({ ticketId, stage, sources }: BriefLoadingProps) {
+  const [logLines, setLogLines] = useState<string[]>([]);
+  const [progress, setProgress] = useState(0);
+  const [typingLine, setTypingLine] = useState('');
+  const [typingIndex, setTypingIndex] = useState(0);
+  const flavorIndexRef = useRef(0);
+  const flavorOrderRef = useRef<number[]>([]);
+  const lastStageRef = useRef('');
+
+  // Initialize shuffled flavor order once
+  useEffect(() => {
+    const indices = Array.from({ length: FLAVOR_LINES.length }, (_, i) => i);
+    for (let i = indices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indices[i], indices[j]] = [indices[j], indices[i]];
+    }
+    flavorOrderRef.current = indices;
+  }, []);
+
+  // Update progress when stage changes
+  useEffect(() => {
+    setProgress(getStageProgress(stage, sources.length));
+  }, [stage, sources.length]);
+
+  // Add stage-driven log line when stage changes
+  useEffect(() => {
+    if (stage && stage !== lastStageRef.current) {
+      lastStageRef.current = stage;
+      const line = STAGE_LOG_LINES[stage];
+      if (line) {
+        setTypingLine(line);
+        setTypingIndex(0);
+      }
+    }
+  }, [stage]);
+
+  // Typewriter effect: type out current line character by character
+  useEffect(() => {
+    if (!typingLine || typingIndex >= typingLine.length) {
+      if (typingLine && typingIndex >= typingLine.length) {
+        setLogLines((prev) => [...prev.slice(-4), typingLine]);
+        setTypingLine('');
+        setTypingIndex(0);
+      }
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setTypingIndex((i) => i + 1);
+    }, 25);
+
+    return () => clearTimeout(timer);
+  }, [typingLine, typingIndex]);
+
+  // Flavor line interval -- add filler lines every 3-4s during long waits
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (typingLine) return;
+
+      const order = flavorOrderRef.current;
+      if (flavorIndexRef.current >= order.length) return;
+
+      const nextFlavor = FLAVOR_LINES[order[flavorIndexRef.current]];
+      flavorIndexRef.current += 1;
+
+      setTypingLine(nextFlavor);
+      setTypingIndex(0);
+    }, 3500);
+
+    return () => clearInterval(interval);
+  }, [typingLine]);
+
+  const visibleTyping = typingLine.slice(0, typingIndex);
+
   return (
-    <div className="flex flex-col items-center justify-center gap-8" style={{ minHeight: "60vh" }}>
+    <div className="flex flex-col items-center justify-center gap-6" style={{ minHeight: "60vh" }}>
       {/* Dossier icon with pulse */}
       <div className="relative flex items-center justify-center">
         <div
@@ -55,7 +154,6 @@ export function BriefLoading({ ticketId, stage, sources }: BriefLoadingProps) {
             animation: "dossier-pulse 2s ease-in-out infinite",
           }}
         >
-          {/* Folder tab */}
           <div
             style={{
               position: "absolute",
@@ -69,7 +167,6 @@ export function BriefLoading({ ticketId, stage, sources }: BriefLoadingProps) {
               borderRadius: "4px 4px 0 0",
             }}
           />
-          {/* Lines inside the folder */}
           <div className="flex flex-col gap-1.5 p-3 pt-4">
             <div style={{ height: "2px", background: "var(--ds-border)", borderRadius: "1px", width: "100%" }} />
             <div style={{ height: "2px", background: "var(--ds-border)", borderRadius: "1px", width: "75%" }} />
@@ -80,29 +177,84 @@ export function BriefLoading({ ticketId, stage, sources }: BriefLoadingProps) {
       </div>
 
       {/* Ticket ID */}
-      <div className="text-center">
-        <p
-          className="font-mono"
-          style={{
-            fontSize: "13px",
-            color: "var(--ds-tertiary)",
-            letterSpacing: "0.05em",
-          }}
-        >
-          DOSSIER: {ticketId}
-        </p>
-      </div>
-
-      {/* Status message */}
       <p
+        className="font-mono text-center"
         style={{
-          fontSize: "14px",
-          color: "var(--ds-secondary)",
-          transition: "opacity 300ms ease",
+          fontSize: "13px",
+          color: "var(--ds-tertiary)",
+          letterSpacing: "0.05em",
         }}
       >
-        {getStageMessage(stage)}
+        DOSSIER: {ticketId}
       </p>
+
+      {/* Progress bar */}
+      <div
+        style={{
+          width: "320px",
+          maxWidth: "100%",
+          height: "2px",
+          background: "var(--ds-border)",
+          borderRadius: "1px",
+          overflow: "hidden",
+          position: "relative",
+        }}
+      >
+        <div
+          style={{
+            height: "100%",
+            width: `${progress}%`,
+            background: "var(--ds-secondary)",
+            borderRadius: "1px",
+            transition: "width 500ms ease",
+            position: "relative",
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: "linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent)",
+              animation: "progress-shimmer 2s ease-in-out infinite",
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Typewriter log */}
+      <div
+        className="font-mono"
+        style={{
+          width: "380px",
+          maxWidth: "100%",
+          minHeight: "100px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "4px",
+          fontSize: "11px",
+          color: "var(--ds-tertiary)",
+          lineHeight: 1.6,
+        }}
+      >
+        {logLines.map((line, i) => (
+          <div
+            key={`${i}-${line}`}
+            style={{
+              opacity: Math.max(0.3, (i + 1) / logLines.length),
+              transition: "opacity 300ms ease",
+            }}
+          >
+            {line}
+          </div>
+        ))}
+        {visibleTyping && (
+          <div style={{ opacity: 1 }}>
+            {visibleTyping}
+            <span style={{ animation: "cursor-blink 1s step-end infinite" }}>_</span>
+          </div>
+        )}
+      </div>
 
       {/* Source badges */}
       {sources.length > 0 && (
