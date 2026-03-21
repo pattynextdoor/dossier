@@ -89,6 +89,10 @@ export async function getConfiguredSources(): Promise<SourceType[]> {
   ]);
   if (confUrl && confEmail && confToken) configured.push('confluence');
 
+  // Check Linear -- needs API key
+  const linearKey = await getSetting<string>('linear_api_key');
+  if (linearKey) configured.push('linear');
+
   return configured;
 }
 

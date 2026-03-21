@@ -19,7 +19,7 @@ interface SourceDef {
 const SOURCES: SourceDef[] = [
   { id: "jira", name: "Jira", color: "var(--jira)", configurable: true },
   { id: "github", name: "GitHub", color: "var(--github)", configurable: true },
-  { id: "linear", name: "Linear", color: "var(--linear)", configurable: false },
+  { id: "linear", name: "Linear", color: "var(--linear)", configurable: true },
   { id: "slack", name: "Slack", color: "var(--slack)", configurable: true },
   { id: "confluence", name: "Confluence", color: "var(--confluence)", configurable: true },
   { id: "granola", name: "Granola", color: "var(--granola)", configurable: false },
@@ -456,6 +456,9 @@ function SourceCard({ source }: { source: SourceDef }) {
           getSetting<string>("confluence_api_token"),
         ]);
         if (url && em && tok) setStatus("connected");
+      } else if (source.id === "linear") {
+        const key = await getSetting<string>("linear_api_key");
+        if (key) setStatus("connected");
       }
     };
     checkStatus();
@@ -543,6 +546,81 @@ function SourceCard({ source }: { source: SourceDef }) {
       {expanded && source.id === "github" && <GitHubConfigForm onStatusChange={setStatus} />}
       {expanded && source.id === "slack" && <SlackConfigForm onStatusChange={setStatus} />}
       {expanded && source.id === "confluence" && <ConfluenceConfigForm onStatusChange={setStatus} />}
+      {expanded && source.id === "linear" && <LinearConfigForm onStatusChange={setStatus} />}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Linear config form
+// ---------------------------------------------------------------------------
+
+function LinearConfigForm({
+  onStatusChange,
+}: {
+  onStatusChange: (status: CardStatus) => void;
+}) {
+  const [apiKey, setApiKey] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getSetting<string>("linear_api_key").then((k) => {
+      if (k) setApiKey(k);
+    });
+  }, []);
+
+  const handleConnect = async () => {
+    if (!apiKey) return;
+    setSaving(true);
+    setError(null);
+    onStatusChange("checking");
+
+    try {
+      await setSetting("linear_api_key", apiKey);
+
+      const response = await fetch("https://api.linear.app/graphql", {
+        method: "POST",
+        headers: {
+          Authorization: apiKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ query: "{ viewer { id name } }" }),
+      });
+
+      if (response.status === 401) {
+        throw new Error("Invalid API key");
+      }
+
+      const data = await response.json();
+      if (data.errors?.length) {
+        throw new Error(data.errors[0].message);
+      }
+
+      onStatusChange("connected");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Connection failed");
+      onStatusChange("error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-3 mt-3 pt-3" style={{ borderTop: "1px solid var(--ds-border)" }}>
+      <ConfigInput label="Personal API Key" placeholder="lin_api_..." value={apiKey} onChange={setApiKey} type="password" />
+      <p className="text-xs" style={{ color: "var(--ds-tertiary)" }}>
+        Create a key at Linear Settings → Security & Access → Personal API Keys.
+      </p>
+      {error && <p className="text-xs" style={{ color: "var(--destructive)" }}>{error}</p>}
+      <button
+        onClick={handleConnect}
+        disabled={!apiKey || saving}
+        className="w-full rounded-md px-3 py-2 text-xs font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+        style={{ background: "var(--linear)", color: "#ffffff" }}
+      >
+        {saving ? "Connecting..." : "Connect"}
+      </button>
     </div>
   );
 }
