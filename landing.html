@@ -380,6 +380,20 @@
       line-height: 1.5;
     }
 
+    .morph-sources {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+
+    .morph-sources img,
+    .morph-sources svg {
+      display: inline-block;
+      opacity: 0.7;
+    }
+
     .hero-progress {
       position: absolute;
       bottom: 40px;
@@ -473,124 +487,6 @@
     }
 
     .section-label .accent {
-      color: var(--accent);
-    }
-
-    /* ========================================
-       PROBLEM SECTION
-       ======================================== */
-    .problem-statement {
-      font-family: var(--font-display);
-      font-size: clamp(28px, 4vw, 52px);
-      font-weight: 400;
-      line-height: 1.2;
-      letter-spacing: -0.01em;
-      color: var(--text-primary);
-      max-width: 900px;
-      margin-bottom: 48px;
-    }
-
-    .problem-statement em {
-      font-style: normal;
-      color: var(--accent);
-    }
-
-    .problem-detail {
-      font-size: 17px;
-      line-height: 1.7;
-      color: var(--text-secondary);
-      max-width: 600px;
-      margin-bottom: 80px;
-    }
-
-    /* Fragmentation → Synthesis diagram */
-    .synthesis-diagram {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0;
-      padding: 48px 0;
-      position: relative;
-    }
-
-    .scattered-sources {
-      display: flex;
-      gap: 24px;
-      align-items: center;
-    }
-
-    .source-icon-box {
-      width: 56px;
-      height: 56px;
-      border-radius: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      transition: border-color 0.3s var(--ease-quart-out), transform 0.4s var(--ease-expo-out);
-    }
-
-    .source-icon-box:hover {
-      border-color: var(--text-tertiary);
-      transform: translateY(-3px);
-    }
-
-    .source-icon-box:nth-child(1) { transform: translateY(-8px) rotate(-3deg); }
-    .source-icon-box:nth-child(2) { transform: translateY(12px) rotate(2deg); }
-    .source-icon-box:nth-child(3) { transform: translateY(-4px) rotate(-1deg); }
-    .source-icon-box:nth-child(4) { transform: translateY(8px) rotate(3deg); }
-    .source-icon-box:nth-child(5) { transform: translateY(-10px) rotate(-2deg); }
-
-    .source-icon-box img {
-      width: 22px;
-      height: 22px;
-    }
-
-    .synthesis-arrow {
-      display: flex;
-      align-items: center;
-      padding: 0 32px;
-      color: var(--text-tertiary);
-    }
-
-    .synthesis-arrow svg {
-      width: 80px;
-      height: 24px;
-    }
-
-    .synthesis-result {
-      width: 72px;
-      height: 72px;
-      border-radius: 16px;
-      background: linear-gradient(135deg, var(--accent-dim), rgba(91, 184, 154, 0.06));
-      border: 1px solid var(--accent-border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-
-    .synthesis-result svg {
-      width: 32px;
-      height: 32px;
-      fill: var(--accent);
-      opacity: 0.8;
-    }
-
-    .synthesis-label {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--text-tertiary);
-      position: absolute;
-      bottom: -24px;
-      white-space: nowrap;
-    }
-
-    .synthesis-result .synthesis-label {
       color: var(--accent);
     }
 
@@ -1704,6 +1600,34 @@
     }
 
     /* ========================================
+       FAQ
+       ======================================== */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 40px 60px;
+    }
+
+    .faq-item {
+      /* no extra styling needed */
+    }
+
+    .faq-question {
+      font-family: var(--font-display);
+      font-size: 20px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      margin-bottom: 12px;
+      color: var(--text-primary);
+    }
+
+    .faq-answer {
+      font-size: 15px;
+      line-height: 1.7;
+      color: var(--text-secondary);
+    }
+
+    /* ========================================
        SOURCES
        ======================================== */
     .sources-grid {
@@ -1936,10 +1860,7 @@
       .hero-scroll-hint { display: none; }
       .cta-topo svg { width: 500px; height: 400px; }
 
-      .synthesis-diagram { flex-direction: column; gap: 24px; }
-      .synthesis-arrow { transform: rotate(90deg); padding: 0; }
-      .scattered-sources { flex-wrap: wrap; justify-content: center; }
-      .source-icon-box:nth-child(n) { transform: none; }
+      .faq-grid { grid-template-columns: 1fr; gap: 32px; }
 
       .sources-grid { gap: 8px; }
       .source-card { min-width: 100px; padding: 16px 20px; }
@@ -1988,7 +1909,7 @@
       </a>
       <div class="nav-links">
         <a href="#how-it-works">How it works</a>
-        <a href="#features">Features</a>
+        <a href="#features">Why Dossier</a>
         <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
         <a href="#download" class="nav-cta">Download</a>
       </div>
@@ -2004,7 +1925,15 @@
       <!-- Scroll-triggered overlay text — problem then resolution -->
       <div class="hero-morph-text" id="hero-morph-text">
         <p class="morph-stat">30&ndash;60 minutes per ticket</p>
-        <p class="morph-detail">Gathering context scattered across five different tools.</p>
+        <p class="morph-detail">Gathering context scattered across
+          <span class="morph-sources">
+            <img src="https://cdn.simpleicons.org/jira/4c9aff" alt="Jira" width="14" height="14">
+            <img src="https://cdn.simpleicons.org/slack/E01E5A" alt="Slack" width="14" height="14">
+            <img src="https://cdn.simpleicons.org/confluence/1868DB" alt="Confluence" width="14" height="14">
+            <img src="https://cdn.simpleicons.org/github/b0b0b0" alt="GitHub" width="14" height="14">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>
+          </span>
+        </p>
       </div>
       <div class="hero-morph-text" id="hero-morph-text-2">
         <p class="morph-stat">Your context, compiled.</p>
@@ -2041,6 +1970,39 @@
       </div>
     </section>
   </div>
+
+  <!-- ============ WHY DOSSIER — typographic countdown ============ -->
+  <section class="section section--bordered" id="features">
+    <div class="why-scroll-outer" id="why-scroll">
+      <div class="why-sticky">
+        <div class="why-inner">
+          <div class="why-label" id="why-label">Why Dossier</div>
+          <div class="why-noise" id="why-noise">
+            <div class="why-noise-line" data-step="1"><span class="num">6</span> Slack threads.</div>
+            <div class="why-noise-line" data-step="2"><span class="num">3</span> Confluence pages.</div>
+            <div class="why-noise-line" data-step="3"><span class="num">2</span> open PRs.</div>
+            <div class="why-noise-line" data-step="4"><span class="num">47</span> Jira comments.</div>
+            <div class="why-noise-line" data-step="5"><span class="num">1</span> stale spec. <span class="source-hint">(no one updated it)</span></div>
+          </div>
+          <hr class="why-divider" id="why-divider">
+          <div class="why-resolution" id="why-resolution"><span class="accent">1 brief.</span></div>
+          <div class="why-features" id="why-features">
+            <div class="why-feature"><span class="why-feature-name">Local-first</span><span class="why-feature-desc"> — data never leaves your machine</span></div>
+            <div class="why-feature"><span class="why-feature-name">Cross-source synthesis</span><span class="why-feature-desc"> — not summaries, reconciliation</span></div>
+            <div class="why-feature"><span class="why-feature-name">Contradictions flagged</span><span class="why-feature-desc"> — stale docs surfaced automatically</span></div>
+            <div class="why-feature"><span class="why-feature-name">Structured briefs</span><span class="why-feature-desc"> — decisions, people, risks, all attributed</span></div>
+            <div class="why-feature"><span class="why-feature-name">BYOK AI</span><span class="why-feature-desc"> — your key, your model, no lock-in</span></div>
+            <div class="why-feature"><span class="why-feature-name">No admin required</span><span class="why-feature-desc"> — download, connect, go</span></div>
+          </div>
+          <div class="why-progress" id="why-progress">
+            <div class="why-progress-track">
+              <div class="why-progress-fill" id="why-progress-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <!-- ============ HOW IT WORKS ============ -->
   <section class="section section--bordered" id="how-it-works">
@@ -2238,34 +2200,34 @@
     </div>
   </section>
 
-  <!-- ============ WHY DOSSIER — typographic countdown ============ -->
-  <section class="section section--bordered" id="features">
-    <div class="why-scroll-outer" id="why-scroll">
-      <div class="why-sticky">
-        <div class="why-inner">
-          <div class="why-label" id="why-label">Why Dossier</div>
-          <div class="why-noise" id="why-noise">
-            <div class="why-noise-line" data-step="1"><span class="num">6</span> Slack threads.</div>
-            <div class="why-noise-line" data-step="2"><span class="num">3</span> Confluence pages.</div>
-            <div class="why-noise-line" data-step="3"><span class="num">2</span> open PRs.</div>
-            <div class="why-noise-line" data-step="4"><span class="num">47</span> Jira comments.</div>
-            <div class="why-noise-line" data-step="5"><span class="num">1</span> stale spec. <span class="source-hint">(no one updated it)</span></div>
-          </div>
-          <hr class="why-divider" id="why-divider">
-          <div class="why-resolution" id="why-resolution"><span class="accent">1 brief.</span></div>
-          <div class="why-features" id="why-features">
-            <div class="why-feature"><span class="why-feature-name">Local-first</span><span class="why-feature-desc"> — data never leaves your machine</span></div>
-            <div class="why-feature"><span class="why-feature-name">Cross-source synthesis</span><span class="why-feature-desc"> — not summaries, reconciliation</span></div>
-            <div class="why-feature"><span class="why-feature-name">Contradictions flagged</span><span class="why-feature-desc"> — stale docs surfaced automatically</span></div>
-            <div class="why-feature"><span class="why-feature-name">Structured briefs</span><span class="why-feature-desc"> — decisions, people, risks, all attributed</span></div>
-            <div class="why-feature"><span class="why-feature-name">BYOK AI</span><span class="why-feature-desc"> — your key, your model, no lock-in</span></div>
-            <div class="why-feature"><span class="why-feature-name">No admin required</span><span class="why-feature-desc"> — download, connect, go</span></div>
-          </div>
-          <div class="why-progress" id="why-progress">
-            <div class="why-progress-track">
-              <div class="why-progress-fill" id="why-progress-fill"></div>
-            </div>
-          </div>
+  <!-- ============ FAQ ============ -->
+  <section class="section section--bordered" id="faq">
+    <div class="container">
+      <div class="section-label reveal">Frequently asked</div>
+      <div class="faq-grid reveal-stagger">
+        <div class="faq-item reveal" style="--i: 0">
+          <h4 class="faq-question">Where does my data go?</h4>
+          <p class="faq-answer">Nowhere. Dossier runs locally on your machine. Source data is fetched directly from your accounts via OAuth, processed locally, and stored in a SQLite database on disk. Nothing is sent to any server we operate.</p>
+        </div>
+        <div class="faq-item reveal" style="--i: 1">
+          <h4 class="faq-question">What LLM does it use?</h4>
+          <p class="faq-answer">Whichever you choose. Bring your own API key for Claude, GPT-4, or any OpenAI-compatible provider. Your key, your model, your cost structure. We never see your API key.</p>
+        </div>
+        <div class="faq-item reveal" style="--i: 2">
+          <h4 class="faq-question">What does it cost?</h4>
+          <p class="faq-answer">Dossier is free. You pay only for your own LLM API usage, which typically runs $0.02-0.08 per brief depending on source volume and model choice.</p>
+        </div>
+        <div class="faq-item reveal" style="--i: 3">
+          <h4 class="faq-question">What sources are supported?</h4>
+          <p class="faq-answer">Jira, Slack, Confluence, GitHub, and Granola (meeting transcripts). Linear support is planned. Each source connects via OAuth with read-only permissions.</p>
+        </div>
+        <div class="faq-item reveal" style="--i: 4">
+          <h4 class="faq-question">Do I need admin permissions?</h4>
+          <p class="faq-answer">No. Dossier uses your personal OAuth tokens with the same access you already have. No IT approval, no org-wide deployment, no SSO configuration.</p>
+        </div>
+        <div class="faq-item reveal" style="--i: 5">
+          <h4 class="faq-question">How long does a brief take?</h4>
+          <p class="faq-answer">Typically 30-90 seconds depending on source volume and LLM speed. The first brief for a ticket takes longest as sources are fetched; subsequent regenerations are faster.</p>
         </div>
       </div>
     </div>
