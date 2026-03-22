@@ -326,8 +326,8 @@ function ConstellationScene({
       const loadingCosR = Math.cos(loadingRotAngle);
       const loadingSinR = Math.sin(loadingRotAngle);
 
-      // Subtle drift — just enough to feel alive, not vibrate
-      const noiseScale = THREE.MathUtils.lerp(0.3, 0.3, easedProgress);
+      // Drift amplitude — visible wandering when scattered, settling as sphere forms
+      const driftAmp = THREE.MathUtils.lerp(0.5, 0.08, easedProgress);
 
       for (let i = 0; i < NEBULA_COUNT; i++) {
         const i3 = i * 3;
@@ -347,10 +347,11 @@ function ConstellationScene({
         let py = THREE.MathUtils.lerp(scatY, targetY, easedProgress);
         let pz = THREE.MathUtils.lerp(scatZ, targetZ, easedProgress);
 
-        // Gentle ambient drift — slow noise so particles float, not vibrate
-        px += noise(ox + t * 0.06, oy) * DRIFT_SPEED * noiseScale;
-        py += noise(oy + t * 0.06, oz) * DRIFT_SPEED * noiseScale;
-        pz += noise(oz + t * 0.06, ox) * DRIFT_SPEED * noiseScale * 0.5;
+        // Smooth wandering offset — noise as position displacement, not per-frame delta.
+        // Slow time factor (0.06) = gentle float, driftAmp = visible movement.
+        px += noise(ox + t * 0.06, oy) * driftAmp;
+        py += noise(oy + t * 0.06, oz) * driftAmp;
+        pz += noise(oz + t * 0.06, ox) * driftAmp * 0.5;
 
         // Rotate around nebula center (only when partially formed)
         if (easedProgress > 0.3) {
