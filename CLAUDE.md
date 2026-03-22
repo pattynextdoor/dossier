@@ -34,6 +34,9 @@ Promote JSON fields to columns when you find yourself repeatedly writing `json_e
 - `SourcePayload` — what connectors return: markdown chunks + metadata
 - `SourceChunk` — one piece of source content, already converted to markdown
 - `PreparedExtraction` — pre-processed text ready for LLM prompt
+- `StructuredBrief` — typed JSON output from Pass 3 (replaces flat markdown). Contains `ticketTitle`, `summary`, `currentApproach`, `meta[]`, `keyPeople[]`, `timeline[]`, `openQuestions[]`, `contradictions[]`, `blockers[]`, `recommendedReading[]`, `agentFormat`
+- `PipelineResult` — full pipeline output: `brief` (StructuredBrief) + `reconciliation` + `extractions[]` + `tokenUsage` + `generationTimeMs`
+- `LlmClient` — abstraction over Claude API with Zod schema validation and auto-retry
 
 ## Conventions
 
@@ -42,9 +45,10 @@ Promote JSON fields to columns when you find yourself repeatedly writing `json_e
 - No emojis in code or UI (only in commits)
 - No co-authored-by trailers
 - Dark theme (#020617 base), Geist Sans/Mono, shadcn/ui components
-- Credentials in system keychain, never in SQLite or config files
+- Desktop app credentials in system keychain via Tauri IPC
+- MCP server credentials in `~/.config/dossier/settings.json` (file-based, chmod 600)
 
-## File Structure (planned)
+## File Structure
 
 ```
 src-tauri/
@@ -53,25 +57,52 @@ src-tauri/
     db/                # SQLite schema, migrations, queries
     commands/          # Tauri IPC command handlers
 src/
-  connectors/          # TypeScript connector implementations
-    jira.ts
-    slack.ts
-    github.ts
-    confluence.ts
-    granola.ts
-    linear.ts
+  connectors/          # Source connectors (one per integration)
+    jira.ts            # Jira REST v3, Basic Auth
+    github.ts          # GitHub REST, PAT auth
+    slack.ts           # Slack Web API, user token auth
+    confluence.ts      # Confluence REST, Basic Auth
+    linear.ts          # Linear GraphQL, API key auth
+    granola.ts         # (stub) Local filesystem read
+    adf-to-markdown.ts       # Jira ADF format converter
+    slack-mrkdwn.ts          # Slack mrkdwn format converter
+    confluence-storage.ts    # Confluence XHTML format converter
   pipeline/
     preprocessor.ts    # sort, dedup, truncate, assemble
     extraction.ts      # Pass 1: per-source LLM extraction
     reconciliation.ts  # Pass 2: cross-source merge
-    generation.ts      # Pass 3: brief output
-  components/          # React UI
-  lib/                 # shared utilities
+    generation.ts      # Pass 3: StructuredBrief output (JSON, not markdown)
+    types.ts           # All Zod schemas (extraction, reconciliation, StructuredBrief)
+    llm/               # LLM client abstraction (Claude API)
+    prompts/           # System/user prompt builders per pass
+  components/
+    brief/             # Brief section components (Timeline, PersonRow, QuestionCard, etc.)
+    dashboard/         # Per-brief intelligence dashboard (charts, stats)
+    analytics/         # Cross-ticket analytics page
+    ui/                # shadcn/ui primitives
+    BriefView.tsx      # Main brief page (router container)
+    BriefContent.tsx   # Composes brief sections from StructuredBrief
+    ActionBar.tsx      # Fixed bottom action bar
+    SettingsPage.tsx   # Source configuration
+    CommandPalette.tsx # Cmd+K ticket search
+    ParticleConstellation.tsx  # Three.js empty state animation
+    RecentBriefs.tsx   # Brief history on empty state
+  mcp/
+    server.ts          # Standalone MCP server (stdio, two tools)
+  lib/
+    compile.ts         # Orchestrates fetch + pipeline
+    demo-scenario.ts   # DOSSIER-42 fixture data for demo mode
+    brief-markdown.ts  # StructuredBrief -> markdown for copy action
+    settings-provider.ts  # Pluggable settings (Tauri IPC vs file-based)
+    ipc.ts             # Tauri IPC wrappers
+  types/               # Shared TypeScript types
+  hooks/               # React hooks (use-brief)
 ```
 
 ## Docs
 
 - `docs/PRD.md` — full product requirements, schema, interfaces
 - `docs/DESIGN-SYSTEM.md` — color tokens, typography, component specs
+- `docs/MCP-SETUP.md` — MCP server setup for Claude Code / Cursor
 - `docs/integration-*.md` — per-source API research (auth, rate limits, data formats)
-- `prompts/synthesis-prompts.md` — all LLM prompt specs
+- `docs/plans/` — design and implementation plans (chronological)

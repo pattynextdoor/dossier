@@ -349,14 +349,18 @@ Used on the green dot in the generation bar.
 - Blur reveals: `0.5s ease-out`
 - Overlay fades: `0.12s ease`
 
-### Keyboard Shortcuts
-- `⌘K` — Command palette (search/ticket entry)
-- `⌘/` — Toggle sidebar
-- `⌘C` — Copy for agent
-- `⌘M` — Export markdown
+### Keyboard Shortcuts (implemented)
+- `⌘K` — Command palette (new brief / ticket search)
+- `⌘C` — Copy markdown
+- `⌘Shift+C` — Copy for agent (agent-optimized format)
+- `⌘Shift+A` — Analytics page
+- `⌘,` — Sources (settings)
+- `Esc` — Close palette
+
+### Keyboard Shortcuts (planned, not yet wired)
+- `⌘/` — Toggle sidebar (sidebar not yet built)
 - `⌘R` — Regenerate brief
 - `⌘S` — Save brief
-- `Esc` — Close palette/sidebar
 
 ---
 
