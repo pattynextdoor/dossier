@@ -1426,6 +1426,26 @@
       max-width: 1200px;
       margin: 0 auto;
       padding: 0 clamp(24px, 5vw, 80px);
+      display: flex;
+      align-items: center;
+      gap: 60px;
+    }
+
+    .why-left {
+      flex: 1 1 55%;
+      min-width: 0;
+    }
+
+    .why-right {
+      flex: 1 1 45%;
+      min-width: 0;
+      position: relative;
+      height: 420px;
+      display: none;
+    }
+
+    @media (min-width: 769px) {
+      .why-right { display: block; }
     }
 
     .why-label {
@@ -1558,8 +1578,8 @@
       padding-top: 32px;
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 16px 40px;
+      grid-template-columns: 1fr;
+      gap: 12px;
       opacity: 0;
       transform: translateY(12px);
       transition: opacity 0.8s var(--ease-expo-out) 0.3s, transform 0.8s var(--ease-expo-out) 0.3s;
@@ -1836,7 +1856,6 @@
       .step { padding-left: 56px; }
       .step-number { left: 8px; }
       .why-scroll-outer { height: 300vh; }
-      .why-features { grid-template-columns: 1fr; }
       .brief-scene { padding: 32px 16px 24px; }
       .hero-title { font-size: clamp(32px, 10vw, 56px); }
       .nav-links a:not(.nav-cta) { display: none; }
@@ -1954,23 +1973,27 @@
     <div class="why-scroll-outer" id="why-scroll">
       <div class="why-sticky">
         <div class="why-inner">
-          <div class="why-label" id="why-label">Why Dossier</div>
-          <div class="why-noise" id="why-noise">
-            <div class="why-noise-line" data-step="1"><span class="num">6</span> Slack threads.</div>
-            <div class="why-noise-line" data-step="2"><span class="num">3</span> Confluence pages.</div>
-            <div class="why-noise-line" data-step="3"><span class="num">2</span> open PRs.</div>
-            <div class="why-noise-line" data-step="4"><span class="num">47</span> Jira comments.</div>
-            <div class="why-noise-line" data-step="5"><span class="num">1</span> stale spec. <span class="source-hint">(no one updated it)</span></div>
+          <div class="why-left">
+            <div class="why-label" id="why-label">Why Dossier</div>
+            <div class="why-noise" id="why-noise">
+              <div class="why-noise-line" data-step="1"><span class="num">6</span> Slack threads.</div>
+              <div class="why-noise-line" data-step="2"><span class="num">3</span> Confluence pages.</div>
+              <div class="why-noise-line" data-step="3"><span class="num">2</span> open PRs.</div>
+              <div class="why-noise-line" data-step="4"><span class="num">47</span> Jira comments.</div>
+              <div class="why-noise-line" data-step="5"><span class="num">1</span> stale spec. <span class="source-hint">(no one updated it)</span></div>
+            </div>
+            <hr class="why-divider" id="why-divider">
+            <div class="why-resolution" id="why-resolution"><span class="accent">1 brief.</span></div>
+            <div class="why-features" id="why-features">
+              <div class="why-feature"><span class="why-feature-name">Local-first</span><span class="why-feature-desc"> — data never leaves your machine</span></div>
+              <div class="why-feature"><span class="why-feature-name">Cross-source synthesis</span><span class="why-feature-desc"> — not summaries, reconciliation</span></div>
+              <div class="why-feature"><span class="why-feature-name">Contradictions flagged</span><span class="why-feature-desc"> — stale docs surfaced automatically</span></div>
+              <div class="why-feature"><span class="why-feature-name">Structured briefs</span><span class="why-feature-desc"> — decisions, people, risks, all attributed</span></div>
+              <div class="why-feature"><span class="why-feature-name">BYOK AI</span><span class="why-feature-desc"> — your key, your model, no lock-in</span></div>
+              <div class="why-feature"><span class="why-feature-name">No admin required</span><span class="why-feature-desc"> — download, connect, go</span></div>
+            </div>
           </div>
-          <hr class="why-divider" id="why-divider">
-          <div class="why-resolution" id="why-resolution"><span class="accent">1 brief.</span></div>
-          <div class="why-features" id="why-features">
-            <div class="why-feature"><span class="why-feature-name">Local-first</span><span class="why-feature-desc"> — data never leaves your machine</span></div>
-            <div class="why-feature"><span class="why-feature-name">Cross-source synthesis</span><span class="why-feature-desc"> — not summaries, reconciliation</span></div>
-            <div class="why-feature"><span class="why-feature-name">Contradictions flagged</span><span class="why-feature-desc"> — stale docs surfaced automatically</span></div>
-            <div class="why-feature"><span class="why-feature-name">Structured briefs</span><span class="why-feature-desc"> — decisions, people, risks, all attributed</span></div>
-            <div class="why-feature"><span class="why-feature-name">BYOK AI</span><span class="why-feature-desc"> — your key, your model, no lock-in</span></div>
-            <div class="why-feature"><span class="why-feature-name">No admin required</span><span class="why-feature-desc"> — download, connect, go</span></div>
+          <div class="why-right" id="why-right">
           </div>
           <div class="why-progress" id="why-progress">
             <div class="why-progress-track">
