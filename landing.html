@@ -3273,6 +3273,12 @@
       const whyFeatures = document.getElementById('why-features');
       const whyProgress = document.getElementById('why-progress');
       const whyProgressFill = document.getElementById('why-progress-fill');
+      const frag1 = document.getElementById('why-frag-1');
+      const frag2 = document.getElementById('why-frag-2');
+      const frag3 = document.getElementById('why-frag-3');
+      const briefCard = document.getElementById('why-brief-card');
+      const callout = document.getElementById('why-callout');
+      let calloutPulsed = false;
 
       // --- Scroll tracking ---
       function getProgress() {
@@ -3303,6 +3309,33 @@
         resolution.classList.toggle('is-visible', p >= 0.60);
         whyFeatures.classList.toggle('is-visible', p >= 0.72);
 
+        // Right column: fragments appear with noise lines, collapse at divider
+        if (frag1) {
+          frag1.classList.toggle('is-visible', p >= 0.05 && p < 0.55);
+          frag1.classList.toggle('is-collapsed', p >= 0.55);
+        }
+        if (frag2) {
+          frag2.classList.toggle('is-visible', p >= 0.25 && p < 0.55);
+          frag2.classList.toggle('is-collapsed', p >= 0.55);
+        }
+        if (frag3) {
+          frag3.classList.toggle('is-visible', p >= 0.35 && p < 0.55);
+          frag3.classList.toggle('is-collapsed', p >= 0.55);
+        }
+
+        // Brief card appears with resolution
+        if (briefCard) {
+          briefCard.classList.toggle('is-visible', p >= 0.60);
+        }
+
+        // Contradiction callout highlight pulse at feature reveal
+        if (callout && p >= 0.72 && !calloutPulsed) {
+          calloutPulsed = true;
+          callout.classList.add('is-highlighted');
+          setTimeout(() => callout.classList.remove('is-highlighted'), 1200);
+        }
+        if (p < 0.72) calloutPulsed = false;
+
         // Progress bar
         whyProgress.classList.toggle('is-visible', p > 0.01 && p < 0.95);
         whyProgressFill.style.width = (p * 100) + '%';
@@ -3318,6 +3351,10 @@
         whyDivider.classList.add('is-visible');
         resolution.classList.add('is-visible');
         whyFeatures.classList.add('is-visible');
+        if (frag1) frag1.classList.add('is-collapsed');
+        if (frag2) frag2.classList.add('is-collapsed');
+        if (frag3) frag3.classList.add('is-collapsed');
+        if (briefCard) briefCard.classList.add('is-visible');
       }
     })();
   </script>
