@@ -27,6 +27,11 @@ pub fn run() {
             commands::save_brief,
             commands::list_briefs,
             commands::delete_brief,
+            // License
+            commands::license::check_quota,
+            commands::license::get_license,
+            commands::license::activate_license,
+            commands::license::deactivate_license,
         ])
         .setup(|app| {
             use tauri::Manager;

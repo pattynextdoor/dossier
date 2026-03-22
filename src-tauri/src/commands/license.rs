@@ -177,6 +177,82 @@ pub fn check_quota_impl(db: &Mutex<rusqlite::Connection>) -> Result<QuotaStatus,
     }
 }
 
+/// Validate and store a license key JWT.
+pub fn activate_license_impl(
+    db: &Mutex<rusqlite::Connection>,
+    key: &str,
+) -> Result<LicenseInfo, String> {
+    let decoding_key = DecodingKey::from_ed_pem(LICENSE_PUBLIC_KEY_PEM.as_bytes())
+        .map_err(|e| format!("Invalid public key: {}", e))?;
+
+    let mut validation = Validation::new(Algorithm::EdDSA);
+    validation.validate_exp = false;
+
+    let token_data = decode::<JwtClaims>(key, &decoding_key, &validation)
+        .map_err(|_| "Invalid license key".to_string())?;
+
+    let claims = token_data.claims;
+    let now = Utc::now();
+
+    let info = LicenseInfo {
+        key: Some(key.to_string()),
+        tier: claims.tier,
+        email: Some(claims.sub),
+        expires_at: Some(
+            chrono::DateTime::from_timestamp(claims.exp, 0)
+                .map(|dt| dt.to_rfc3339())
+                .unwrap_or_default(),
+        ),
+        last_refreshed: Some(now.to_rfc3339()),
+    };
+
+    let conn = db.lock().map_err(|e| e.to_string())?;
+    let json = serde_json::to_string(&info).map_err(|e| e.to_string())?;
+    conn.execute(
+        "INSERT OR REPLACE INTO settings (key, value) VALUES ('license', ?1)",
+        params![json],
+    )
+    .map_err(|e| e.to_string())?;
+
+    Ok(info)
+}
+
+// ---------------------------------------------------------------------------
+// Tauri command wrappers
+// ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn check_quota(
+    db: tauri::State<Mutex<rusqlite::Connection>>,
+) -> Result<QuotaStatus, String> {
+    check_quota_impl(&db)
+}
+
+#[tauri::command]
+pub fn get_license(
+    db: tauri::State<Mutex<rusqlite::Connection>>,
+) -> Result<LicenseInfo, String> {
+    resolve_tier(&db)
+}
+
+#[tauri::command]
+pub fn activate_license(
+    db: tauri::State<Mutex<rusqlite::Connection>>,
+    key: String,
+) -> Result<LicenseInfo, String> {
+    activate_license_impl(&db, &key)
+}
+
+#[tauri::command]
+pub fn deactivate_license(
+    db: tauri::State<Mutex<rusqlite::Connection>>,
+) -> Result<(), String> {
+    let conn = db.lock().map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM settings WHERE key = 'license'", [])
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------

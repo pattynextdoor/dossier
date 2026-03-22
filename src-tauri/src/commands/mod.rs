@@ -486,6 +486,15 @@ fn save_brief_impl(
     db: &Mutex<rusqlite::Connection>,
     brief: &Brief,
 ) -> Result<(), String> {
+    // --- Quota enforcement (the law) ---
+    let quota = license::check_quota_impl(db)?;
+    if !quota.allowed {
+        return Err(format!(
+            "QUOTA_EXCEEDED:{}:{}:{}",
+            quota.used, quota.limit, quota.resets_at
+        ));
+    }
+
     let conn = db.lock().map_err(|e| e.to_string())?;
 
     // Delete any existing briefs (and their children) for this ticket.
