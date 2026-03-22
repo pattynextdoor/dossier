@@ -279,6 +279,9 @@ function ConstellationScene({
   }
   const elapsed = useRef(0);
   const frameDelta = useRef(0);
+  // Smooth progress chases the target so particles migrate gradually
+  // instead of teleporting when pipeline stages jump
+  const smoothProgress = useRef(0);
 
   const prefersReducedMotion = useMemo(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -305,7 +308,17 @@ function ConstellationScene({
 
     // --- LOADING MODE ---
     if (mode === 'loading') {
-      const easedProgress = easeInOutCubic(Math.min(progress, 1));
+      // Chase the target progress with damping — prevents teleporting
+      // when pipeline stages jump (e.g., 0.15 → 0.7). The 0.02 factor
+      // means ~50 frames to cover 63% of the gap, giving a smooth ~1.5s
+      // migration at 30fps.
+      const target = Math.min(progress, 1);
+      smoothProgress.current += (target - smoothProgress.current) * 0.02;
+      // Snap when very close to avoid asymptotic crawl
+      if (Math.abs(target - smoothProgress.current) < 0.001) {
+        smoothProgress.current = target;
+      }
+      const easedProgress = easeInOutCubic(smoothProgress.current);
 
       // Dynamic rotation speed: fast when scattered, calm when formed
       const loadingRotSpeed = THREE.MathUtils.lerp(0.6, 0.15, easedProgress);
@@ -351,23 +364,29 @@ function ConstellationScene({
         pos[i3 + 1] = py;
         pos[i3 + 2] = pz;
 
-        // COLOR: grey -> brand, activated per source band
+        // COLOR: smoothly chase from grey → brand as sources activate
         const band = data.sourceBands[i];
         const bandSources = BAND_SOURCES[band];
         const isActive = band === 0
           ? easedProgress > 0.85  // neutral particles activate late
           : bandSources?.some((s) => activeSources?.includes(s)) ?? false;
 
+        // Compute target color, then chase it (smooth transition)
+        const colorChase = 0.04; // ~25 frames to transition
+        let targetR: number, targetG: number, targetB: number;
         if (isActive) {
           const colorProgress = Math.min(1, easedProgress * 1.5);
-          cols[i3] = THREE.MathUtils.lerp(0.15, baseCols[i3], colorProgress);
-          cols[i3 + 1] = THREE.MathUtils.lerp(0.15, baseCols[i3 + 1], colorProgress);
-          cols[i3 + 2] = THREE.MathUtils.lerp(0.15, baseCols[i3 + 2], colorProgress);
+          targetR = THREE.MathUtils.lerp(0.15, baseCols[i3], colorProgress);
+          targetG = THREE.MathUtils.lerp(0.15, baseCols[i3 + 1], colorProgress);
+          targetB = THREE.MathUtils.lerp(0.15, baseCols[i3 + 2], colorProgress);
         } else {
-          cols[i3] = 0.12;
-          cols[i3 + 1] = 0.12;
-          cols[i3 + 2] = 0.12;
+          targetR = 0.12;
+          targetG = 0.12;
+          targetB = 0.12;
         }
+        cols[i3] += (targetR - cols[i3]) * colorChase;
+        cols[i3 + 1] += (targetG - cols[i3 + 1]) * colorChase;
+        cols[i3 + 2] += (targetB - cols[i3 + 2]) * colorChase;
       }
 
       // Dust particles: same as idle (gentle drift)
