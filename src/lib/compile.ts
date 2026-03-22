@@ -93,6 +93,13 @@ export async function getConfiguredSources(): Promise<SourceType[]> {
   const linearKey = await getSetting<string>('linear_api_key');
   if (linearKey) configured.push('linear');
 
+  // Granola -- reads local filesystem, no API credentials needed.
+  // Enabled via settings flag or custom cache path. The connector handles
+  // "file not found" gracefully via Promise.allSettled in fetchSources.
+  const granolaEnabled = await getSetting<string>('granola_enabled');
+  const granolaCachePath = await getSetting<string>('granola_cache_path');
+  if (granolaEnabled === 'true' || granolaCachePath) configured.push('granola');
+
   return configured;
 }
 
