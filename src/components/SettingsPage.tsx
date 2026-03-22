@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
-import { getSetting, setSetting } from "@/lib/ipc";
+import { getSetting, setSetting, getLicense, checkQuota } from "@/lib/ipc";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import type { LicenseInfo, QuotaStatus } from "@/types/settings";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -625,6 +627,118 @@ function LinearConfigForm({
 }
 
 // ---------------------------------------------------------------------------
+// Plan section
+// ---------------------------------------------------------------------------
+
+function PlanSection() {
+  const [license, setLicense] = useState<LicenseInfo | null>(null);
+  const [quota, setQuota] = useState<QuotaStatus | null>(null);
+
+  useEffect(() => {
+    getLicense().then(setLicense).catch(() => {});
+    checkQuota().then(setQuota).catch(() => {});
+  }, []);
+
+  const isPro = license?.tier === "pro";
+
+  const resetDate = quota?.resetsAt
+    ? new Date(quota.resetsAt).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : null;
+
+  const expiryDate = license?.expiresAt
+    ? new Date(license.expiresAt).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : null;
+
+  return (
+    <div
+      className="mb-8 flex flex-col gap-3"
+      style={{
+        background: "var(--card-bg)",
+        border: "1px solid var(--ds-border)",
+        borderRadius: "8px",
+        padding: "16px",
+      }}
+    >
+      <div className="flex items-center justify-between">
+        <h2 style={{ fontSize: "14px", fontWeight: 500, color: "var(--ds-primary)" }}>
+          Plan
+        </h2>
+        <span
+          className="rounded-full px-2 py-0.5 text-xs font-medium"
+          style={{
+            background: isPro ? "var(--insight)" : "var(--surface-hover)",
+            color: isPro ? "#020617" : "var(--ds-secondary)",
+          }}
+        >
+          {isPro ? "Pro" : "Free"}
+        </span>
+      </div>
+
+      {license?.email && (
+        <p style={{ fontSize: "12px", color: "var(--ds-tertiary)" }}>
+          {license.email}
+        </p>
+      )}
+
+      {quota && (
+        <p style={{ fontSize: "13px", color: "var(--ds-secondary)" }}>
+          {isPro
+            ? `${quota.used} briefs generated this month`
+            : `${quota.used} of ${quota.limit} briefs used this month`}
+        </p>
+      )}
+
+      {!isPro && resetDate && (
+        <p style={{ fontSize: "12px", color: "var(--ds-tertiary)" }}>
+          Resets {resetDate}
+        </p>
+      )}
+
+      {isPro && expiryDate && (
+        <p style={{ fontSize: "12px", color: "var(--ds-tertiary)" }}>
+          Renews {expiryDate}
+        </p>
+      )}
+
+      {isPro ? (
+        <button
+          onClick={() => openUrl("https://usedossier.io/billing")}
+          className="w-full rounded-md px-3 py-2 text-xs font-medium transition-colors hover:opacity-80"
+          style={{
+            background: "var(--surface-hover)",
+            border: "1px solid var(--ds-border)",
+            color: "var(--ds-secondary)",
+            cursor: "pointer",
+          }}
+        >
+          Manage Subscription
+        </button>
+      ) : (
+        <button
+          onClick={() => openUrl("https://usedossier.io/pro")}
+          className="w-full rounded-md px-3 py-2 text-xs font-medium transition-colors"
+          style={{
+            background: "var(--insight)",
+            color: "#020617",
+            cursor: "pointer",
+          }}
+        >
+          Upgrade to Pro — $12/month
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // API Key section
 // ---------------------------------------------------------------------------
 
@@ -695,6 +809,7 @@ function ApiKeySection() {
 export function SettingsPage() {
   return (
     <div className="mx-auto" style={{ maxWidth: "640px", padding: "64px 24px" }}>
+      <PlanSection />
       <ApiKeySection />
 
       <h1 className="mb-6" style={{ fontSize: "18px", fontWeight: 600, color: "var(--ds-primary)" }}>
