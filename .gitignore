@@ -41,6 +41,9 @@ Thumbs.db
 *.local
 *.key
 
+# License dev keys (private key only — public key is safe to commit)
+src-tauri/dev_private.pem
+
 # Tauri
 src-tauri/target/
 .gstack/
