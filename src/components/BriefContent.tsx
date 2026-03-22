@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import { timeAgo } from '@/lib/time';
 import type { PipelineResult } from '@/pipeline/types';
 import type { SourceType } from '@/types/sources';
+import { BriefDashboard } from './dashboard';
 import {
   Divider,
   SectionLabel,
@@ -101,6 +102,8 @@ export function BriefContent({ ticketId, result }: BriefContentProps) {
             Compiled {timeAgo(result.generatedAt)}
           </span>
         )}
+
+        <BriefDashboard result={result} />
 
         <Divider />
 
