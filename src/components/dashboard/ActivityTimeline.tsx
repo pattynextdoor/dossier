@@ -6,6 +6,11 @@ interface ActivityTimelineProps {
   result: PipelineResult;
 }
 
+/**
+ * Compact activity timeline inspired by Linear's progress charts.
+ * Shows one thin row per source with small dots for events,
+ * all within a fixed, compact height.
+ */
 export function ActivityTimeline({ result }: ActivityTimelineProps) {
   const { lanes, startMs, endMs } = useMemo(() => {
     const laneMap = new Map<string, number[]>();
@@ -44,72 +49,105 @@ export function ActivityTimeline({ result }: ActivityTimelineProps) {
 
   if (lanes.length === 0) return null;
 
-  const width = 100;
-  const laneHeight = 20;
-  const padding = 4;
-  const height = lanes.length * laneHeight + padding * 2;
   const range = endMs - startMs || 1;
-
   const startLabel = new Date(startMs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const endLabel = new Date(endMs).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
   return (
-    <div style={{ width: '100%' }}>
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        width="100%"
-        preserveAspectRatio="none"
-        style={{ display: 'block' }}
-      >
-        {lanes.map((lane, i) => {
-          const y = padding + i * laneHeight + laneHeight / 2;
-          const color = getSourceColor(lane.source);
-          return (
-            <g key={lane.source}>
-              <line
-                x1={0}
-                y1={y}
-                x2={width}
-                y2={y}
-                stroke="var(--ds-border)"
-                strokeWidth={0.5}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      {lanes.map((lane) => {
+        const color = getSourceColor(lane.source);
+        return (
+          <div key={lane.source} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {/* Source label */}
+            <span
+              className="font-mono"
+              style={{
+                fontSize: '10px',
+                color: 'var(--ds-tertiary)',
+                width: '64px',
+                flexShrink: 0,
+                textAlign: 'right',
+                textTransform: 'capitalize',
+              }}
+            >
+              {lane.source}
+            </span>
+
+            {/* Track */}
+            <div
+              style={{
+                flex: 1,
+                position: 'relative',
+                height: '16px',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
+              {/* Thin baseline */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  height: '1px',
+                  background: 'var(--ds-border)',
+                }}
               />
+              {/* Event dots */}
               {lane.times.map((t, j) => {
-                const x = ((t - startMs) / range) * width;
+                const pct = ((t - startMs) / range) * 100;
                 return (
-                  <circle
+                  <div
                     key={j}
-                    cx={x}
-                    cy={y}
-                    r={1.5}
-                    fill={color}
-                    opacity={0.9}
-                  >
-                    <title>
-                      {lane.source} - {new Date(t).toLocaleDateString()}
-                    </title>
-                  </circle>
+                    title={`${lane.source} - ${new Date(t).toLocaleDateString()}`}
+                    style={{
+                      position: 'absolute',
+                      left: `${pct}%`,
+                      width: '5px',
+                      height: '5px',
+                      borderRadius: '50%',
+                      background: color,
+                      transform: 'translateX(-50%)',
+                      opacity: 0.9,
+                    }}
+                  />
                 );
               })}
-              <text
-                x={1}
-                y={y - 4}
-                fill="var(--ds-tertiary)"
-                fontSize={3}
-                fontFamily="var(--font-mono)"
-              >
-                {lane.source}
-              </text>
-            </g>
-          );
-        })}
-      </svg>
+            </div>
+
+            {/* Count */}
+            <span
+              className="font-mono"
+              style={{
+                fontSize: '10px',
+                color: 'var(--ds-tertiary)',
+                width: '20px',
+                flexShrink: 0,
+                textAlign: 'right',
+              }}
+            >
+              {lane.times.length}
+            </span>
+          </div>
+        );
+      })}
+
+      {/* Date range */}
       <div
-        className="flex justify-between font-mono"
-        style={{ fontSize: '10px', color: 'var(--ds-tertiary)', marginTop: '4px' }}
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          paddingLeft: '72px',
+          paddingRight: '28px',
+        }}
       >
-        <span>{startLabel}</span>
-        <span>{endLabel}</span>
+        <span className="font-mono" style={{ fontSize: '9px', color: 'var(--ds-tertiary)', opacity: 0.6 }}>
+          {startLabel}
+        </span>
+        <span className="font-mono" style={{ fontSize: '9px', color: 'var(--ds-tertiary)', opacity: 0.6 }}>
+          {endLabel}
+        </span>
       </div>
     </div>
   );

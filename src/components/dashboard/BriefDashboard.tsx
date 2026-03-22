@@ -8,44 +8,58 @@ interface BriefDashboardProps {
   result: PipelineResult;
 }
 
+/**
+ * Intelligence summary card — compact dashboard inspired by Linear/Vercel.
+ * Three rows: stats, activity timeline, source bar + risk.
+ */
 export function BriefDashboard({ result }: BriefDashboardProps) {
   return (
     <div
-      className="flex flex-col gap-4 rounded-lg"
       style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: '12px',
         background: 'var(--card-bg)',
         border: '1px solid var(--ds-border)',
-        padding: '16px',
+        borderRadius: '8px',
+        padding: '14px 16px',
         marginBottom: '24px',
       }}
     >
-      <p
-        className="font-mono"
-        style={{
-          fontSize: '10px',
-          color: 'var(--ds-tertiary)',
-          letterSpacing: '0.1em',
-          textTransform: 'uppercase',
-        }}
-      >
-        Intelligence Summary
-      </p>
-
-      {/* Row 1: Activity Timeline */}
-      <ActivityTimeline result={result} />
-
-      {/* Row 2: Risk Heatmap + Source Radar */}
-      <div className="flex gap-4" style={{ alignItems: 'flex-start' }}>
-        <div style={{ flex: 1 }}>
-          <RiskHeatmap result={result} />
-        </div>
-        <div style={{ flexShrink: 0 }}>
-          <SourceRadar result={result} />
-        </div>
+      {/* Header + Stats */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span
+          className="font-mono"
+          style={{
+            fontSize: '10px',
+            color: 'var(--ds-tertiary)',
+            letterSpacing: '0.08em',
+            textTransform: 'uppercase',
+          }}
+        >
+          Intelligence Summary
+        </span>
       </div>
 
-      {/* Row 3: Stats Strip */}
+      {/* Stats */}
       <StatsStrip result={result} />
+
+      {/* Divider */}
+      <div style={{ height: '1px', background: 'var(--ds-border)' }} />
+
+      {/* Activity Timeline */}
+      <ActivityTimeline result={result} />
+
+      {/* Divider */}
+      <div style={{ height: '1px', background: 'var(--ds-border)' }} />
+
+      {/* Bottom row: Source distribution + Contradictions */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px' }}>
+        <div style={{ flex: 1 }}>
+          <SourceRadar result={result} />
+        </div>
+        <RiskHeatmap result={result} />
+      </div>
     </div>
   );
 }
