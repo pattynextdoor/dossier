@@ -2435,6 +2435,7 @@
     const mat = new THREE.ShaderMaterial({
       uniforms: {
         uProgress:   { value: 0 },
+        uSurge:      { value: 0 },
         uTime:       { value: 0 },
         uPixelRatio: { value: renderer.getPixelRatio() }
       },
@@ -2444,6 +2445,7 @@
         attribute vec3 aColor;
         attribute float aSize;
         uniform float uProgress;
+        uniform float uSurge;
         uniform float uTime;
         uniform float uPixelRatio;
         varying vec3 vColor;
@@ -2515,14 +2517,25 @@
           pos.y += snoise(vec3(pos.yz * 1.5, slow + 50.0)) * noiseStr;
           pos.z += snoise(vec3(pos.zx * 1.5, slow + 100.0)) * noiseStr;
 
+          // --- Surge: collapse all particles to wormhole center ---
+          if (uSurge > 0.0) {
+            float s = uSurge;
+            // Pull toward center with easing
+            pos = mix(pos, ctr, s * s);
+          }
+
           // Subtle glow increase as wormhole forms
           float wormT = smoothstep(0.5, 1.0, p);
+
+          // Surge brightens particles then fades them
+          float surgeBright = uSurge > 0.0 ? (1.0 + uSurge * 2.0) * (1.0 - smoothstep(0.7, 1.0, uSurge)) : 1.0;
 
           vColor = aColor;
           vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
           float depth = -mvPos.z;
-          vAlpha = smoothstep(18.0, 3.0, depth) * (0.85 + wormT * 0.3);
-          gl_PointSize = aSize * uPixelRatio * (1.0 + wormT * 0.2) * (5.0 / depth);
+          vAlpha = smoothstep(18.0, 3.0, depth) * (0.85 + wormT * 0.3) * surgeBright;
+          float surgeSize = uSurge > 0.0 ? mix(1.0, 0.3, uSurge) : 1.0;
+          gl_PointSize = aSize * uPixelRatio * (1.0 + wormT * 0.2) * surgeSize * (5.0 / depth);
           gl_Position = projectionMatrix * mvPos;
         }
       `,
@@ -2760,6 +2773,9 @@
     // =========================================================
     const clock = new THREE.Clock();
     let animId;
+    let surgeValue = 0;
+    let surgeStartTime = -1;
+    const SURGE_DURATION = 1.8; // seconds
 
     function animate() {
       animId = requestAnimationFrame(animate);
@@ -2776,14 +2792,32 @@
         currentProgress += (progressTarget - currentProgress) * 0.05;
       }
 
+      // Surge: trigger when progress hits 98%, ramp over SURGE_DURATION
+      if (currentProgress >= 0.98 && surgeStartTime < 0) {
+        surgeStartTime = elapsed;
+      } else if (currentProgress < 0.95) {
+        surgeStartTime = -1;
+        surgeValue = 0;
+      }
+
+      if (surgeStartTime >= 0) {
+        const t = Math.min(1, (elapsed - surgeStartTime) / SURGE_DURATION);
+        surgeValue = t * t; // ease-in for acceleration feel
+      }
+
+      mat.uniforms.uSurge.value = surgeValue;
+
       // Radial discs + bloom during synthesis
       const wormT = Math.max(0, (currentProgress - 0.5) / 0.5);
-      // Discs fade in with particles
-      topDiscMat.uniforms.uOpacity.value = wormT * 0.07;
-      botDiscMat.uniforms.uOpacity.value = wormT * 0.07;
+      // Discs fade in with particles, fade out during surge
+      const discFade = 1 - surgeValue;
+      topDiscMat.uniforms.uOpacity.value = wormT * 0.07 * discFade;
+      botDiscMat.uniforms.uOpacity.value = wormT * 0.07 * discFade;
       topDiscMat.uniforms.uTime.value = elapsed;
       botDiscMat.uniforms.uTime.value = elapsed;
-      bloomPass.strength = 0.5 + wormT * 0.4;
+      // Bloom ramps during wormhole, surges bright then dims at collapse
+      const surgeBloom = surgeValue > 0 ? surgeValue * 1.5 * (1 - surgeValue * 0.6) : 0;
+      bloomPass.strength = 0.5 + wormT * 0.4 + surgeBloom;
 
       mat.uniforms.uProgress.value = currentProgress;
       mat.uniforms.uTime.value = elapsed;
