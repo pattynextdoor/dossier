@@ -45,7 +45,7 @@ export function SectionNav({ sections }: SectionNavProps) {
       className="hidden xl:flex flex-col gap-1 fixed"
       style={{
         top: '80px',
-        left: 'max(16px, calc(50% - 480px))',
+        left: 'max(64px, calc(50% + 24px - 480px))',
         width: '120px',
       }}
     >

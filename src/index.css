@@ -170,17 +170,6 @@ body::before {
   border-color: var(--badge-color, rgba(237, 237, 237, 0.1));
 }
 
-/* Action bar button — glow underneath on hover. */
-.brief-action-btn {
-  transition: background 0.15s ease, box-shadow 0.2s ease;
-}
-.brief-action-btn:hover {
-  box-shadow: 0 0 14px -4px rgba(237, 237, 237, 0.15);
-}
-.brief-action-btn-primary:hover {
-  box-shadow: 0 0 20px -4px rgba(237, 237, 237, 0.3);
-}
-
 /* Rail icon buttons */
 .rail-btn {
   transition: color 0.15s ease, background 0.15s ease;
