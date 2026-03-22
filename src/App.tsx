@@ -4,6 +4,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { BriefView } from "./components/BriefView";
 import { ActionBar } from "./components/ActionBar";
 import { SettingsPage } from "./components/SettingsPage";
+import { AnalyticsPage } from "./components/analytics";
 
 export function App() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -25,6 +26,10 @@ export function App() {
         e.preventDefault();
         navigate("/settings");
       }
+      if (e.metaKey && e.shiftKey && e.key === "a") {
+        e.preventDefault();
+        navigate("/analytics");
+      }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
@@ -39,6 +44,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<BriefView onCompile={openPalette} />} />
         <Route path="/settings" element={<SettingsPage />} />
+        <Route path="/analytics" element={<AnalyticsPage />} />
         <Route path="/brief/:ticketId" element={<BriefView onCompile={openPalette} />} />
       </Routes>
       {/* Home page gets a basic ActionBar; brief pages render their own with data */}
