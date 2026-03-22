@@ -236,6 +236,19 @@ function createCircleTexture(): THREE.Texture {
   return texture;
 }
 
+// --- Easing for smooth progress transitions ---
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+// --- Map source bands to connector source types ---
+const BAND_SOURCES: Record<number, string[]> = {
+  1: ['granola'],
+  2: ['jira', 'confluence'],
+  3: ['linear', 'github'],
+  4: ['slack'],
+};
+
 // --- Inner scene component ---
 interface ConstellationSceneProps {
   mousePos: React.RefObject<{ x: number; y: number } | null>;
@@ -247,8 +260,8 @@ interface ConstellationSceneProps {
 function ConstellationScene({
   mousePos,
   mode,
-  progress: _progress,
-  activeSources: _activeSources,
+  progress,
+  activeSources,
 }: ConstellationSceneProps) {
   const pointsRef = useRef<THREE.Points>(null);
   const { viewport } = useThree();
@@ -287,6 +300,93 @@ function ConstellationScene({
     const t = elapsed.current;
     const pos = data.positions;
     const base = data.basePositions;
+    const cols = data.colors;
+    const baseCols = data.baseColors;
+
+    // --- LOADING MODE ---
+    if (mode === 'loading') {
+      const easedProgress = easeInOutCubic(Math.min(progress, 1));
+
+      // Dynamic rotation speed: fast when scattered, calm when formed
+      const loadingRotSpeed = THREE.MathUtils.lerp(0.6, 0.15, easedProgress);
+      const loadingRotAngle = loadingRotSpeed * accumulated;
+      const loadingCosR = Math.cos(loadingRotAngle);
+      const loadingSinR = Math.sin(loadingRotAngle);
+
+      // Noise dampening: turbulent when scattered, calm when formed
+      const noiseScale = THREE.MathUtils.lerp(1.5, 0.3, easedProgress);
+
+      for (let i = 0; i < NEBULA_COUNT; i++) {
+        const i3 = i * 3;
+        const ox = data.noiseOffsets[i3];
+        const oy = data.noiseOffsets[i3 + 1];
+        const oz = data.noiseOffsets[i3 + 2];
+
+        // Lerp between scattered and nebula target positions
+        const targetX = data.nebulaPositions[i3];
+        const targetY = data.nebulaPositions[i3 + 1];
+        const targetZ = data.nebulaPositions[i3 + 2];
+        const scatX = data.scatteredPositions[i3];
+        const scatY = data.scatteredPositions[i3 + 1];
+        const scatZ = data.scatteredPositions[i3 + 2];
+
+        let px = THREE.MathUtils.lerp(scatX, targetX, easedProgress);
+        let py = THREE.MathUtils.lerp(scatY, targetY, easedProgress);
+        let pz = THREE.MathUtils.lerp(scatZ, targetZ, easedProgress);
+
+        // Apply noise drift (dampened by progress)
+        px += noise(ox + t * 0.15, oy) * DRIFT_SPEED * noiseScale;
+        py += noise(oy + t * 0.15, oz) * DRIFT_SPEED * noiseScale;
+        pz += noise(oz + t * 0.15, ox) * DRIFT_SPEED * noiseScale * 0.5;
+
+        // Rotate around nebula center (only when partially formed)
+        if (easedProgress > 0.3) {
+          const lx = px - NEBULA_CENTER.x;
+          const lz = pz - NEBULA_CENTER.z;
+          px = lx * loadingCosR - lz * loadingSinR + NEBULA_CENTER.x;
+          pz = lx * loadingSinR + lz * loadingCosR + NEBULA_CENTER.z;
+        }
+
+        pos[i3] = px;
+        pos[i3 + 1] = py;
+        pos[i3 + 2] = pz;
+
+        // COLOR: grey -> brand, activated per source band
+        const band = data.sourceBands[i];
+        const bandSources = BAND_SOURCES[band];
+        const isActive = band === 0
+          ? easedProgress > 0.85  // neutral particles activate late
+          : bandSources?.some((s) => activeSources?.includes(s)) ?? false;
+
+        if (isActive) {
+          const colorProgress = Math.min(1, easedProgress * 1.5);
+          cols[i3] = THREE.MathUtils.lerp(0.15, baseCols[i3], colorProgress);
+          cols[i3 + 1] = THREE.MathUtils.lerp(0.15, baseCols[i3 + 1], colorProgress);
+          cols[i3 + 2] = THREE.MathUtils.lerp(0.15, baseCols[i3 + 2], colorProgress);
+        } else {
+          cols[i3] = 0.12;
+          cols[i3 + 1] = 0.12;
+          cols[i3 + 2] = 0.12;
+        }
+      }
+
+      // Dust particles: same as idle (gentle drift)
+      for (let i = 0; i < DUST_COUNT; i++) {
+        const idx = NEBULA_COUNT + i;
+        const i3 = idx * 3;
+        const ox = data.noiseOffsets[i3];
+        const oy = data.noiseOffsets[i3 + 1];
+        const oz = data.noiseOffsets[i3 + 2];
+        pos[i3] += noise(ox + t * 0.1, oy) * 0.008;
+        pos[i3 + 1] += noise(oy + t * 0.1, oz) * 0.008;
+        pos[i3] += (base[i3] - pos[i3]) * 0.001;
+        pos[i3 + 1] += (base[i3 + 1] - pos[i3 + 1]) * 0.001;
+      }
+
+      pointsRef.current.geometry.attributes.position.needsUpdate = true;
+      pointsRef.current.geometry.attributes.color.needsUpdate = true;
+      return; // Skip idle animation
+    }
 
     // Convert mouse to world coords
     let mx = 0, my = 0;
@@ -367,8 +467,6 @@ function ConstellationScene({
 
     // Depth dimming: dim particles further from camera (higher Z = further back)
     // Nebula Z range is roughly NEBULA_CENTER.z ± NEBULA_RADIUS
-    const cols = data.colors;
-    const baseCols = data.baseColors;
     for (let i = 0; i < NEBULA_COUNT; i++) {
       const i3 = i * 3;
       // Local Z relative to nebula center, normalized to -1..1
