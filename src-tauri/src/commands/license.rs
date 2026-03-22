@@ -218,6 +218,54 @@ pub fn activate_license_impl(
 }
 
 // ---------------------------------------------------------------------------
+// License refresh
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Deserialize)]
+struct RefreshResponse {
+    key: Option<String>,
+    #[allow(dead_code)]
+    tier: Option<String>,
+}
+
+pub async fn refresh_license_impl(
+    db: &Mutex<rusqlite::Connection>,
+) -> Result<LicenseInfo, String> {
+    let current = resolve_tier(db)?;
+    let key = match &current.key {
+        Some(k) if !k.is_empty() => k.clone(),
+        _ => return Ok(current),
+    };
+
+    let client = reqwest::Client::new();
+    let response = client
+        .post(REFRESH_URL)
+        .json(&serde_json::json!({ "key": key }))
+        .send()
+        .await
+        .map_err(|e| format!("Refresh request failed: {}", e))?;
+
+    if !response.status().is_success() {
+        return Err(format!("Refresh server returned {}", response.status()));
+    }
+
+    let body: RefreshResponse = response
+        .json()
+        .await
+        .map_err(|e| format!("Invalid refresh response: {}", e))?;
+
+    match body.key {
+        Some(new_key) => activate_license_impl(db, &new_key),
+        None => {
+            let conn = db.lock().map_err(|e| e.to_string())?;
+            conn.execute("DELETE FROM settings WHERE key = 'license'", [])
+                .map_err(|e| e.to_string())?;
+            Ok(LicenseInfo::default())
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Tauri command wrappers
 // ---------------------------------------------------------------------------
 
@@ -251,6 +299,13 @@ pub fn deactivate_license(
     conn.execute("DELETE FROM settings WHERE key = 'license'", [])
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+#[tauri::command]
+pub async fn refresh_license(
+    db: tauri::State<'_, Mutex<rusqlite::Connection>>,
+) -> Result<LicenseInfo, String> {
+    refresh_license_impl(&db).await
 }
 
 // ---------------------------------------------------------------------------

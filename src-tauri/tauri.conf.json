@@ -28,6 +28,11 @@
       "endpoints": [
         "https://api.usedossier.io/updates/{{target}}/{{current_version}}"
       ]
+    },
+    "deep-link": {
+      "desktop": {
+        "schemes": ["dossier"]
+      }
     }
   },
   "bundle": {

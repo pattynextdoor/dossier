@@ -138,3 +138,7 @@ export async function activateLicense(key: string): Promise<LicenseInfo> {
 export async function deactivateLicense(): Promise<void> {
   return invoke('deactivate_license');
 }
+
+export async function refreshLicense(): Promise<LicenseInfo> {
+  return invoke('refresh_license');
+}

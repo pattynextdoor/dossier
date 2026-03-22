@@ -8,6 +8,7 @@ mod db;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_deep_link::init())
         .invoke_handler(tauri::generate_handler![
             // Connections
             commands::get_connections,
@@ -32,6 +33,7 @@ pub fn run() {
             commands::license::get_license,
             commands::license::activate_license,
             commands::license::deactivate_license,
+            commands::license::refresh_license,
         ])
         .setup(|app| {
             use tauri::Manager;
@@ -45,6 +47,49 @@ pub fn run() {
             // Store the connection as managed state so Tauri commands can access it
             // via State<Mutex<Connection>>.
             app.manage(Mutex::new(conn));
+
+            // Deep link handler for license activation (dossier://activate?key=...)
+            // The actual activation is performed by the frontend calling activate_license
+            // after detecting the deep link URL. This handler logs receipt for diagnostics.
+            #[cfg(desktop)]
+            {
+                use tauri_plugin_deep_link::DeepLinkExt;
+                app.deep_link().on_open_url(|event| {
+                    for url in event.urls() {
+                        if url.scheme() == "dossier" && url.host_str() == Some("activate") {
+                            eprintln!("[license] deep-link activation URL received");
+                        }
+                    }
+                });
+            }
+
+            // Background license refresh on startup (if stale — older than 24h)
+            {
+                let app_handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    let db = app_handle.state::<Mutex<rusqlite::Connection>>();
+                    let should_refresh = {
+                        let info = commands::license::resolve_tier(&db)
+                            .unwrap_or_default();
+                        match &info.last_refreshed {
+                            Some(ts) => {
+                                chrono::DateTime::parse_from_rfc3339(ts)
+                                    .map(|dt| {
+                                        chrono::Utc::now()
+                                            .signed_duration_since(dt)
+                                            .num_hours()
+                                            >= 24
+                                    })
+                                    .unwrap_or(true)
+                            }
+                            None => info.key.is_some(),
+                        }
+                    };
+                    if should_refresh {
+                        let _ = commands::license::refresh_license_impl(&db).await;
+                    }
+                });
+            }
 
             Ok(())
         })
