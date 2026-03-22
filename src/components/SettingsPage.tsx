@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronDown, ChevronRight, ExternalLink } from "lucide-react";
 import { getSetting, setSetting } from "@/lib/ipc";
 
 // ---------------------------------------------------------------------------
@@ -694,26 +693,8 @@ function ApiKeySection() {
 // ---------------------------------------------------------------------------
 
 export function SettingsPage() {
-  const navigate = useNavigate();
-
   return (
     <div className="mx-auto" style={{ maxWidth: "640px", padding: "64px 24px" }}>
-      <button
-        onClick={() => navigate("/")}
-        className="flex items-center gap-1.5 mb-8 transition-opacity hover:opacity-80"
-        style={{
-          color: "var(--ds-secondary)",
-          fontSize: "13px",
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          padding: 0,
-        }}
-      >
-        <ArrowLeft size={14} />
-        <span>Back</span>
-      </button>
-
       <ApiKeySection />
 
       <h1 className="mb-6" style={{ fontSize: "18px", fontWeight: 600, color: "var(--ds-primary)" }}>

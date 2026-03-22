@@ -3,15 +3,11 @@ import { useBrief } from "@/hooks/use-brief";
 import { DEMO_TICKET_ID } from "@/lib/demo-scenario";
 import { BriefLoading } from "./BriefLoading";
 import { BriefContent } from "./BriefContent";
-import { ActionBar } from "./ActionBar";
+import { BriefToolbar } from "./BriefToolbar";
 import { ParticleConstellation } from "./ParticleConstellation";
 import { RecentBriefs } from "./RecentBriefs";
 
-interface BriefViewProps {
-  onCompile: () => void;
-}
-
-export function BriefView({ onCompile }: BriefViewProps) {
+export function BriefView() {
   const { ticketId } = useParams<{ ticketId: string }>();
   const navigate = useNavigate();
   const { status, result, stage, sources, error, retry } = useBrief(ticketId);
@@ -61,9 +57,8 @@ export function BriefView({ onCompile }: BriefViewProps) {
 
   if (status === "loading") {
     return (
-      <div className="mx-auto" style={{ maxWidth: "720px", padding: "64px 24px 140px" }}>
+      <div className="mx-auto" style={{ maxWidth: "720px", padding: "64px 24px 24px" }}>
         <BriefLoading ticketId={ticketId} stage={stage} sources={sources} />
-        <ActionBar onCompile={onCompile} ticketId={ticketId} />
       </div>
     );
   }
@@ -98,16 +93,15 @@ export function BriefView({ onCompile }: BriefViewProps) {
             Try again
           </button>
         </div>
-        <ActionBar onCompile={onCompile} ticketId={ticketId} />
       </div>
     );
   }
 
   if (status === "complete" && result) {
     return (
-      <div className="mx-auto" style={{ maxWidth: "720px", padding: "64px 24px 140px" }}>
+      <div className="mx-auto" style={{ maxWidth: "720px", padding: "64px 24px 24px" }}>
+        <BriefToolbar result={result} ticketId={ticketId} onRegenerate={retry} />
         <BriefContent ticketId={ticketId} result={result} />
-        <ActionBar onCompile={onCompile} onRegenerate={retry} briefResult={result} ticketId={ticketId} />
       </div>
     );
   }

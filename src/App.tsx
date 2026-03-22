@@ -1,18 +1,14 @@
 import { useState, useEffect } from "react";
-import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
+import { Routes, Route, useNavigate } from "react-router-dom";
 import { CommandPalette } from "./components/CommandPalette";
 import { BriefView } from "./components/BriefView";
-import { ActionBar } from "./components/ActionBar";
+import { AppRail } from "./components/AppRail";
 import { SettingsPage } from "./components/SettingsPage";
 import { AnalyticsPage } from "./components/analytics";
 
 export function App() {
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const navigate = useNavigate();
-  const location = useLocation();
-
-  const isSettingsPage = location.pathname === "/settings";
-  const isBriefPage = location.pathname.startsWith("/brief/");
 
   const openPalette = () => setCommandPaletteOpen(true);
 
@@ -41,16 +37,15 @@ export function App() {
         open={commandPaletteOpen}
         onOpenChange={setCommandPaletteOpen}
       />
-      <Routes>
-        <Route path="/" element={<BriefView onCompile={openPalette} />} />
-        <Route path="/settings" element={<SettingsPage />} />
-        <Route path="/analytics" element={<AnalyticsPage />} />
-        <Route path="/brief/:ticketId" element={<BriefView onCompile={openPalette} />} />
-      </Routes>
-      {/* Home page gets a basic ActionBar; brief pages render their own with data */}
-      {!isSettingsPage && !isBriefPage && (
-        <ActionBar onCompile={openPalette} />
-      )}
+      <AppRail onNewBrief={openPalette} />
+      <div style={{ marginLeft: '48px', minHeight: '100vh' }}>
+        <Routes>
+          <Route path="/" element={<BriefView />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/analytics" element={<AnalyticsPage />} />
+          <Route path="/brief/:ticketId" element={<BriefView />} />
+        </Routes>
+      </div>
     </>
   );
 }

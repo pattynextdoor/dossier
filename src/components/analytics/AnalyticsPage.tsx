@@ -50,7 +50,7 @@ export function AnalyticsPage() {
   }
 
   return (
-    <div style={{ maxWidth: '960px', margin: '0 auto', padding: '48px 24px 140px' }}>
+    <div style={{ maxWidth: '960px', margin: '0 auto', padding: '48px 24px 24px' }}>
       <p
         className="font-mono"
         style={{
