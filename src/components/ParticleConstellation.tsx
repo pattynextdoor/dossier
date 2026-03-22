@@ -76,6 +76,12 @@ function randomInSphere(radius: number): [number, number, number] {
 // --- Data structures ---
 const TOTAL_POINTS = NEBULA_COUNT + DUST_COUNT;
 
+interface ParticleConstellationProps {
+  mode?: 'idle' | 'loading';
+  progress?: number;          // 0-1
+  activeSources?: string[];   // source types whose color bands should activate
+}
+
 interface SceneData {
   positions: Float32Array;
   basePositions: Float32Array;
@@ -83,6 +89,9 @@ interface SceneData {
   baseColors: Float32Array;  // original colors before depth dimming
   sizes: Float32Array;
   noiseOffsets: Float32Array;
+  scatteredPositions: Float32Array;   // random viewport-wide positions
+  nebulaPositions: Float32Array;      // target nebula sphere positions
+  sourceBands: Uint8Array;            // which source band (0=neutral, 1=amber/granola, 2=blue/jira, 3=purple/linear, 4=pink/slack)
 }
 
 function initScene(): SceneData {
@@ -91,6 +100,9 @@ function initScene(): SceneData {
   const colors = new Float32Array(TOTAL_POINTS * 3);
   const sizes = new Float32Array(TOTAL_POINTS);
   const noiseOffsets = new Float32Array(TOTAL_POINTS * 3);
+  const scatteredPositions = new Float32Array(TOTAL_POINTS * 3);
+  const nebulaPositions = new Float32Array(TOTAL_POINTS * 3);
+  const sourceBands = new Uint8Array(TOTAL_POINTS);
 
   let idx = 0;
 
@@ -108,6 +120,16 @@ function initScene(): SceneData {
     basePositions[i3 + 1] = y;
     basePositions[i3 + 2] = z;
 
+    // Store nebula target positions (where particles coalesce to)
+    nebulaPositions[i3] = x;
+    nebulaPositions[i3 + 1] = y;
+    nebulaPositions[i3 + 2] = z;
+
+    // Scattered positions: spread across viewport for loading start state
+    scatteredPositions[i3] = (Math.random() - 0.5) * 36;
+    scatteredPositions[i3 + 1] = (Math.random() - 0.5) * 24;
+    scatteredPositions[i3 + 2] = (Math.random() - 0.5) * 8;
+
     const dist = Math.sqrt(sx * sx + sy * sy + sz * sz) / NEBULA_RADIUS;
     const intensity = THREE.MathUtils.lerp(0.7, 0.15, dist);
 
@@ -115,20 +137,27 @@ function initScene(): SceneData {
     // Top: neutral → amber → blue → purple → pink at bottom
     const latitude = sy / NEBULA_RADIUS; // -1 (bottom) to 1 (top)
     let brandColor: THREE.Color | null = null;
+    let band = 0;
 
     if (latitude > 0.3 && Math.random() < 0.3) {
-      // Upper band: amber
+      // Upper band: amber (Granola)
       brandColor = new THREE.Color("#F59E0B");
+      band = 1;
     } else if (latitude > -0.1 && latitude <= 0.3 && Math.random() < 0.35) {
-      // Mid-upper: blue
+      // Mid-upper: blue (Jira)
       brandColor = new THREE.Color(Math.random() < 0.5 ? "#4c9aff" : "#1868DB");
+      band = 2;
     } else if (latitude > -0.5 && latitude <= -0.1 && Math.random() < 0.35) {
-      // Mid-lower: purple
+      // Mid-lower: purple (Linear)
       brandColor = new THREE.Color("#5E6AD2");
+      band = 3;
     } else if (latitude <= -0.5 && Math.random() < 0.4) {
-      // Bottom band: pink
+      // Bottom band: pink (Slack)
       brandColor = new THREE.Color("#E01E5A");
+      band = 4;
     }
+
+    sourceBands[idx] = band;
 
     if (brandColor) {
       colors[i3] = brandColor.r * intensity;
@@ -162,6 +191,15 @@ function initScene(): SceneData {
     basePositions[i3 + 1] = y;
     basePositions[i3 + 2] = z;
 
+    // Dust particles don't coalesce — same position for both states
+    scatteredPositions[i3] = x;
+    scatteredPositions[i3 + 1] = y;
+    scatteredPositions[i3 + 2] = z;
+    nebulaPositions[i3] = x;
+    nebulaPositions[i3 + 1] = y;
+    nebulaPositions[i3 + 2] = z;
+    sourceBands[idx] = 0;
+
     const grey = THREE.MathUtils.randFloat(0.12, 0.25);
     colors[i3] = grey;
     colors[i3 + 1] = grey;
@@ -176,7 +214,7 @@ function initScene(): SceneData {
   // Copy colors as base reference for depth dimming
   const baseColors = new Float32Array(colors);
 
-  return { positions, basePositions, colors, baseColors, sizes, noiseOffsets };
+  return { positions, basePositions, colors, baseColors, sizes, noiseOffsets, scatteredPositions, nebulaPositions, sourceBands };
 }
 
 // --- Generate a circular particle texture ---
@@ -199,17 +237,33 @@ function createCircleTexture(): THREE.Texture {
 }
 
 // --- Inner scene component ---
+interface ConstellationSceneProps {
+  mousePos: React.RefObject<{ x: number; y: number } | null>;
+  mode: 'idle' | 'loading';
+  progress: number;
+  activeSources?: string[];
+}
+
 function ConstellationScene({
   mousePos,
-}: {
-  mousePos: React.RefObject<{ x: number; y: number } | null>;
-}) {
+  mode,
+  progress: _progress,
+  activeSources: _activeSources,
+}: ConstellationSceneProps) {
   const pointsRef = useRef<THREE.Points>(null);
   const { viewport } = useThree();
 
   const noise = useMemo(() => createNoise(), []);
   const data = useMemo(() => initScene(), []);
   const circleMap = useMemo(() => createCircleTexture(), []);
+
+  // In loading mode, start particles at scattered positions
+  const initialized = useRef(false);
+  if (!initialized.current && mode === 'loading') {
+    data.positions.set(data.scatteredPositions);
+    data.basePositions.set(data.scatteredPositions);
+    initialized.current = true;
+  }
   const elapsed = useRef(0);
   const frameDelta = useRef(0);
 
@@ -358,7 +412,7 @@ function ConstellationScene({
 }
 
 // --- Exported wrapper ---
-export function ParticleConstellation() {
+export function ParticleConstellation({ mode = 'idle', progress = 1, activeSources }: ParticleConstellationProps) {
   const mousePos = useRef<{ x: number; y: number } | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -394,7 +448,7 @@ export function ParticleConstellation() {
         gl={{ antialias: false, alpha: true }}
         style={{ pointerEvents: "none" }}
       >
-        <ConstellationScene mousePos={mousePos} />
+        <ConstellationScene mousePos={mousePos} mode={mode} progress={progress} activeSources={activeSources} />
       </Canvas>
     </div>
   );
