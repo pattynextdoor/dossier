@@ -3,40 +3,31 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 
 // --- Constants ---
-const PARTICLE_COUNT = 90;
-const BOUNDS = { x: 16, y: 10, z: 6 };
-const CONNECTION_DISTANCE = 2.8;
-const CONNECTION_DISTANCE_SQ = CONNECTION_DISTANCE * CONNECTION_DISTANCE;
-const CONNECTION_OPACITY = 0.1;
-const MOUSE_RADIUS = 3;
-const MOUSE_FORCE = 0.015;
-const DRIFT_SPEED = 0.08;
+
+// Nebula cloud: dense sphere positioned above the CTA text
+const NEBULA_COUNT = 1500;
+const NEBULA_RADIUS = 2.8;
+const NEBULA_CENTER = { x: 0, y: 3.5, z: 0 };
+
+// Ambient dust: scattered background particles across the full viewport
+const DUST_COUNT = 60;
+const DUST_BOUNDS = { x: 18, y: 12 };
+
+const MOUSE_RADIUS = 4;
+const MOUSE_FORCE = 0.02;
+const DRIFT_SPEED = 0.03;
 const FPS_CAP = 30;
 const FRAME_INTERVAL = 1 / FPS_CAP;
 
-// Source brand colors + neutrals
-const SOURCE_COLORS = [
-  "#4c9aff", // Jira
-  "#E01E5A", // Slack
-  "#1868DB", // Confluence
-  "#EDEDED", // GitHub
-  "#F59E0B", // Granola
-  "#5E6AD2", // Linear
-];
 
-const NEUTRAL_RANGE = { min: 0x55, max: 0x88 };
-
-// --- Simple 2D Perlin noise (no external dependency) ---
-// Uses a permutation table and gradient-based interpolation.
+// --- Simple 2D Perlin noise ---
 function createNoise() {
   const perm = new Uint8Array(512);
   for (let i = 0; i < 256; i++) perm[i] = i;
-  // Fisher-Yates shuffle the first 256 entries
   for (let i = 255; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [perm[i], perm[j]] = [perm[j], perm[i]];
   }
-  // Mirror to avoid index wrapping
   for (let i = 0; i < 256; i++) perm[i + 256] = perm[i];
 
   function fade(t: number) {
@@ -71,137 +62,180 @@ function createNoise() {
   };
 }
 
-// --- Particle data initialization ---
-interface ParticleData {
-  positions: Float32Array;
-  colors: THREE.Color[];
-  luminances: number[]; // pre-computed for connection line brightness comparison
-  sizes: number[];
-  noiseOffsets: Float32Array; // 3 per particle (ox, oy, oz)
+// --- Random point inside a sphere (uniform distribution) ---
+function randomInSphere(radius: number): [number, number, number] {
+  let x, y, z;
+  do {
+    x = (Math.random() * 2 - 1);
+    y = (Math.random() * 2 - 1);
+    z = (Math.random() * 2 - 1);
+  } while (x * x + y * y + z * z > 1);
+  return [x * radius, y * radius, z * radius];
 }
 
-function initParticles(): ParticleData {
-  const positions = new Float32Array(PARTICLE_COUNT * 3);
-  const colors: THREE.Color[] = [];
-  const luminances: number[] = [];
-  const sizes: number[] = [];
-  const noiseOffsets = new Float32Array(PARTICLE_COUNT * 3);
+// --- Data structures ---
+const TOTAL_POINTS = NEBULA_COUNT + DUST_COUNT;
 
-  const hslTemp = { h: 0, s: 0, l: 0 };
+interface SceneData {
+  positions: Float32Array;
+  basePositions: Float32Array;
+  colors: Float32Array;
+  baseColors: Float32Array;  // original colors before depth dimming
+  sizes: Float32Array;
+  noiseOffsets: Float32Array;
+}
 
-  for (let i = 0; i < PARTICLE_COUNT; i++) {
-    const i3 = i * 3;
-    // Scatter particles randomly within bounds
-    positions[i3] = (Math.random() - 0.5) * BOUNDS.x * 2;
-    positions[i3 + 1] = (Math.random() - 0.5) * BOUNDS.y * 2;
-    positions[i3 + 2] = (Math.random() - 0.5) * BOUNDS.z * 2;
+function initScene(): SceneData {
+  const positions = new Float32Array(TOTAL_POINTS * 3);
+  const basePositions = new Float32Array(TOTAL_POINTS * 3);
+  const colors = new Float32Array(TOTAL_POINTS * 3);
+  const sizes = new Float32Array(TOTAL_POINTS);
+  const noiseOffsets = new Float32Array(TOTAL_POINTS * 3);
 
-    // ~40% source brand color, ~60% neutral gray
-    let color: THREE.Color;
-    if (Math.random() < 0.4) {
-      const brandColor =
-        SOURCE_COLORS[Math.floor(Math.random() * SOURCE_COLORS.length)];
-      color = new THREE.Color(brandColor);
-    } else {
-      const grey =
-        THREE.MathUtils.randInt(NEUTRAL_RANGE.min, NEUTRAL_RANGE.max) / 255;
-      color = new THREE.Color(grey, grey, grey);
+  let idx = 0;
+
+  // --- Nebula particles: dense sphere with core concentration ---
+  for (let i = 0; i < NEBULA_COUNT; i++, idx++) {
+    const i3 = idx * 3;
+    const [sx, sy, sz] = randomInSphere(NEBULA_RADIUS);
+    const x = sx + NEBULA_CENTER.x;
+    const y = sy + NEBULA_CENTER.y;
+    const z = sz + NEBULA_CENTER.z;
+    positions[i3] = x;
+    positions[i3 + 1] = y;
+    positions[i3 + 2] = z;
+    basePositions[i3] = x;
+    basePositions[i3 + 1] = y;
+    basePositions[i3 + 2] = z;
+
+    const dist = Math.sqrt(sx * sx + sy * sy + sz * sz) / NEBULA_RADIUS;
+    const intensity = THREE.MathUtils.lerp(0.7, 0.15, dist);
+
+    // Colors layered by latitude (Y position within sphere, -1 to 1)
+    // Top: neutral → amber → blue → purple → pink at bottom
+    const latitude = sy / NEBULA_RADIUS; // -1 (bottom) to 1 (top)
+    let brandColor: THREE.Color | null = null;
+
+    if (latitude > 0.3 && Math.random() < 0.3) {
+      // Upper band: amber
+      brandColor = new THREE.Color("#F59E0B");
+    } else if (latitude > -0.1 && latitude <= 0.3 && Math.random() < 0.35) {
+      // Mid-upper: blue
+      brandColor = new THREE.Color(Math.random() < 0.5 ? "#4c9aff" : "#1868DB");
+    } else if (latitude > -0.5 && latitude <= -0.1 && Math.random() < 0.35) {
+      // Mid-lower: purple
+      brandColor = new THREE.Color("#5E6AD2");
+    } else if (latitude <= -0.5 && Math.random() < 0.4) {
+      // Bottom band: pink
+      brandColor = new THREE.Color("#E01E5A");
     }
-    colors.push(color);
-    color.getHSL(hslTemp);
-    luminances.push(hslTemp.l);
 
-    // Randomized sphere radius (scaled up later via instance matrix)
-    sizes.push(THREE.MathUtils.randFloat(0.03, 0.06));
+    if (brandColor) {
+      colors[i3] = brandColor.r * intensity;
+      colors[i3 + 1] = brandColor.g * intensity;
+      colors[i3 + 2] = brandColor.b * intensity;
+    } else {
+      const brightness = THREE.MathUtils.lerp(0.4, 0.06, dist);
+      colors[i3] = brightness;
+      colors[i3 + 1] = brightness;
+      colors[i3 + 2] = brightness;
+    }
 
-    // Unique noise offsets so each particle drifts independently
+    // Core particles larger, edge particles tiny — creates density gradient
+    sizes[idx] = THREE.MathUtils.lerp(2.5, 0.8, dist);
+
     noiseOffsets[i3] = Math.random() * 100;
     noiseOffsets[i3 + 1] = Math.random() * 100;
     noiseOffsets[i3 + 2] = Math.random() * 100;
   }
 
-  return { positions, colors, luminances, sizes, noiseOffsets };
+  // --- Ambient dust ---
+  for (let i = 0; i < DUST_COUNT; i++, idx++) {
+    const i3 = idx * 3;
+    const x = (Math.random() - 0.5) * DUST_BOUNDS.x * 2;
+    const y = (Math.random() - 0.5) * DUST_BOUNDS.y * 2;
+    const z = (Math.random() - 0.5) * 4;
+    positions[i3] = x;
+    positions[i3 + 1] = y;
+    positions[i3 + 2] = z;
+    basePositions[i3] = x;
+    basePositions[i3 + 1] = y;
+    basePositions[i3 + 2] = z;
+
+    const grey = THREE.MathUtils.randFloat(0.12, 0.25);
+    colors[i3] = grey;
+    colors[i3 + 1] = grey;
+    colors[i3 + 2] = grey;
+    sizes[idx] = THREE.MathUtils.randFloat(1.0, 1.5);
+
+    noiseOffsets[i3] = Math.random() * 100;
+    noiseOffsets[i3 + 1] = Math.random() * 100;
+    noiseOffsets[i3 + 2] = Math.random() * 100;
+  }
+
+  // Copy colors as base reference for depth dimming
+  const baseColors = new Float32Array(colors);
+
+  return { positions, basePositions, colors, baseColors, sizes, noiseOffsets };
 }
 
-// --- Wrap particle back into bounds seamlessly ---
-function wrap(val: number, bound: number): number {
-  if (val > bound) return -bound + (val - bound);
-  if (val < -bound) return bound + (val + bound);
-  return val;
+// --- Generate a circular particle texture ---
+function createCircleTexture(): THREE.Texture {
+  const size = 32;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const center = size / 2;
+  const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
+  gradient.addColorStop(0, "rgba(255,255,255,1)");
+  gradient.addColorStop(0.6, "rgba(255,255,255,0.8)");
+  gradient.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
 }
 
-// --- Inner scene component (runs inside R3F Canvas) ---
-// Receives the mouse position ref from the outer wrapper so we can convert
-// screen coords to world-space for the repulsion effect.
+// --- Inner scene component ---
 function ConstellationScene({
   mousePos,
 }: {
   mousePos: React.RefObject<{ x: number; y: number } | null>;
 }) {
-  const meshRef = useRef<THREE.InstancedMesh>(null);
-  const linesRef = useRef<THREE.LineSegments>(null);
+  const pointsRef = useRef<THREE.Points>(null);
   const { viewport } = useThree();
 
   const noise = useMemo(() => createNoise(), []);
-  const data = useMemo(() => initParticles(), []);
-  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const data = useMemo(() => initScene(), []);
+  const circleMap = useMemo(() => createCircleTexture(), []);
   const elapsed = useRef(0);
   const frameDelta = useRef(0);
 
-  // Pre-allocate line geometry buffers (worst case: every pair connected)
-  const maxLines = (PARTICLE_COUNT * (PARTICLE_COUNT - 1)) / 2;
-  const linePositions = useMemo(() => new Float32Array(maxLines * 6), [maxLines]);
-  const lineColors = useMemo(() => new Float32Array(maxLines * 6), [maxLines]);
-
-  // Create stable BufferAttributes once — reused every frame via needsUpdate
-  const linePosAttr = useMemo(() => new THREE.BufferAttribute(linePositions, 3), [linePositions]);
-  const lineColorAttr = useMemo(() => new THREE.BufferAttribute(lineColors, 3), [lineColors]);
-
-  // Check reduced motion preference once on mount
   const prefersReducedMotion = useMemo(
     () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     [],
   );
 
-  // Set initial instance colors and attach line geometry attributes on mount
-  useEffect(() => {
-    if (!meshRef.current) return;
-    data.colors.forEach((color, i) => {
-      meshRef.current!.setColorAt(i, color);
-    });
-    if (meshRef.current.instanceColor) {
-      meshRef.current.instanceColor.needsUpdate = true;
-    }
-  }, [data.colors]);
-
-  useEffect(() => {
-    if (!linesRef.current) return;
-    const geo = linesRef.current.geometry;
-    geo.setAttribute("position", linePosAttr);
-    geo.setAttribute("color", lineColorAttr);
-  }, [linePosAttr, lineColorAttr]);
-
   useFrame((_state, delta) => {
-    if (!meshRef.current || !linesRef.current) return;
+    if (!pointsRef.current) return;
 
-    // 30fps cap — accumulate delta and skip frames until we hit the interval.
-    // This saves GPU on high-refresh-rate displays.
     frameDelta.current += delta;
     if (frameDelta.current < FRAME_INTERVAL) return;
-    // Use accumulated time for consistent drift speed across all refresh rates
     const accumulated = frameDelta.current;
     frameDelta.current = 0;
 
     if (!prefersReducedMotion) {
-      elapsed.current += DRIFT_SPEED * accumulated * 60;
+      elapsed.current += accumulated;
     }
 
     const t = elapsed.current;
     const pos = data.positions;
+    const base = data.basePositions;
 
-    // Convert mouse screen coords to approximate world coords
-    let mx = 0;
-    let my = 0;
+    // Convert mouse to world coords
+    let mx = 0, my = 0;
     let hasMouse = false;
     if (mousePos.current) {
       mx = (mousePos.current.x / window.innerWidth) * 2 - 1;
@@ -211,20 +245,44 @@ function ConstellationScene({
       hasMouse = true;
     }
 
-    // Update particle positions via noise drift + mouse repulsion
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
-      const i3 = i * 3;
-      const ox = data.noiseOffsets[i3];
-      const oy = data.noiseOffsets[i3 + 1];
-      const oz = data.noiseOffsets[i3 + 2];
+    // Slow Y-axis rotation
+    const rotSpeed = 0.15;
+    const rotAngle = prefersReducedMotion ? 0 : rotSpeed * accumulated;
+    const cosR = Math.cos(rotAngle);
+    const sinR = Math.sin(rotAngle);
 
-      if (!prefersReducedMotion) {
-        // Noise-based drift: each axis samples a different pair of noise offsets
-        pos[i3] += noise(ox + t * 0.01, oy) * DRIFT_SPEED * 0.5;
-        pos[i3 + 1] += noise(oy + t * 0.01, oz) * DRIFT_SPEED * 0.5;
-        pos[i3 + 2] += noise(oz + t * 0.01, ox) * DRIFT_SPEED * 0.3;
+    if (!prefersReducedMotion) {
+      // --- Animate nebula ---
+      for (let i = 0; i < NEBULA_COUNT; i++) {
+        const i3 = i * 3;
+        const ox = data.noiseOffsets[i3];
+        const oy = data.noiseOffsets[i3 + 1];
+        const oz = data.noiseOffsets[i3 + 2];
 
-        // Mouse repulsion in XY plane
+        // Rotate around nebula center on Y axis
+        const lx = pos[i3] - NEBULA_CENTER.x;
+        const lz = pos[i3 + 2] - NEBULA_CENTER.z;
+        pos[i3] = lx * cosR - lz * sinR + NEBULA_CENTER.x;
+        pos[i3 + 2] = lx * sinR + lz * cosR + NEBULA_CENTER.z;
+
+        // Noise drift
+        pos[i3] += noise(ox + t * 0.15, oy) * DRIFT_SPEED * 0.3;
+        pos[i3 + 1] += noise(oy + t * 0.15, oz) * DRIFT_SPEED * 0.3;
+        pos[i3 + 2] += noise(oz + t * 0.15, ox) * DRIFT_SPEED * 0.15;
+
+        // Rotate base positions in lockstep
+        const blx = base[i3] - NEBULA_CENTER.x;
+        const blz = base[i3 + 2] - NEBULA_CENTER.z;
+        base[i3] = blx * cosR - blz * sinR + NEBULA_CENTER.x;
+        base[i3 + 2] = blx * sinR + blz * cosR + NEBULA_CENTER.z;
+
+        // Strong tether for tight sphere
+        const tether = 0.04;
+        pos[i3] += (base[i3] - pos[i3]) * tether;
+        pos[i3 + 1] += (base[i3 + 1] - pos[i3 + 1]) * tether;
+        pos[i3 + 2] += (base[i3 + 2] - pos[i3 + 2]) * tether;
+
+        // Mouse repulsion
         if (hasMouse) {
           const dx = pos[i3] - mx;
           const dy = pos[i3 + 1] - my;
@@ -235,98 +293,71 @@ function ConstellationScene({
             pos[i3 + 1] += (dy / dist) * force;
           }
         }
-
-        // Seamless bounds wrapping
-        pos[i3] = wrap(pos[i3], BOUNDS.x);
-        pos[i3 + 1] = wrap(pos[i3 + 1], BOUNDS.y);
-        pos[i3 + 2] = wrap(pos[i3 + 2], BOUNDS.z);
       }
 
-      // Write updated position + scale into the instance matrix
-      dummy.position.set(pos[i3], pos[i3 + 1], pos[i3 + 2]);
-      dummy.scale.setScalar(data.sizes[i] * 20);
-      dummy.updateMatrix();
-      meshRef.current!.setMatrixAt(i, dummy.matrix);
-    }
-    meshRef.current.instanceMatrix.needsUpdate = true;
+      // --- Animate dust ---
+      for (let i = 0; i < DUST_COUNT; i++) {
+        const idx = NEBULA_COUNT + i;
+        const i3 = idx * 3;
+        const ox = data.noiseOffsets[i3];
+        const oy = data.noiseOffsets[i3 + 1];
+        const oz = data.noiseOffsets[i3 + 2];
 
-    // Build connection lines between nearby particles
-    let lineIdx = 0;
-    for (let i = 0; i < PARTICLE_COUNT; i++) {
+        pos[i3] += noise(ox + t * 0.1, oy) * 0.008;
+        pos[i3 + 1] += noise(oy + t * 0.1, oz) * 0.008;
+
+        pos[i3] += (base[i3] - pos[i3]) * 0.001;
+        pos[i3 + 1] += (base[i3 + 1] - pos[i3 + 1]) * 0.001;
+      }
+    }
+
+    // Depth dimming: dim particles further from camera (higher Z = further back)
+    // Nebula Z range is roughly NEBULA_CENTER.z ± NEBULA_RADIUS
+    const cols = data.colors;
+    const baseCols = data.baseColors;
+    for (let i = 0; i < NEBULA_COUNT; i++) {
       const i3 = i * 3;
-      for (let j = i + 1; j < PARTICLE_COUNT; j++) {
-        const j3 = j * 3;
-        const dx = pos[i3] - pos[j3];
-        const dy = pos[i3 + 1] - pos[j3 + 1];
-        const dz = pos[i3 + 2] - pos[j3 + 2];
-        const distSq = dx * dx + dy * dy + dz * dz;
-
-        if (distSq < CONNECTION_DISTANCE_SQ) {
-          const dist = Math.sqrt(distSq);
-          // Opacity fades linearly to 0 at the connection threshold
-          const alpha = (1 - dist / CONNECTION_DISTANCE) * CONNECTION_OPACITY;
-          const li = lineIdx * 6;
-
-          linePositions[li] = pos[i3];
-          linePositions[li + 1] = pos[i3 + 1];
-          linePositions[li + 2] = pos[i3 + 2];
-          linePositions[li + 3] = pos[j3];
-          linePositions[li + 4] = pos[j3 + 1];
-          linePositions[li + 5] = pos[j3 + 2];
-
-          // Line inherits the brighter endpoint's color (pre-computed luminance)
-          const brighterColor =
-            data.luminances[i] >= data.luminances[j]
-              ? data.colors[i]
-              : data.colors[j];
-
-          lineColors[li] = brighterColor.r * alpha;
-          lineColors[li + 1] = brighterColor.g * alpha;
-          lineColors[li + 2] = brighterColor.b * alpha;
-          lineColors[li + 3] = brighterColor.r * alpha;
-          lineColors[li + 4] = brighterColor.g * alpha;
-          lineColors[li + 5] = brighterColor.b * alpha;
-
-          lineIdx++;
-        }
-      }
+      // Local Z relative to nebula center, normalized to -1..1
+      const localZ = (pos[i3 + 2] - NEBULA_CENTER.z) / NEBULA_RADIUS;
+      // Front (localZ = -1) → full brightness, back (localZ = 1) → dimmed
+      const depthFade = THREE.MathUtils.clamp(1.0 - localZ * 0.4, 0.3, 1.0);
+      cols[i3] = baseCols[i3] * depthFade;
+      cols[i3 + 1] = baseCols[i3 + 1] * depthFade;
+      cols[i3 + 2] = baseCols[i3 + 2] * depthFade;
     }
 
-    // Mark pre-allocated attributes as needing GPU upload; setDrawRange limits
-    // how much of the buffer is actually rendered (tail data is harmless).
-    linePosAttr.needsUpdate = true;
-    lineColorAttr.needsUpdate = true;
-    linesRef.current.geometry.setDrawRange(0, lineIdx * 2);
+    pointsRef.current.geometry.attributes.position.needsUpdate = true;
+    pointsRef.current.geometry.attributes.color.needsUpdate = true;
   });
 
   return (
-    <>
-      {/* Particles rendered as a single instanced draw call */}
-      <instancedMesh ref={meshRef} args={[undefined, undefined, PARTICLE_COUNT]}>
-        <sphereGeometry args={[1, 8, 8]} />
-        <meshBasicMaterial
-          transparent
-          opacity={0.8}
-          blending={THREE.AdditiveBlending}
+    <points ref={pointsRef}>
+      <bufferGeometry>
+        <bufferAttribute
+          attach="attributes-position"
+          args={[data.positions, 3]}
         />
-      </instancedMesh>
-
-      {/* Dynamic connection lines between nearby particles */}
-      <lineSegments ref={linesRef}>
-        <bufferGeometry />
-        <lineBasicMaterial
-          vertexColors
-          transparent
-          blending={THREE.AdditiveBlending}
+        <bufferAttribute
+          attach="attributes-color"
+          args={[data.colors, 3]}
         />
-      </lineSegments>
-    </>
+      </bufferGeometry>
+      <pointsMaterial
+        vertexColors
+        transparent
+        opacity={0.9}
+        size={0.14}
+        sizeAttenuation
+        map={circleMap}
+        alphaMap={circleMap}
+        blending={THREE.AdditiveBlending}
+        depthWrite={false}
+      />
+    </points>
   );
 }
 
 // --- Exported wrapper ---
-// The outer div captures mouse events (pointer-events: auto) while the Canvas
-// itself is pointer-events: none so it doesn't block clicks on UI above it.
 export function ParticleConstellation() {
   const mousePos = useRef<{ x: number; y: number } | null>(null);
   const [visible, setVisible] = useState(false);
@@ -339,7 +370,6 @@ export function ParticleConstellation() {
     mousePos.current = null;
   }, []);
 
-  // Trigger fade-in on mount by flipping opacity on the next frame
   useEffect(() => {
     const raf = requestAnimationFrame(() => setVisible(true));
     return () => cancelAnimationFrame(raf);
@@ -354,12 +384,12 @@ export function ParticleConstellation() {
         inset: 0,
         zIndex: 0,
         opacity: visible ? 1 : 0,
-        transition: "opacity 1s ease-in",
+        transition: "opacity 1.5s ease-in",
         pointerEvents: "auto",
       }}
     >
       <Canvas
-        camera={{ position: [0, 0, 15], fov: 50 }}
+        camera={{ position: [0, 0, 20], fov: 50 }}
         dpr={[1, 1.5]}
         gl={{ antialias: false, alpha: true }}
         style={{ pointerEvents: "none" }}
