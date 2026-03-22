@@ -1,4 +1,4 @@
-import { getSetting, saveBrief } from '@/lib/ipc';
+import { getSetting, saveBrief, checkQuota } from '@/lib/ipc';
 import type { CachedBrief } from '@/lib/ipc';
 import { getConnector } from '@/connectors';
 import { compileBrief, createClaudeClient } from '@/pipeline';
@@ -146,6 +146,23 @@ export async function runCompilation(
   const apiKey = await getSetting<string>('anthropic_api_key');
   if (!apiKey) {
     throw new Error('No Anthropic API key configured. Add it in Settings.');
+  }
+
+  // Check quota (advisory — saves user's BYOK tokens)
+  // If this fails (e.g., IPC not available in MCP mode), proceed anyway
+  // and let the backend enforce on save.
+  try {
+    const quota = await checkQuota();
+    if (!quota.allowed) {
+      throw new Error(
+        `QUOTA_EXCEEDED:${quota.used}:${quota.limit}:${quota.resetsAt}`
+      );
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.startsWith('QUOTA_EXCEEDED')) {
+      throw err;
+    }
+    // IPC failure — proceed and let backend enforce
   }
 
   // Demo mode — use fixture data instead of real connectors

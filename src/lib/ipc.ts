@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import type { ConnectionConfig } from '@/types/settings';
+import type { ConnectionConfig, LicenseInfo, QuotaStatus } from '@/types/settings';
 import type { Ticket, SourceType } from '@/types/sources';
 import { getSettingsProvider } from './settings-provider';
 
@@ -119,4 +119,22 @@ export async function listBriefs(limit: number = 20): Promise<BriefSummary[]> {
 
 export async function deleteBrief(id: string): Promise<void> {
   return invoke('delete_brief', { id });
+}
+
+// -- License ----------------------------------------------------------------
+
+export async function checkQuota(): Promise<QuotaStatus> {
+  return invoke('check_quota');
+}
+
+export async function getLicense(): Promise<LicenseInfo> {
+  return invoke('get_license');
+}
+
+export async function activateLicense(key: string): Promise<LicenseInfo> {
+  return invoke('activate_license', { key });
+}
+
+export async function deactivateLicense(): Promise<void> {
+  return invoke('deactivate_license');
 }
