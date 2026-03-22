@@ -181,6 +181,19 @@ body::before {
   box-shadow: 0 0 20px -4px rgba(237, 237, 237, 0.3);
 }
 
+/* Rail icon buttons */
+.rail-btn {
+  transition: color 0.15s ease, background 0.15s ease;
+  border-radius: 6px;
+}
+.rail-btn:hover {
+  color: var(--ds-primary) !important;
+  background: var(--surface-hover);
+}
+.rail-btn[data-primary="true"]:hover {
+  background: rgba(237, 237, 237, 0.08);
+}
+
 /* Section nav — active and hovered items scale up, inactive shrinks back. */
 .brief-nav-item {
   transition: color 0.2s ease, font-size 0.25s ease, font-weight 0.25s ease, text-shadow 0.25s ease;
