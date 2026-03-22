@@ -1,7 +1,8 @@
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useBrief } from "@/hooks/use-brief";
 import { DEMO_TICKET_ID } from "@/lib/demo-scenario";
-import { BriefLoading } from "./BriefLoading";
+import { LoadingOverlay } from "./LoadingOverlay";
 import { BriefContent } from "./BriefContent";
 import { BriefToolbar } from "./BriefToolbar";
 import { ParticleConstellation } from "./ParticleConstellation";
@@ -10,7 +11,63 @@ import { RecentBriefs } from "./RecentBriefs";
 export function BriefView() {
   const { ticketId } = useParams<{ ticketId: string }>();
   const navigate = useNavigate();
-  const { status, result, stage, sources, error, retry } = useBrief(ticketId);
+  const { status, result, stage, error, retry } = useBrief(ticketId);
+
+  const [showBrief, setShowBrief] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [activeSources, setActiveSources] = useState<string[]>([]);
+  const stageHistoryRef = useRef<string[]>([]);
+  const wasLoading = useRef(false);
+
+  // Track if we went through loading
+  useEffect(() => {
+    if (status === 'loading') wasLoading.current = true;
+  }, [status]);
+
+  // Compute progress and active sources from stage changes
+  useEffect(() => {
+    if (!stage) return;
+    if (stageHistoryRef.current[stageHistoryRef.current.length - 1] === stage) return;
+
+    stageHistoryRef.current.push(stage);
+    const history = stageHistoryRef.current;
+
+    const fetchCount = history.filter((s) => s.startsWith('fetching:')).length;
+    const extractCount = history.filter((s) => s.startsWith('extracting:')).length;
+    let p = 0;
+    if (stage === 'completing') p = 1;
+    else if (stage === 'generating') p = 0.9;
+    else if (stage === 'reconciling') p = 0.7;
+    else if (stage.startsWith('extracting:')) p = 0.3 + Math.min(0.3, extractCount * 0.15);
+    else if (stage === 'preprocessing') p = 0.25;
+    else if (stage.startsWith('fetching:')) p = 0.1 + Math.min(0.1, fetchCount * 0.05);
+    else if (stage === 'initializing') p = 0.05;
+    setProgress((prev) => Math.max(prev, p));
+
+    const fetchMatch = stage.match(/^fetching:(.+)$/);
+    if (fetchMatch) {
+      setActiveSources((prev) =>
+        prev.includes(fetchMatch[1]) ? prev : [...prev, fetchMatch[1]],
+      );
+    }
+  }, [stage]);
+
+  // Crossfade: only if we were loading
+  useEffect(() => {
+    if (status === 'complete' && result && wasLoading.current) {
+      const timer = setTimeout(() => setShowBrief(true), 800);
+      return () => clearTimeout(timer);
+    }
+  }, [status, result]);
+
+  // Reset state on ticket change
+  useEffect(() => {
+    setShowBrief(false);
+    setProgress(0);
+    setActiveSources([]);
+    stageHistoryRef.current = [];
+    wasLoading.current = false;
+  }, [ticketId]);
 
   if (!ticketId) {
     return (
@@ -57,8 +114,13 @@ export function BriefView() {
 
   if (status === "loading") {
     return (
-      <div className="mx-auto" style={{ maxWidth: "720px", padding: "64px 24px 24px" }}>
-        <BriefLoading ticketId={ticketId} stage={stage} sources={sources} />
+      <div className="relative h-screen">
+        <ParticleConstellation
+          mode="loading"
+          progress={progress}
+          activeSources={activeSources}
+        />
+        <LoadingOverlay ticketId={ticketId} stage={stage} />
       </div>
     );
   }
@@ -98,6 +160,18 @@ export function BriefView() {
   }
 
   if (status === "complete" && result) {
+    // If we came from loading, handle crossfade
+    if (wasLoading.current && !showBrief) {
+      return (
+        <div className="relative h-screen">
+          <div style={{ opacity: 0, transition: 'opacity 800ms ease' }}>
+            <ParticleConstellation mode="loading" progress={1} activeSources={activeSources} />
+          </div>
+        </div>
+      );
+    }
+
+    // Normal brief display (instant for cache, post-crossfade for fresh)
     return (
       <div className="mx-auto" style={{ maxWidth: "720px", padding: "64px 24px 24px" }}>
         <BriefToolbar result={result} ticketId={ticketId} onRegenerate={retry} />
