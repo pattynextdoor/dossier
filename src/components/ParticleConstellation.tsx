@@ -320,14 +320,14 @@ function ConstellationScene({
       }
       const easedProgress = easeInOutCubic(smoothProgress.current);
 
-      // Dynamic rotation speed: fast when scattered, calm when formed
-      const loadingRotSpeed = THREE.MathUtils.lerp(0.6, 0.15, easedProgress);
+      // Gentle rotation — nearly still when scattered, picks up as sphere forms
+      const loadingRotSpeed = THREE.MathUtils.lerp(0.03, 0.15, easedProgress);
       const loadingRotAngle = loadingRotSpeed * accumulated;
       const loadingCosR = Math.cos(loadingRotAngle);
       const loadingSinR = Math.sin(loadingRotAngle);
 
-      // Noise dampening: turbulent when scattered, calm when formed
-      const noiseScale = THREE.MathUtils.lerp(1.5, 0.3, easedProgress);
+      // Subtle drift — just enough to feel alive, not vibrate
+      const noiseScale = THREE.MathUtils.lerp(0.3, 0.3, easedProgress);
 
       for (let i = 0; i < NEBULA_COUNT; i++) {
         const i3 = i * 3;
@@ -347,10 +347,10 @@ function ConstellationScene({
         let py = THREE.MathUtils.lerp(scatY, targetY, easedProgress);
         let pz = THREE.MathUtils.lerp(scatZ, targetZ, easedProgress);
 
-        // Apply noise drift (dampened by progress)
-        px += noise(ox + t * 0.15, oy) * DRIFT_SPEED * noiseScale;
-        py += noise(oy + t * 0.15, oz) * DRIFT_SPEED * noiseScale;
-        pz += noise(oz + t * 0.15, ox) * DRIFT_SPEED * noiseScale * 0.5;
+        // Gentle ambient drift — slow noise so particles float, not vibrate
+        px += noise(ox + t * 0.06, oy) * DRIFT_SPEED * noiseScale;
+        py += noise(oy + t * 0.06, oz) * DRIFT_SPEED * noiseScale;
+        pz += noise(oz + t * 0.06, ox) * DRIFT_SPEED * noiseScale * 0.5;
 
         // Rotate around nebula center (only when partially formed)
         if (easedProgress > 0.3) {
