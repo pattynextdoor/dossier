@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import type { ConnectionConfig } from '@/types/settings';
 import type { Ticket, SourceType } from '@/types/sources';
+import { getSettingsProvider } from './settings-provider';
 
 // -- Connections ------------------------------------------------------------
 
@@ -23,10 +24,17 @@ export async function deleteConnection(id: string): Promise<void> {
 // -- Settings ---------------------------------------------------------------
 
 export async function getSetting<T = unknown>(key: string): Promise<T | null> {
+  const provider = getSettingsProvider();
+  if (provider) return provider.get<T>(key);
   return invoke('get_setting', { key });
 }
 
 export async function setSetting<T = unknown>(key: string, value: T): Promise<void> {
+  const provider = getSettingsProvider();
+  if (provider) {
+    await provider.set(key, value);
+    return;
+  }
   return invoke('set_setting', { key, value });
 }
 
