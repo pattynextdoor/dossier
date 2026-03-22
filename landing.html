@@ -1587,6 +1587,175 @@
       .why-frag-github { width: 190px; }
     }
 
+    /* Why — brief card (appears on resolution) */
+    .why-brief-card {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) translateY(20px);
+      width: 320px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+      opacity: 0;
+      transition: opacity 0.8s var(--ease-expo-out), transform 0.8s var(--ease-expo-out);
+      pointer-events: none;
+    }
+
+    .why-brief-card.is-visible {
+      opacity: 1;
+      transform: translate(-50%, -50%) translateY(0);
+    }
+
+    .brief-card-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brief-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .brief-card-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .brief-card-status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #60a5fa;
+    }
+
+    .brief-card-status-text {
+      color: #60a5fa;
+    }
+
+    .brief-card-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .brief-card-title {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .brief-card-section {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brief-card-section:last-child {
+      border-bottom: none;
+    }
+
+    .brief-card-section-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--text-tertiary);
+      margin-bottom: 6px;
+    }
+
+    .brief-card-summary {
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      position: relative;
+      max-height: 42px;
+      overflow: hidden;
+    }
+
+    .brief-card-summary::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 20px;
+      background: linear-gradient(transparent, var(--surface));
+    }
+
+    .brief-card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 18px;
+      font-size: 12px;
+    }
+
+    .brief-card-row + .brief-card-row {
+      border-top: 1px solid rgba(255, 255, 255, 0.03);
+    }
+
+    .brief-card-row-label {
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .brief-card-row-marker {
+      width: 4px;
+      height: 4px;
+      border-radius: 1px;
+      background: var(--text-tertiary);
+      transform: rotate(45deg);
+    }
+
+    .brief-card-row-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-tertiary);
+    }
+
+    .brief-card-row-warn {
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .brief-card-callout {
+      margin: 0 12px 12px;
+      padding: 10px 12px;
+      border-left: 2px solid var(--accent);
+      background: var(--accent-dim);
+      border-radius: 0 6px 6px 0;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .brief-card-callout-title {
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 2px;
+    }
+
+    .brief-card-callout.is-highlighted {
+      border-color: #82d4b4;
+      box-shadow: 0 0 12px rgba(91, 184, 154, 0.15);
+    }
+
+    @media (min-width: 769px) and (max-width: 1024px) {
+      .why-brief-card { width: 280px; }
+    }
+
     .why-label {
       font-family: var(--font-mono);
       font-size: 16px;
@@ -2167,6 +2336,41 @@
               <div class="frag-diff-line frag-diff-del">-  adapter: redisAdapter(client),</div>
               <div class="frag-diff-line frag-diff-add">+  adapter: pgAdapter(pool),</div>
               <div class="frag-diff-line frag-diff-ctx"> });</div>
+            </div>
+            <!-- Brief card (appears on resolution) -->
+            <div class="why-brief-card" id="why-brief-card">
+              <div class="brief-card-header">
+                <div class="brief-card-top">
+                  <div class="brief-card-status">
+                    <div class="brief-card-status-dot"></div>
+                    <span class="brief-card-status-text">In Review</span>
+                  </div>
+                  <span class="brief-card-id">DASH-4812</span>
+                </div>
+                <div class="brief-card-title">Redis to Postgres Migration</div>
+              </div>
+              <div class="brief-card-section">
+                <div class="brief-card-section-label">Summary</div>
+                <div class="brief-card-summary">Team aligned on Postgres migration for session storage. Confluence spec still references the original Redis approach and needs updating.</div>
+              </div>
+              <div class="brief-card-section" style="padding: 6px 0;">
+                <div class="brief-card-row">
+                  <span class="brief-card-row-label"><span class="brief-card-row-marker"></span> Timeline</span>
+                  <span class="brief-card-row-count">4 items</span>
+                </div>
+                <div class="brief-card-row">
+                  <span class="brief-card-row-label"><span class="brief-card-row-marker"></span> Key People</span>
+                  <span class="brief-card-row-count">3</span>
+                </div>
+                <div class="brief-card-row">
+                  <span class="brief-card-row-label"><span class="brief-card-row-marker"></span> Contradictions</span>
+                  <span class="brief-card-row-count brief-card-row-warn">1</span>
+                </div>
+              </div>
+              <div class="brief-card-callout" id="why-callout">
+                <div class="brief-card-callout-title">Contradiction detected</div>
+                Confluence spec describes Redis — team decided Postgres
+              </div>
             </div>
           </div>
           <div class="why-progress" id="why-progress">
