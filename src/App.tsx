@@ -26,7 +26,7 @@ export function App() {
         e.preventDefault();
         navigate("/settings");
       }
-      if (e.metaKey && e.shiftKey && e.key === "a") {
+      if (e.metaKey && e.shiftKey && e.key.toLowerCase() === "a") {
         e.preventDefault();
         navigate("/analytics");
       }

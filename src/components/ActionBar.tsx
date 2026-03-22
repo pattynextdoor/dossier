@@ -135,6 +135,16 @@ export function ActionBar({ onCompile, onRegenerate, briefResult, ticketId }: Ac
           </button>
         )}
 
+        {/* Analytics */}
+        <button
+          className={buttonBaseClass}
+          style={secondaryStyle}
+          onClick={() => navigate("/analytics")}
+        >
+          <span>Analytics</span>
+          <ShortcutBadge>Cmd+Shift+A</ShortcutBadge>
+        </button>
+
         {/* Sources */}
         <button
           className={buttonBaseClass}
