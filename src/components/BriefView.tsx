@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useBrief } from "@/hooks/use-brief";
 import { DEMO_TICKET_ID } from "@/lib/demo-scenario";
 import { LoadingOverlay } from "./LoadingOverlay";
+import { UpgradeModal } from "./UpgradeModal";
 import { BriefContent } from "./BriefContent";
 import { BriefToolbar } from "./BriefToolbar";
 import { ParticleConstellation } from "./ParticleConstellation";
@@ -13,6 +14,11 @@ export function BriefView() {
   const navigate = useNavigate();
   const { status, result, stage, error, retry } = useBrief(ticketId);
 
+  const [quotaExceeded, setQuotaExceeded] = useState<{
+    used: number;
+    limit: number;
+    resetsAt: string;
+  } | null>(null);
   const [progress, setProgress] = useState(0);
   const [activeSources, setActiveSources] = useState<string[]>([]);
   const stageHistoryRef = useRef<string[]>([]);
@@ -51,8 +57,25 @@ export function BriefView() {
     }
   }, [stage]);
 
+  // Parse QUOTA_EXCEEDED error into structured state for UpgradeModal
+  useEffect(() => {
+    if (!error) {
+      setQuotaExceeded(null);
+      return;
+    }
+    const match = error.match(/QUOTA_EXCEEDED:(\d+):(\d+):(.+)/);
+    if (match) {
+      setQuotaExceeded({
+        used: parseInt(match[1], 10),
+        limit: parseInt(match[2], 10),
+        resetsAt: match[3],
+      });
+    }
+  }, [error]);
+
   // Reset state on ticket change
   useEffect(() => {
+    setQuotaExceeded(null);
     setProgress(0);
     setActiveSources([]);
     stageHistoryRef.current = [];
@@ -112,6 +135,20 @@ export function BriefView() {
         />
         <LoadingOverlay ticketId={ticketId} stage={stage} />
       </div>
+    );
+  }
+
+  if (quotaExceeded) {
+    return (
+      <UpgradeModal
+        used={quotaExceeded.used}
+        limit={quotaExceeded.limit}
+        resetsAt={quotaExceeded.resetsAt}
+        onDismiss={() => {
+          setQuotaExceeded(null);
+          navigate('/');
+        }}
+      />
     );
   }
 
