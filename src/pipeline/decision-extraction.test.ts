@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { decisionPointSchema, stanceSchema, decisionExtractionSchema } from './types';
+import {
+  buildDecisionExtractionSystemPrompt,
+  buildDecisionExtractionUserPrompt,
+} from './prompts/decision-extraction';
+import type { PreparedExtraction } from '@/types/sources';
 
 describe('decision extraction schemas', () => {
   it('validates a well-formed decision point', () => {
@@ -76,5 +81,30 @@ describe('decision extraction schemas', () => {
       }],
     });
     expect(result.success).toBe(true);
+  });
+});
+
+describe('decision extraction prompts', () => {
+  it('system prompt mentions decisions and stances', () => {
+    const prompt = buildDecisionExtractionSystemPrompt();
+    expect(prompt).toContain('decision');
+    expect(prompt).toContain('stance');
+    expect(prompt).toContain('confidence');
+  });
+
+  it('user prompt includes source type and ticket title', () => {
+    const prepared: PreparedExtraction = {
+      sourceType: 'slack',
+      ticketRef: { externalId: 'TEST-1', sourceType: 'jira' },
+      text: 'Sarah: lets go with OAuth\nMike: I still think sessions are fine',
+      chunkCount: 2,
+      truncated: false,
+      people: ['Sarah', 'Mike'],
+      dateRange: { earliest: '2026-03-10', latest: '2026-03-15' },
+    };
+    const prompt = buildDecisionExtractionUserPrompt(prepared, 'TEST-1: Auth migration');
+    expect(prompt).toContain('Slack');
+    expect(prompt).toContain('TEST-1: Auth migration');
+    expect(prompt).toContain('Sarah: lets go with OAuth');
   });
 });
