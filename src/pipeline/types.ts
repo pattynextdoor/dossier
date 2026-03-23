@@ -151,6 +151,14 @@ export const contradictionSchema = z.object({
 
 export type Contradiction = z.infer<typeof contradictionSchema>;
 
+export const reconciledStanceSchema = z.object({
+  topic: z.string(),
+  position: z.string(),
+  date: z.string().optional(),
+});
+
+export type ReconciledStance = z.infer<typeof reconciledStanceSchema>;
+
 export const reconciledPersonSchema = z.object({
   canonicalName: z.string(),
   aliases: z.array(z.string()),
@@ -158,6 +166,7 @@ export const reconciledPersonSchema = z.object({
   stance: z.string().optional(),
   activityLevel: z.enum(['high', 'medium', 'low']),
   sources: z.array(z.string()),
+  stances: z.array(reconciledStanceSchema).optional(),
 });
 
 export type ReconciledPerson = z.infer<typeof reconciledPersonSchema>;
@@ -177,12 +186,32 @@ export const gapSchema = z.object({
 
 export type Gap = z.infer<typeof gapSchema>;
 
+export const evolvedDecisionSchema = z.object({
+  topic: z.string(),
+  currentState: z.string(),
+  status: z.enum(['resolved', 'active', 'contested']),
+  history: z.array(z.object({
+    position: z.string(),
+    source: z.string(),
+    author: z.string().optional(),
+    date: z.string().optional(),
+  })),
+  staleReferences: z.array(z.object({
+    source: z.string(),
+    url: z.string().optional(),
+    description: z.string(),
+  })),
+});
+
+export type EvolvedDecision = z.infer<typeof evolvedDecisionSchema>;
+
 export const reconciliationResultSchema = z.object({
   unifiedTimeline: z.array(timelineEventSchema),
   contradictions: z.array(contradictionSchema),
   people: z.array(reconciledPersonSchema),
   staleness: z.array(stalenessFlagSchema),
   gaps: z.array(gapSchema),
+  decisions: z.array(evolvedDecisionSchema).optional(),
   currentState: z.string(),
 });
 

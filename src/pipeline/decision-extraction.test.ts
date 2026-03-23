@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { decisionPointSchema, stanceSchema, decisionExtractionSchema } from './types';
+import { decisionPointSchema, stanceSchema, decisionExtractionSchema, evolvedDecisionSchema, reconciledStanceSchema, reconciliationResultSchema } from './types';
 import type { LlmClient, DecisionExtraction, LlmRequest } from './types';
 import {
   buildDecisionExtractionSystemPrompt,
@@ -121,6 +121,79 @@ describe('decision extraction prompts', () => {
     expect(prompt).toContain('Slack');
     expect(prompt).toContain('TEST-1: Auth migration');
     expect(prompt).toContain('Sarah: lets go with OAuth');
+  });
+});
+
+describe('reconciliation decision schemas', () => {
+  it('validates an evolved decision', () => {
+    const result = evolvedDecisionSchema.safeParse({
+      topic: 'auth approach',
+      currentState: 'OAuth2 with PKCE flow',
+      status: 'resolved',
+      history: [
+        { position: 'Session-based auth', source: 'confluence', author: 'Mike', date: '2026-03-05' },
+        { position: 'OAuth2', source: 'slack', author: 'Sarah Chen', date: '2026-03-10' },
+        { position: 'OAuth2 with PKCE flow', source: 'jira', date: '2026-03-15' },
+      ],
+      staleReferences: [
+        { source: 'confluence', url: 'https://wiki.com/auth-spec', description: 'Spec still describes session-based auth' },
+      ],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('validates contested decision status', () => {
+    const result = evolvedDecisionSchema.safeParse({
+      topic: 'caching layer',
+      currentState: 'No consensus',
+      status: 'contested',
+      history: [
+        { position: 'Redis', source: 'slack', author: 'Alice' },
+        { position: 'Memcached', source: 'slack', author: 'Bob' },
+      ],
+      staleReferences: [],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('validates a reconciled stance', () => {
+    const result = reconciledStanceSchema.safeParse({
+      topic: 'auth approach',
+      position: 'Pro-OAuth2',
+      date: '2026-03-10',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('reconciliation result accepts optional decisions array', () => {
+    const result = reconciliationResultSchema.safeParse({
+      unifiedTimeline: [],
+      contradictions: [],
+      people: [],
+      staleness: [],
+      gaps: [],
+      decisions: [{
+        topic: 'auth',
+        currentState: 'OAuth2',
+        status: 'resolved',
+        history: [{ position: 'OAuth2', source: 'jira' }],
+        staleReferences: [],
+      }],
+      currentState: 'In progress',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('reconciliation result works without decisions (backward compatible)', () => {
+    const result = reconciliationResultSchema.safeParse({
+      unifiedTimeline: [],
+      contradictions: [],
+      people: [],
+      staleness: [],
+      gaps: [],
+      currentState: 'Done',
+    });
+    expect(result.success).toBe(true);
   });
 });
 
