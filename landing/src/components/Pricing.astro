@@ -10,64 +10,58 @@ import PricingGradient from '../islands/PricingGradient';
     </div>
 
     <div class="pricing-toggle reveal" role="radiogroup" aria-label="Billing period">
-      <button
-        class="pricing-toggle-btn is-active"
-        data-period="monthly"
-        role="radio"
-        aria-checked="true"
-      >Monthly</button>
-      <button
-        class="pricing-toggle-btn"
-        data-period="annual"
-        role="radio"
-        aria-checked="false"
-      >Annual</button>
-      <div class="pricing-toggle-indicator"></div>
+      <div class="pricing-toggle-track">
+        <button
+          class="pricing-toggle-btn is-active"
+          data-period="monthly"
+          role="radio"
+          aria-checked="true"
+        >Monthly</button>
+        <button
+          class="pricing-toggle-btn"
+          data-period="annual"
+          role="radio"
+          aria-checked="false"
+        >Annual</button>
+        <div class="pricing-toggle-indicator"></div>
+      </div>
       <span class="pricing-save">Save $24/year</span>
     </div>
 
-    <div class="pricing-cards reveal">
-      <!-- Free Card -->
-      <div class="pricing-card pricing-card--free">
-        <div class="pricing-card-header">
-          <span class="pricing-tier">Free</span>
+    <!-- Free tier — no card, just text -->
+    <div class="pricing-free reveal">
+      <span class="pricing-free-label">Free</span>
+      <span class="pricing-free-sep">&middot;</span>
+      <span class="pricing-free-features">5 briefs/mo · All connectors · BYOK</span>
+      <span class="pricing-free-sep">&middot;</span>
+      <a href="#download" class="pricing-free-link">Get started</a>
+    </div>
+
+    <!-- Pro card — the hero -->
+    <div class="pricing-pro reveal">
+      <div class="pricing-card-gradient">
+        <canvas id="pricing-gradient-canvas"></canvas>
+        <PricingGradient client:visible />
+      </div>
+      <div class="pricing-pro-content">
+        <div class="pricing-pro-header">
+          <span class="pricing-tier">Pro</span>
+          <span class="pricing-badge">Recommended</span>
         </div>
+        <h3 class="pricing-pro-tagline">Everything, unlimited.</h3>
         <div class="pricing-price">
-          <span class="pricing-amount">$0</span>
+          <span class="pricing-currency">$</span>
+          <span class="pricing-amount" data-monthly="12" data-annual="10">12</span>
           <span class="pricing-period">/month</span>
         </div>
+        <div class="pricing-annual-note">Billed annually at $120/year</div>
         <ul class="pricing-features">
-          <li>5 briefs per month</li>
+          <li>Unlimited briefs</li>
           <li>All source connectors</li>
           <li>BYOK — bring your own key</li>
+          <li>Priority support</li>
         </ul>
-        <a href="#download" class="pricing-cta pricing-cta--free">Download</a>
-      </div>
-
-      <!-- Pro Card -->
-      <div class="pricing-card pricing-card--pro">
-        <div class="pricing-card-gradient">
-          <canvas id="pricing-gradient-canvas"></canvas>
-          <PricingGradient client:visible />
-        </div>
-        <div class="pricing-card-content">
-          <div class="pricing-card-header">
-            <span class="pricing-tier">Pro</span>
-            <span class="pricing-badge">Recommended</span>
-          </div>
-          <div class="pricing-price">
-            <span class="pricing-amount" data-monthly="$12" data-annual="$10">$12</span>
-            <span class="pricing-period">/month</span>
-          </div>
-          <div class="pricing-annual-note">Billed annually at $120/year</div>
-          <ul class="pricing-features">
-            <li>Unlimited briefs</li>
-            <li>All source connectors</li>
-            <li>BYOK — bring your own key</li>
-            <li>Priority support</li>
-          </ul>
-          <a href="#download" class="pricing-cta pricing-cta--pro">Get Started</a>
-        </div>
+        <a href="#download" class="pricing-cta">Get Started</a>
       </div>
     </div>
   </div>
