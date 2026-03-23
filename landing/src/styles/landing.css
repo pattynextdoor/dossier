@@ -350,13 +350,17 @@ nav .container {
   position: absolute;
   bottom: 40px;
   left: 50%;
-  transform: translateX(-50%);
+  transform: translateX(-50%) translateY(20px);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 14px;
   opacity: 0;
-  animation: reveal-up 0.8s var(--ease-expo-out) 1.2s forwards;
+  animation: hero-progress-reveal 0.8s var(--ease-expo-out) 1.2s forwards;
+}
+
+@keyframes hero-progress-reveal {
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 
 .hero-progress-label {
