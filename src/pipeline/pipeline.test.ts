@@ -167,15 +167,13 @@ function createMockLlm(): LlmClient {
     agentFormat: 'TICKET: DOSSIER-42\nSTATUS: In Progress\nSUMMARY: Migrating notifications.',
   };
 
-  let callCount = 0;
+  const decisionExtractionFixture = {
+    decisions: [],
+    stances: [],
+  };
 
   return {
     async complete<T>(request: LlmRequest<T>) {
-      callCount++;
-      // Determine which pass based on call order:
-      // extractAll calls once per source, then reconcile, then generate.
-      // With 2 demo sources (jira + github), calls 1-2 are extraction,
-      // call 3 is reconciliation, call 4 is generation.
       let data: unknown;
 
       // Determine which pass by checking the system prompt.
@@ -185,6 +183,8 @@ function createMockLlm(): LlmClient {
         data = briefFixture;
       } else if (request.system.includes('reconciliation engine')) {
         data = reconciliationFixture;
+      } else if (request.system.includes('decision and stance extractor')) {
+        data = decisionExtractionFixture;
       } else {
         data = extractionFixture;
       }
@@ -264,18 +264,24 @@ describe('compileBrief end-to-end', () => {
     expect(stages).toContain('reconciling');
     expect(stages).toContain('generating');
 
-    // Extraction stages for each source
+    // Extraction stages for each source (both fact and decision)
     const extractStages = stages.filter((s) => s.startsWith('extracting:'));
     expect(extractStages.length).toBeGreaterThanOrEqual(2);
 
+    // Decision extraction stages
+    const decisionStages = stages.filter((s) => s.startsWith('extracting-decisions:'));
+    expect(decisionStages.length).toBeGreaterThanOrEqual(2);
+
     // Preprocessing should come before extraction
     const prepIdx = stages.indexOf('preprocessing');
-    const firstExtract = stages.findIndex((s) => s.startsWith('extracting:'));
+    const firstExtract = stages.findIndex((s) => s.startsWith('extracting:') || s.startsWith('extracting-decisions:'));
     expect(prepIdx).toBeLessThan(firstExtract);
 
-    // Reconciling should come after all extractions
+    // Reconciling should come after all extractions (fact + decision)
     const reconIdx = stages.indexOf('reconciling');
-    const lastExtract = stages.length - 1 - [...stages].reverse().findIndex((s) => s.startsWith('extracting:'));
+    const lastExtract = stages.length - 1 - [...stages].reverse().findIndex(
+      (s) => s.startsWith('extracting:') || s.startsWith('extracting-decisions:'),
+    );
     expect(reconIdx).toBeGreaterThan(lastExtract);
 
     // Generating should come after reconciling

@@ -32,13 +32,42 @@ export function briefToMarkdown(brief: StructuredBrief, ticketId: string): strin
     lines.push('');
   }
 
+  // Decisions
+  if (brief.decisions && brief.decisions.length > 0) {
+    lines.push('## Decisions');
+    lines.push('');
+    for (const d of brief.decisions) {
+      lines.push(`### ${d.topic} [${d.status.toUpperCase()}]`);
+      lines.push('');
+      lines.push(`**Current:** ${d.currentState}`);
+      lines.push('');
+      if (d.history.length > 0) {
+        lines.push('**Evolution:**');
+        for (const h of d.history) {
+          const meta = [h.source, h.author, h.date].filter(Boolean).join(', ');
+          lines.push(`- ${h.position} (${meta})`);
+        }
+        lines.push('');
+      }
+      if (d.staleReferences.length > 0) {
+        lines.push('**Stale references:**');
+        for (const s of d.staleReferences) {
+          const link = s.url ? ` [link](${s.url})` : '';
+          lines.push(`- ${s.source}: ${s.description}${link}`);
+        }
+        lines.push('');
+      }
+    }
+  }
+
   // Timeline
   if (brief.timeline.length > 0) {
     lines.push(`## Timeline`);
     lines.push('');
     for (const event of brief.timeline) {
       const url = event.url ? ` [${event.sourceLabel ?? event.sourceType}](${event.url})` : '';
-      lines.push(`- **${event.date}:** ${event.description}${url}`);
+      const decisionTag = event.decisionTopic ? ` [${event.decisionTopic}]` : '';
+      lines.push(`- **${event.date}:** ${event.description}${decisionTag}${url}`);
       if (event.quote) {
         lines.push(`  > ${event.quote}`);
       }
@@ -52,6 +81,11 @@ export function briefToMarkdown(brief: StructuredBrief, ticketId: string): strin
     lines.push('');
     for (const person of brief.keyPeople) {
       lines.push(`- **${person.name}** (${person.role}) — ${person.context}`);
+      if (person.stances && person.stances.length > 0) {
+        for (const s of person.stances) {
+          lines.push(`  - ${s.topic}: "${s.position}"${s.date ? ` (${s.date})` : ''}`);
+        }
+      }
     }
     lines.push('');
   }

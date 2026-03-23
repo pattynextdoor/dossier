@@ -105,6 +105,39 @@ export const extractedFactsSchema = z.object({
 export type ExtractedFacts = z.infer<typeof extractedFactsSchema>;
 
 // ---------------------------------------------------------------------------
+// Pass 1b: Decision & Stance extraction output
+// ---------------------------------------------------------------------------
+
+export const decisionPointSchema = z.object({
+  topic: z.string(),
+  position: z.string(),
+  confidence: z.enum(['explicit_decision', 'suggestion', 'offhand_mention']),
+  timestamp: z.string().optional(),
+  author: z.string().optional(),
+  attribution: attributionSchema,
+});
+
+export type DecisionPoint = z.infer<typeof decisionPointSchema>;
+
+export const stanceSchema = z.object({
+  person: z.string(),
+  topic: z.string(),
+  position: z.string(),
+  evidence: z.string(),
+  timestamp: z.string().optional(),
+  attribution: attributionSchema,
+});
+
+export type Stance = z.infer<typeof stanceSchema>;
+
+export const decisionExtractionSchema = z.object({
+  decisions: z.array(decisionPointSchema),
+  stances: z.array(stanceSchema),
+});
+
+export type DecisionExtraction = z.infer<typeof decisionExtractionSchema>;
+
+// ---------------------------------------------------------------------------
 // Pass 2: Reconciliation output
 // ---------------------------------------------------------------------------
 
@@ -118,6 +151,14 @@ export const contradictionSchema = z.object({
 
 export type Contradiction = z.infer<typeof contradictionSchema>;
 
+export const reconciledStanceSchema = z.object({
+  topic: z.string(),
+  position: z.string(),
+  date: z.string().optional(),
+});
+
+export type ReconciledStance = z.infer<typeof reconciledStanceSchema>;
+
 export const reconciledPersonSchema = z.object({
   canonicalName: z.string(),
   aliases: z.array(z.string()),
@@ -125,6 +166,7 @@ export const reconciledPersonSchema = z.object({
   stance: z.string().optional(),
   activityLevel: z.enum(['high', 'medium', 'low']),
   sources: z.array(z.string()),
+  stances: z.array(reconciledStanceSchema).optional(),
 });
 
 export type ReconciledPerson = z.infer<typeof reconciledPersonSchema>;
@@ -144,12 +186,32 @@ export const gapSchema = z.object({
 
 export type Gap = z.infer<typeof gapSchema>;
 
+export const evolvedDecisionSchema = z.object({
+  topic: z.string(),
+  currentState: z.string(),
+  status: z.enum(['resolved', 'active', 'contested']),
+  history: z.array(z.object({
+    position: z.string(),
+    source: z.string(),
+    author: z.string().optional(),
+    date: z.string().optional(),
+  })),
+  staleReferences: z.array(z.object({
+    source: z.string(),
+    url: z.string().optional(),
+    description: z.string(),
+  })),
+});
+
+export type EvolvedDecision = z.infer<typeof evolvedDecisionSchema>;
+
 export const reconciliationResultSchema = z.object({
   unifiedTimeline: z.array(timelineEventSchema),
   contradictions: z.array(contradictionSchema),
   people: z.array(reconciledPersonSchema),
   staleness: z.array(stalenessFlagSchema),
   gaps: z.array(gapSchema),
+  decisions: z.array(evolvedDecisionSchema).optional(),
   currentState: z.string(),
 });
 
@@ -183,6 +245,11 @@ export const briefPersonSchema = z.object({
   role: z.string(),
   context: z.string(),
   activityLevel: z.enum(['high', 'medium', 'low']),
+  stances: z.array(z.object({
+    topic: z.string(),
+    position: z.string(),
+    date: z.string().optional(),
+  })).optional(),
 });
 
 export type BriefPerson = z.infer<typeof briefPersonSchema>;
@@ -194,6 +261,7 @@ export const briefTimelineEventSchema = z.object({
   url: z.string().optional(),
   quote: z.string().optional(),
   sourceLabel: z.string().optional(),
+  decisionTopic: z.string().optional(),
 });
 
 export type BriefTimelineEvent = z.infer<typeof briefTimelineEventSchema>;
@@ -235,6 +303,25 @@ export const briefReadingItemSchema = z.object({
 
 export type BriefReadingItem = z.infer<typeof briefReadingItemSchema>;
 
+export const briefDecisionSchema = z.object({
+  topic: z.string(),
+  currentState: z.string(),
+  status: z.enum(['resolved', 'active', 'contested']),
+  history: z.array(z.object({
+    position: z.string(),
+    source: z.string(),
+    author: z.string().optional(),
+    date: z.string().optional(),
+  })),
+  staleReferences: z.array(z.object({
+    source: z.string(),
+    url: z.string().optional(),
+    description: z.string(),
+  })),
+});
+
+export type BriefDecision = z.infer<typeof briefDecisionSchema>;
+
 export const structuredBriefSchema = z.object({
   ticketTitle: z.string(),
   summary: z.string(),
@@ -246,6 +333,7 @@ export const structuredBriefSchema = z.object({
   contradictions: z.array(briefContradictionSchema),
   blockers: z.array(briefBlockerSchema),
   recommendedReading: z.array(briefReadingItemSchema),
+  decisions: z.array(briefDecisionSchema).optional(),
   agentFormat: z.string(),
 });
 
@@ -258,6 +346,12 @@ export type StructuredBrief = z.infer<typeof structuredBriefSchema>;
 export interface SourceExtraction {
   sourceType: SourceType;
   facts: ExtractedFacts;
+  tokenUsage: { input: number; output: number };
+}
+
+export interface SourceDecisionExtraction {
+  sourceType: SourceType;
+  decisions: DecisionExtraction;
   tokenUsage: { input: number; output: number };
 }
 

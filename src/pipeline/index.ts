@@ -2,6 +2,7 @@ import type { SourcePayload } from '@/types/sources';
 import type { LlmClient, PipelineOpts, PipelineResult } from './types';
 import { prepareForExtraction } from './preprocessor';
 import { extractAll } from './extraction';
+import { extractAllDecisions } from './decision-extraction';
 import { reconcile } from './reconciliation';
 import { generateBrief } from './generation';
 
@@ -13,13 +14,10 @@ export { prepareForExtraction } from './preprocessor';
 /**
  * compileBrief -- top-level pipeline orchestrator.
  *
- * Takes source payloads from connectors and runs the full 3-pass
- * synthesis pipeline to produce a structured context brief.
+ * Takes source payloads from connectors and runs the full synthesis
+ * pipeline to produce a structured context brief.
  *
- * Flow: preprocess -> extract (parallel) -> reconcile -> generate
- *
- * Each pass tracks its own token usage independently. The `total` field
- * is the sum of all three passes.
+ * Flow: preprocess -> dual extract (fact + decision, parallel) -> reconcile -> generate
  */
 export async function compileBrief(
   payloads: SourcePayload[],
@@ -39,28 +37,31 @@ export async function compileBrief(
     tokenBudget: opts?.tokenBudget,
   });
 
-  // Step 2: Pass 1 -- per-source extraction (parallel)
-  // Each source gets its own LLM call; failures are gracefully degraded.
-  const extractions = await extractAll(prepared, llm, ticketTitle, {
-    onProgress: opts?.onProgress,
-  });
+  // Step 2: Pass 1 -- dual extraction (fact + decision, in parallel)
+  const [extractions, decisionExtractions] = await Promise.all([
+    extractAll(prepared, llm, ticketTitle, {
+      onProgress: opts?.onProgress,
+    }),
+    extractAllDecisions(prepared, llm, ticketTitle, {
+      onProgress: opts?.onProgress,
+    }),
+  ]);
 
-  // Sum up all Pass 1 token usage across sources
-  const pass1Tokens = extractions.reduce(
-    (sum, e) => sum + e.tokenUsage.input + e.tokenUsage.output,
-    0,
-  );
+  // Sum up all Pass 1 token usage across both extraction forks
+  const pass1Tokens = [
+    ...extractions.map(e => e.tokenUsage.input + e.tokenUsage.output),
+    ...decisionExtractions.map(e => e.tokenUsage.input + e.tokenUsage.output),
+  ].reduce((a, b) => a + b, 0);
 
-  // Step 3: Pass 2 -- cross-source reconciliation
-  // Merges extractions, detects contradictions, maps people, finds gaps.
+  // Step 3: Pass 2 -- cross-source reconciliation (with decision data)
   const reconciliation = await reconcile(extractions, llm, {
     onProgress: opts?.onProgress,
+    decisionExtractions,
   });
 
   const pass2Tokens = reconciliation.tokenUsage.input + reconciliation.tokenUsage.output;
 
   // Step 4: Pass 3 -- brief generation
-  // Produces both human-readable markdown and agent-optimized format.
   const brief = await generateBrief(
     reconciliation.data,
     extractions,

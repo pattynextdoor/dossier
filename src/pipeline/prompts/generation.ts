@@ -21,11 +21,11 @@ Short, readable title. Shorten verbose Jira titles. Example: "WebSocket Notifica
 ### meta (array of {label, value})
 3-5 most useful metadata pairs from the ticket. Examples: Status, Sprint, Reporter, Epic, Priority. Only include what's present in the data.
 
-### keyPeople (array of {name, initials, role, context, activityLevel})
-The 3-6 most relevant people. "initials" is 2 uppercase letters (first letter of first + last name). "context" is a single sentence describing their involvement and what they're useful for. "activityLevel" is high/medium/low based on how recently and frequently they appear.
+### keyPeople (array of {name, initials, role, context, activityLevel, stances?})
+The 3-6 most relevant people. "initials" is 2 uppercase letters (first letter of first + last name). "context" is a single sentence describing their involvement and what they're useful for. "activityLevel" is high/medium/low based on how recently and frequently they appear. "stances" is an optional array of {topic, position, date} showing this person's stated positions on key decisions.
 
-### timeline (array of {date, description, sourceType, url?, quote?, sourceLabel?})
-The 5-8 most significant events, chronologically. "date" is ISO date (YYYY-MM-DD). "description" may contain **bold** for emphasis. "sourceType" is one of: jira, github, slack, confluence, granola, linear. "quote" is an optional direct quote from the source. "sourceLabel" is a human-readable source reference like "Slack - #payments-team" or "Jira - PAY-1234".
+### timeline (array of {date, description, sourceType, url?, quote?, sourceLabel?, decisionTopic?})
+The 5-8 most significant events, chronologically. "date" is ISO date (YYYY-MM-DD). "description" may contain **bold** for emphasis. "sourceType" is one of: jira, github, slack, confluence, granola, linear. "quote" is an optional direct quote from the source. "sourceLabel" is a human-readable source reference like "Slack - #payments-team" or "Jira - PAY-1234". "decisionTopic" is an optional string linking this event to a decision when it represents a decision change.
 
 ### openQuestions (array of {question, severity, raisedBy?, attribution?})
 Unresolved questions and AI-surfaced insights. "severity" is either "warning" (explicitly raised, unresolved) or "insight" (you inferred this gap or concern from the data). "question" text may contain **bold** for the key point.
@@ -35,6 +35,9 @@ Where sources disagree. Only include if contradictions exist. "severity" is high
 
 ### blockers (array of {description, owner?, sourceType?, url?})
 Active blockers and risks. Only include if they exist.
+
+### decisions (array of {topic, currentState, status, history: [{position, source, author?, date?}], staleReferences: [{source, url?, description}]})
+Key decisions with their evolution. "status" is "resolved" (decided), "active" (under discussion), or "contested" (conflicting positions). "history" is chronological. "staleReferences" lists documents that still reference superseded positions. Only include if reconciliation data contains decisions.
 
 ### recommendedReading (array of {title, url, sourceType, why})
 Top 2-4 source documents to read, in priority order. "why" is one sentence explaining what you'll learn from this source.
@@ -48,6 +51,11 @@ STALE: (if any)
 
 PEOPLE:
 - Name (role) — stance
+
+DECISIONS:
+1. [STATUS] topic: current state
+   History: position1 -> position2 -> current
+   Stale: (any stale references)
 
 CONTRADICTIONS:
 1. [SEVERITY] description
@@ -125,6 +133,37 @@ export function buildGenerationUserPrompt(
     for (const g of reconciliation.gaps) {
       parts.push(`- ${g.description} (expected in: ${g.expectedIn})`);
     }
+    parts.push('');
+  }
+
+  // Evolved decisions from reconciliation
+  if (reconciliation.decisions && reconciliation.decisions.length > 0) {
+    parts.push('## Decision Evolution');
+    for (const d of reconciliation.decisions) {
+      parts.push(`### ${d.topic} [${d.status.toUpperCase()}]`);
+      parts.push(`Current: ${d.currentState}`);
+      parts.push('History:');
+      for (const h of d.history) {
+        parts.push(`  - "${h.position}" (${h.source}${h.author ? `, ${h.author}` : ''}${h.date ? `, ${h.date}` : ''})`);
+      }
+      if (d.staleReferences.length > 0) {
+        parts.push('Stale references:');
+        for (const s of d.staleReferences) {
+          parts.push(`  - ${s.source}: ${s.description}${s.url ? ` [${s.url}]` : ''}`);
+        }
+      }
+      parts.push('');
+    }
+  }
+
+  // Per-source stances for people
+  const allStances = reconciliation.people
+    .filter(p => p.stances && p.stances.length > 0)
+    .map(p => `- ${p.canonicalName}: ${p.stances!.map(s => `${s.topic} → "${s.position}"`).join('; ')}`);
+
+  if (allStances.length > 0) {
+    parts.push('## Stakeholder Stances');
+    parts.push(...allStances);
     parts.push('');
   }
 
