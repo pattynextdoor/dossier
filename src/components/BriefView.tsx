@@ -127,7 +127,7 @@ export function BriefView() {
 
   if (status === "loading") {
     return (
-      <div className="relative h-screen">
+      <div className="relative h-screen" style={{ background: 'var(--bg)' }}>
         <ParticleConstellation
           mode="loading"
           progress={progress}

@@ -38,7 +38,7 @@ export function App() {
         onOpenChange={setCommandPaletteOpen}
       />
       <AppRail onNewBrief={openPalette} />
-      <div style={{ marginLeft: '48px', minHeight: '100vh' }}>
+      <div style={{ marginLeft: '48px', minHeight: '100vh', background: 'var(--bg)' }}>
         <Routes>
           <Route path="/" element={<BriefView />} />
           <Route path="/settings" element={<SettingsPage />} />
