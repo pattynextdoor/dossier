@@ -1,9 +1,14 @@
+---
+import TrailCanvas from '../islands/TrailCanvas';
+---
+
 <section class="section section--bordered" id="how-it-works">
   <div class="container">
     <div class="section-label reveal">How it works</div>
     <div class="steps reveal-stagger">
       <!-- WebGL particle trail -->
       <canvas class="trail-canvas" id="trail-canvas"></canvas>
+      <TrailCanvas client:visible />
       <!-- Step 1: Input — physical ticket card -->
       <div class="step reveal" style="--i: 0">
         <div class="step-number">01</div>
