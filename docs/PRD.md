@@ -289,15 +289,16 @@ Not a chat interface. Not a search box. A compiled intelligence brief — struct
 
 | Tier | Price | Includes |
 |---|---|---|
-| Free | $0 | 2 sources, 10 briefs/month, BYOK required |
-| Pro | $10/month ($96/year) | Unlimited sources, unlimited briefs, BYOK |
-| Pro BYOK Discount | $5/month | For users providing their own API keys (reduced cost to us) |
-| Team | $8/user/month | (Phase 3) Shared briefs, team settings, SSO |
+| Free | $0 | All sources, 5 briefs/month, BYOK required |
+| Pro | $12/month ($120/year) | All sources, unlimited briefs, BYOK required |
+| Team | $10/user/month | (Phase 3) Shared briefs, team settings, SSO |
+
+All tiers are BYOK — Dossier never hosts or proxies LLM calls. Users provide their own API key (Claude, OpenAI, Gemini, or Ollama). This is both a privacy feature ("your data never touches our servers, not even for AI") and a business advantage (zero marginal cost per user, no margin risk from heavy usage).
 
 ### Revenue Model
 - Individual subscription (credit card, Stripe)
 - No enterprise sales until organic demand
-- BYOK means near-zero marginal cost per user on Pro
+- BYOK-only means near-zero marginal cost — every subscription is pure margin minus Stripe fees
 
 ### Go-To-Market
 1. **Day 1:** HN Show HN + r/programming + dev Twitter
@@ -765,7 +766,7 @@ Components needing custom accessibility work:
 
 1. **Brief format universality** — Does one template work for bug tickets, feature epics, and refactors? Need to stress test.
 2. **Enterprise OAuth restrictions** — Some companies restrict which apps can get OAuth grants. How common is this? Does API token fallback suffice?
-3. **LLM cost at scale** — 3-pass synthesis means 3 LLM calls per brief. At what usage level does this matter for BYOK users? Should we offer a fast single-pass mode?
+3. ~~**LLM cost at scale**~~ — Resolved: all tiers are BYOK-only. Users bear their own LLM costs. A fast single-pass mode may still be valuable as a UX feature (speed vs depth tradeoff) but is no longer a margin concern.
 4. **Competitive moat** — If Cursor/Claude Code add native Jira/Slack context, does Dossier's structured brief format remain differentiated enough?
 5. **Private channel ethics** — User token gives access to private channels. Should Dossier surface content from channels the ticket creator can't see? (Probably yes — the user authorized it — but worth documenting.)
 
