@@ -1,4 +1,4 @@
-import type { SourceExtraction } from '../types';
+import type { SourceExtraction, SourceDecisionExtraction } from '../types';
 
 export function buildReconciliationSystemPrompt(): string {
   return `You are a cross-source reconciliation engine for software engineering context.
@@ -15,11 +15,20 @@ Specifically:
 3. **People**: Merge identities across sources. "Sarah Chen" in Jira and "@sarah" in Slack are the same person. Determine their role, stance, and activity level.
 4. **Staleness**: Flag documents or comments that have been superseded by later discussions or decisions.
 5. **Gaps**: Identify expected information that's missing. Acceptance criteria mentioned but undefined? A blocker with no follow-up? A person mentioned but never seen?
+6. **Decision Evolution**: If decision extraction data is provided, group decisions by topic across sources. For each topic:
+   - Determine the current state (most recent authoritative position)
+   - Build a history showing how the position evolved
+   - Mark status: "resolved" (clear decision made), "active" (under discussion), "contested" (conflicting positions with no resolution)
+   - Flag any stale references (documents/comments still referencing superseded positions)
+7. **Stance Merge**: Map stances to reconciled people. Add each person's stated positions on decision topics to their profile.
 
 currentState should synthesize what is actually true right now, resolving contradictions.`;
 }
 
-export function buildReconciliationUserPrompt(extractions: SourceExtraction[]): string {
+export function buildReconciliationUserPrompt(
+  extractions: SourceExtraction[],
+  decisionExtractions?: SourceDecisionExtraction[],
+): string {
   const sections = extractions.map((ext) => {
     const facts = ext.facts;
     const parts = [
@@ -81,5 +90,35 @@ export function buildReconciliationUserPrompt(extractions: SourceExtraction[]): 
     return parts.join('\n');
   });
 
-  return `Reconcile the following extracted facts from ${extractions.length} sources about the same ticket.\n\n${sections.join('\n---\n\n')}`;
+  let prompt = `Reconcile the following extracted facts from ${extractions.length} sources about the same ticket.\n\n${sections.join('\n---\n\n')}`;
+
+  // Append decision extraction data if present
+  if (decisionExtractions && decisionExtractions.length > 0) {
+    const decisionSections = decisionExtractions.map((ext) => {
+      const parts = [`### ${ext.sourceType.toUpperCase()} Decision Extraction`, ''];
+
+      if (ext.decisions.decisions.length > 0) {
+        parts.push('**Decisions:**');
+        for (const d of ext.decisions.decisions) {
+          parts.push(`- [${d.confidence}] "${d.topic}": ${d.position} (by ${d.author ?? 'unknown'}, ${d.timestamp ?? 'no date'}) [${d.attribution.url}]`);
+        }
+        parts.push('');
+      }
+
+      if (ext.decisions.stances.length > 0) {
+        parts.push('**Stances:**');
+        for (const s of ext.decisions.stances) {
+          parts.push(`- ${s.person} on "${s.topic}": ${s.position}`);
+          parts.push(`  Evidence: "${s.evidence}" [${s.attribution.url}]`);
+        }
+        parts.push('');
+      }
+
+      return parts.join('\n');
+    });
+
+    prompt += `\n\n---\n\n# DECISION EXTRACTIONS\n\n${decisionSections.join('\n---\n\n')}`;
+  }
+
+  return prompt;
 }
