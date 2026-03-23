@@ -1,0 +1,109 @@
+---
+import PricingGradient from '../islands/PricingGradient';
+---
+
+<section class="section section--bordered pricing-section" id="pricing">
+  <div class="container">
+    <div class="pricing-header reveal">
+      <span class="section-label">Pricing</span>
+      <h2 class="pricing-headline">Start free. Scale when you're ready.</h2>
+    </div>
+
+    <div class="pricing-toggle reveal" role="radiogroup" aria-label="Billing period">
+      <button
+        class="pricing-toggle-btn is-active"
+        data-period="monthly"
+        role="radio"
+        aria-checked="true"
+      >Monthly</button>
+      <button
+        class="pricing-toggle-btn"
+        data-period="annual"
+        role="radio"
+        aria-checked="false"
+      >Annual</button>
+      <div class="pricing-toggle-indicator"></div>
+      <span class="pricing-save">Save $24/year</span>
+    </div>
+
+    <div class="pricing-cards reveal">
+      <!-- Free Card -->
+      <div class="pricing-card pricing-card--free">
+        <div class="pricing-card-header">
+          <span class="pricing-tier">Free</span>
+        </div>
+        <div class="pricing-price">
+          <span class="pricing-amount">$0</span>
+          <span class="pricing-period">/month</span>
+        </div>
+        <ul class="pricing-features">
+          <li>5 briefs per month</li>
+          <li>All source connectors</li>
+          <li>BYOK — bring your own key</li>
+        </ul>
+        <a href="#download" class="pricing-cta pricing-cta--free">Download</a>
+      </div>
+
+      <!-- Pro Card -->
+      <div class="pricing-card pricing-card--pro">
+        <div class="pricing-card-gradient">
+          <canvas id="pricing-gradient-canvas"></canvas>
+          <PricingGradient client:visible />
+        </div>
+        <div class="pricing-card-content">
+          <div class="pricing-card-header">
+            <span class="pricing-tier">Pro</span>
+            <span class="pricing-badge">Recommended</span>
+          </div>
+          <div class="pricing-price">
+            <span class="pricing-amount" data-monthly="$12" data-annual="$10">$12</span>
+            <span class="pricing-period">/month</span>
+          </div>
+          <div class="pricing-annual-note">Billed annually at $120/year</div>
+          <ul class="pricing-features">
+            <li>Unlimited briefs</li>
+            <li>All source connectors</li>
+            <li>BYOK — bring your own key</li>
+            <li>Priority support</li>
+          </ul>
+          <a href="#download" class="pricing-cta pricing-cta--pro">Get Started</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  const section = document.getElementById('pricing');
+  if (section) {
+    const buttons = section.querySelectorAll<HTMLButtonElement>('.pricing-toggle-btn');
+    const amount = section.querySelector<HTMLSpanElement>('.pricing-amount[data-monthly]');
+    const annualNote = section.querySelector<HTMLElement>('.pricing-annual-note');
+    const saveBadge = section.querySelector<HTMLElement>('.pricing-save');
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const period = btn.dataset.period as 'monthly' | 'annual';
+        const isAnnual = period === 'annual';
+
+        // Update toggle state
+        buttons.forEach((b) => {
+          b.classList.toggle('is-active', b === btn);
+          b.setAttribute('aria-checked', String(b === btn));
+        });
+
+        // Update section attribute for CSS
+        section.setAttribute('data-period', period);
+
+        // Update price
+        if (amount) {
+          amount.textContent = isAnnual ? amount.dataset.annual! : amount.dataset.monthly!;
+        }
+
+        // Show/hide annual note and save badge
+        if (annualNote) annualNote.style.display = isAnnual ? 'block' : 'none';
+        if (saveBadge) saveBadge.classList.toggle('is-visible', isAnnual);
+      });
+    });
+  }
+</script>
