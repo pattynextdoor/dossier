@@ -8,7 +8,8 @@ export interface ClaudeClientOpts {
 }
 
 const DEFAULT_MODEL = 'claude-sonnet-4-20250514';
-const DEFAULT_MAX_TOKENS = 4096;
+export const HAIKU_MODEL = 'claude-haiku-4-5-20251001';
+const DEFAULT_MAX_TOKENS = 8192;
 
 /**
  * Extracts JSON from a response string that may be wrapped in markdown
@@ -62,6 +63,12 @@ export function createClaudeClient(opts: ClaudeClientOpts): LlmClient {
           system: systemPrompt,
           messages,
         });
+
+        if (response.stop_reason === 'max_tokens') {
+          throw new Error(
+            'LLM response truncated (hit max_tokens). The output JSON was cut off before completion.',
+          );
+        }
 
         const textBlock = response.content.find((b) => b.type === 'text');
         const rawText = textBlock && 'text' in textBlock ? textBlock.text : '';

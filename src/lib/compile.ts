@@ -1,7 +1,7 @@
 import { getSetting, saveBrief, getBrief, checkQuota } from '@/lib/ipc';
 import type { CachedBrief } from '@/lib/ipc';
 import { getConnector } from '@/connectors';
-import { compileBrief, createClaudeClient } from '@/pipeline';
+import { compileBrief, createClaudeClient, HAIKU_MODEL } from '@/pipeline';
 import { DEMO_TICKET_ID, getDemoPayloads } from './demo-scenario';
 import type { SourceType, SourcePayload, TicketRef } from '@/types/sources';
 import type {
@@ -236,10 +236,12 @@ export async function runCompilation(
 
     const payloads = getDemoPayloads();
     const llm = createClaudeClient({ apiKey });
+    const extractionLlm = createClaudeClient({ apiKey, model: HAIKU_MODEL });
     const result = await compileBrief(payloads, llm, ticketId, {
       onProgress,
       onDelta,
       cachedExtractions,
+      extractionLlm,
     });
     result.generatedAt = new Date().toISOString();
     const cached = mapResultToCache(ticketId, result);
@@ -274,10 +276,12 @@ export async function runCompilation(
 
   // Run the synthesis pipeline with delta-aware extraction
   const llm = createClaudeClient({ apiKey });
+  const extractionLlm = createClaudeClient({ apiKey, model: HAIKU_MODEL });
   const result = await compileBrief(payloads, llm, ticketId, {
     onProgress,
     onDelta,
     cachedExtractions,
+    extractionLlm,
   });
   result.generatedAt = new Date().toISOString();
   const cached = mapResultToCache(ticketId, result);
