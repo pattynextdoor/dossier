@@ -1,0 +1,19 @@
+:root {
+  --bg: #020617;
+  --surface: #0a0c14;
+  --surface-hover: #111318;
+  --border: #1a1a1a;
+  --text-primary: #ededed;
+  --text-secondary: #888888;
+  --text-tertiary: #555555;
+  --accent: #5bb89a;
+  --accent-dim: rgba(91, 184, 154, 0.12);
+  --accent-border: rgba(91, 184, 154, 0.2);
+
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-body: 'Geist', -apple-system, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+
+  --ease-expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-quart-out: cubic-bezier(0.25, 1, 0.5, 1);
+}

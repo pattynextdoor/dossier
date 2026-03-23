@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "workspaces": ["landing", "shared"],
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
@@ -10,7 +11,10 @@
     "tauri": "tauri",
     "test": "vitest run",
     "test:watch": "vitest",
-    "mcp": "tsx src/mcp/server.ts"
+    "mcp": "tsx src/mcp/server.ts",
+    "dev:landing": "cd landing && npx astro dev",
+    "build:landing": "cd landing && npx astro build",
+    "preview:landing": "cd landing && npx astro preview"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.80.0",

@@ -1,0 +1,4 @@
+# Astro generated files
+.astro/
+node_modules/
+dist/
