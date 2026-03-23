@@ -1658,7 +1658,8 @@
       border-bottom: 1px solid var(--border);
     }
 
-    .brief-card-section:last-child {
+    .brief-card-section-rows {
+      padding: 6px 0;
       border-bottom: none;
     }
 
@@ -2207,6 +2208,8 @@
       .why-scroll-outer { height: auto; }
       .why-sticky { position: relative; height: auto; min-height: 100vh; }
       .why-right { opacity: 1; }
+      .why-fragment { opacity: 0; transform: none; }
+      .why-brief-card { opacity: 1; transform: translate(-50%, -50%); }
     }
   </style>
 </head>
@@ -2353,7 +2356,7 @@
                 <div class="brief-card-section-label">Summary</div>
                 <div class="brief-card-summary">Team aligned on Postgres migration for session storage. Confluence spec still references the original Redis approach and needs updating.</div>
               </div>
-              <div class="brief-card-section" style="padding: 6px 0;">
+              <div class="brief-card-section brief-card-section-rows">
                 <div class="brief-card-row">
                   <span class="brief-card-row-label"><span class="brief-card-row-marker"></span> Timeline</span>
                   <span class="brief-card-row-count">4 items</span>
@@ -3279,6 +3282,7 @@
       const briefCard = document.getElementById('why-brief-card');
       const callout = document.getElementById('why-callout');
       let calloutPulsed = false;
+      let calloutTimer = null;
 
       // --- Scroll tracking ---
       function getProgress() {
@@ -3332,9 +3336,13 @@
         if (callout && p >= 0.72 && !calloutPulsed) {
           calloutPulsed = true;
           callout.classList.add('is-highlighted');
-          setTimeout(() => callout.classList.remove('is-highlighted'), 1200);
+          calloutTimer = setTimeout(() => callout.classList.remove('is-highlighted'), 1200);
         }
-        if (p < 0.72) calloutPulsed = false;
+        if (p < 0.72) {
+          calloutPulsed = false;
+          if (calloutTimer) { clearTimeout(calloutTimer); calloutTimer = null; }
+          if (callout) callout.classList.remove('is-highlighted');
+        }
 
         // Progress bar
         whyProgress.classList.toggle('is-visible', p > 0.01 && p < 0.95);
