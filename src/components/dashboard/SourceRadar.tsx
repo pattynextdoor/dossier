@@ -18,7 +18,7 @@ export function SourceRadar({ result }: SourceRadarProps) {
     for (const ext of result.extractions) {
       const count =
         ext.facts.timeline.length +
-        ext.facts.decisions.length +
+        ext.facts.decisionPoints.length +
         ext.facts.openQuestions.length +
         ext.facts.people.length;
       counts.set(ext.sourceType, Math.max(count, 1));

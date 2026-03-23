@@ -17,10 +17,21 @@ import type {
 function createMockLlm(): LlmClient {
   const extractionFixture: ExtractedFacts = {
     summary: 'Migrating notifications from polling to WebSocket.',
-    decisions: [
+    decisionPoints: [
       {
-        description: 'Use WebSocket for real-time notifications',
-        madeBy: 'Sarah Chen',
+        topic: 'notification delivery',
+        position: 'Use WebSocket for real-time notifications',
+        confidence: 'explicit_decision',
+        author: 'Sarah Chen',
+        attribution: { sourceType: 'jira', url: 'https://example.com/1' },
+      },
+    ],
+    stances: [
+      {
+        person: 'Sarah Chen',
+        topic: 'notification delivery',
+        position: 'Pro-WebSocket',
+        evidence: 'WebSocket provides real-time updates',
         attribution: { sourceType: 'jira', url: 'https://example.com/1' },
       },
     ],
@@ -167,11 +178,6 @@ function createMockLlm(): LlmClient {
     agentFormat: 'TICKET: DOSSIER-42\nSTATUS: In Progress\nSUMMARY: Migrating notifications.',
   };
 
-  const decisionExtractionFixture = {
-    decisions: [],
-    stances: [],
-  };
-
   return {
     async complete<T>(request: LlmRequest<T>) {
       let data: unknown;
@@ -183,8 +189,6 @@ function createMockLlm(): LlmClient {
         data = briefFixture;
       } else if (request.system.includes('reconciliation engine')) {
         data = reconciliationFixture;
-      } else if (request.system.includes('decision and stance extractor')) {
-        data = decisionExtractionFixture;
       } else {
         data = extractionFixture;
       }
@@ -264,23 +268,19 @@ describe('compileBrief end-to-end', () => {
     expect(stages).toContain('reconciling');
     expect(stages).toContain('generating');
 
-    // Extraction stages for each source (both fact and decision)
+    // Extraction stages for each source (unified extraction)
     const extractStages = stages.filter((s) => s.startsWith('extracting:'));
     expect(extractStages.length).toBeGreaterThanOrEqual(2);
 
-    // Decision extraction stages
-    const decisionStages = stages.filter((s) => s.startsWith('extracting-decisions:'));
-    expect(decisionStages.length).toBeGreaterThanOrEqual(2);
-
     // Preprocessing should come before extraction
     const prepIdx = stages.indexOf('preprocessing');
-    const firstExtract = stages.findIndex((s) => s.startsWith('extracting:') || s.startsWith('extracting-decisions:'));
+    const firstExtract = stages.findIndex((s) => s.startsWith('extracting:'));
     expect(prepIdx).toBeLessThan(firstExtract);
 
-    // Reconciling should come after all extractions (fact + decision)
+    // Reconciling should come after all extractions
     const reconIdx = stages.indexOf('reconciling');
     const lastExtract = stages.length - 1 - [...stages].reverse().findIndex(
-      (s) => s.startsWith('extracting:') || s.startsWith('extracting-decisions:'),
+      (s) => s.startsWith('extracting:'),
     );
     expect(reconIdx).toBeGreaterThan(lastExtract);
 

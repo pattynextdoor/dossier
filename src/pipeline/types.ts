@@ -40,15 +40,6 @@ export const attributionSchema = z.object({
 
 export type Attribution = z.infer<typeof attributionSchema>;
 
-export const decisionSchema = z.object({
-  description: z.string(),
-  madeBy: z.string().optional(),
-  timestamp: z.string().optional(),
-  attribution: attributionSchema,
-});
-
-export type Decision = z.infer<typeof decisionSchema>;
-
 export const openQuestionSchema = z.object({
   question: z.string(),
   raisedBy: z.string().optional(),

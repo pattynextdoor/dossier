@@ -29,7 +29,8 @@ function makePayload(sourceType: 'jira' | 'github'): SourcePayload {
 
 const fakeFacts: ExtractedFacts = {
   summary: 'Test summary',
-  decisions: [],
+  decisionPoints: [],
+  stances: [],
   openQuestions: [],
   blockers: [],
   risks: [],
@@ -61,24 +62,15 @@ const fakeBrief: StructuredBrief = {
   agentFormat: '<context>Summary</context>',
 };
 
-const fakeDecisionExtraction = {
-  decisions: [],
-  stances: [],
-};
-
 // The mock LLM returns different responses based on which pass is calling it.
-// Pass 1 runs dual extraction: `sourceCount` fact calls + `sourceCount` decision calls
-// (in parallel via Promise.all), then Pass 2 reconciliation, then Pass 3 generation.
-// We distinguish fact vs decision calls by inspecting the system prompt content,
-// since call ordering within Promise.all is nondeterministic.
+// Pass 1 runs unified extraction (facts + decisions + stances in one call),
+// then Pass 2 reconciliation, then Pass 3 generation.
 function makeMockLlm(_sourceCount = 2): LlmClient {
   let reconDone = false;
   return {
     complete: vi.fn().mockImplementation((request: { system: string }) => {
       const sys = request.system;
-      if (sys.includes('decision and stance extractor')) {
-        return Promise.resolve({ data: fakeDecisionExtraction, tokenUsage: { input: 80, output: 40 } });
-      } else if (sys.includes('fact extractor')) {
+      if (sys.includes('fact extractor') || sys.includes('extraction')) {
         return Promise.resolve({ data: fakeFacts, tokenUsage: { input: 100, output: 50 } });
       } else if (!reconDone) {
         reconDone = true;
@@ -105,15 +97,15 @@ describe('compileBrief', () => {
     expect(result.brief.agentFormat).toContain('context');
     expect(result.extractions).toHaveLength(2);
     expect(result.reconciliation).toEqual(fakeReconciliation);
-    // Pass 1: 2 fact extractions (150 each) + 2 decision extractions (120 each) = 540
-    expect(result.tokenUsage.pass1).toBe(540);
+    // Pass 1: 2 unified extractions (150 each) = 300
+    expect(result.tokenUsage.pass1).toBe(300);
     expect(result.tokenUsage.pass2).toBe(700);
     expect(result.tokenUsage.pass3).toBe(1200);
     expect(result.tokenUsage.total).toBe(result.tokenUsage.pass1 + result.tokenUsage.pass2 + result.tokenUsage.pass3);
     expect(result.generationTimeMs).toBeGreaterThanOrEqual(0);
   });
 
-  it('makes both fact and decision extraction calls per source', async () => {
+  it('makes one unified extraction call per source', async () => {
     const fakePayload: SourcePayload = {
       sourceType: 'jira',
       ticketRef: { externalId: 'TEST-1', sourceType: 'jira' },
@@ -132,11 +124,12 @@ describe('compileBrief', () => {
     };
 
     const completeFn = vi.fn()
-      // Call 1: fact extraction (jira)
+      // Call 1: unified extraction (jira)
       .mockResolvedValueOnce({
         data: {
           summary: 'Auth migration ticket',
-          decisions: [],
+          decisionPoints: [],
+          stances: [],
           openQuestions: [],
           blockers: [],
           risks: [],
@@ -146,12 +139,7 @@ describe('compileBrief', () => {
         },
         tokenUsage: { input: 100, output: 50 },
       })
-      // Call 2: decision extraction (jira)
-      .mockResolvedValueOnce({
-        data: { decisions: [], stances: [] },
-        tokenUsage: { input: 80, output: 40 },
-      })
-      // Call 3: reconciliation
+      // Call 2: reconciliation
       .mockResolvedValueOnce({
         data: {
           unifiedTimeline: [],
@@ -164,7 +152,7 @@ describe('compileBrief', () => {
         },
         tokenUsage: { input: 200, output: 100 },
       })
-      // Call 4: generation
+      // Call 3: generation
       .mockResolvedValueOnce({
         data: {
           ticketTitle: 'Auth Migration',
@@ -186,8 +174,8 @@ describe('compileBrief', () => {
     const llm: LlmClient = { complete: completeFn };
     const result = await compileBrief([fakePayload], llm, 'TEST-1: Auth Migration');
 
-    // 4 LLM calls: 1 fact + 1 decision + 1 reconciliation + 1 generation
-    expect(completeFn).toHaveBeenCalledTimes(4);
+    // 3 LLM calls: 1 unified extraction + 1 reconciliation + 1 generation
+    expect(completeFn).toHaveBeenCalledTimes(3);
     expect(result.brief.ticketTitle).toBe('Auth Migration');
     expect(result.tokenUsage.total).toBeGreaterThan(0);
   });

@@ -55,7 +55,8 @@ const fakeExtractions: SourceExtraction[] = [
     sourceType: 'jira',
     facts: {
       summary: 'Jira ticket for webhook retry logic',
-      decisions: [],
+      decisionPoints: [],
+      stances: [],
       openQuestions: [],
       blockers: [],
       risks: [],

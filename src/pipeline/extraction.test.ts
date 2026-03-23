@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { extractFromSource, extractAll } from './extraction';
 import type { PreparedExtraction } from '@/types/sources';
 import type { LlmClient, ExtractedFacts, LlmRequest } from './types';
+import { extractedFactsSchema } from './types';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -22,7 +23,8 @@ function makePrepared(sourceType: 'jira' | 'github', text: string, contentHash =
 
 const fakeFacts: ExtractedFacts = {
   summary: 'Test summary',
-  decisions: [],
+  decisionPoints: [],
+  stances: [],
   openQuestions: [],
   blockers: [],
   risks: [],
@@ -182,5 +184,52 @@ describe('extractAll', () => {
     expect(result.cached).toEqual([]);
     expect(result.changed).toEqual(['jira']);
     expect(llm.complete).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Unified extraction schema validation
+// ---------------------------------------------------------------------------
+
+describe('unified extraction schema', () => {
+  it('validates extraction with decision points and stances', () => {
+    const result = extractedFactsSchema.safeParse({
+      summary: 'Test',
+      decisionPoints: [{
+        topic: 'auth approach',
+        position: 'Use OAuth2',
+        confidence: 'explicit_decision',
+        attribution: { sourceType: 'jira', url: 'https://jira.com/1' },
+      }],
+      stances: [{
+        person: 'Alice',
+        topic: 'auth approach',
+        position: 'Pro-OAuth2',
+        evidence: 'OAuth2 is the way to go',
+        attribution: { sourceType: 'slack', url: 'https://slack.com/1' },
+      }],
+      openQuestions: [],
+      blockers: [],
+      risks: [],
+      people: [],
+      timeline: [],
+      currentStatus: 'In Progress',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('validates extraction with empty decision arrays', () => {
+    const result = extractedFactsSchema.safeParse({
+      summary: 'Test',
+      decisionPoints: [],
+      stances: [],
+      openQuestions: [],
+      blockers: [],
+      risks: [],
+      people: [],
+      timeline: [],
+      currentStatus: 'Done',
+    });
+    expect(result.success).toBe(true);
   });
 });

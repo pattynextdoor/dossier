@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { reconcile } from './reconciliation';
-import type { LlmClient, SourceExtraction, SourceDecisionExtraction, ReconciliationResult, LlmRequest } from './types';
+import type { LlmClient, SourceExtraction, ReconciliationResult, LlmRequest } from './types';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -11,12 +11,23 @@ function makeExtraction(sourceType: 'jira' | 'github'): SourceExtraction {
     sourceType,
     facts: {
       summary: `Summary from ${sourceType}`,
-      decisions: [
+      decisionPoints: [
         {
-          description: `Decision from ${sourceType}`,
-          madeBy: 'Alice',
+          topic: 'auth approach',
+          position: `Decision from ${sourceType}`,
+          confidence: 'explicit_decision' as const,
           timestamp: '2026-03-15',
+          author: 'Alice',
           attribution: { sourceType, url: `https://${sourceType}/1`, timestamp: '2026-03-15' },
+        },
+      ],
+      stances: [
+        {
+          person: 'Alice',
+          topic: 'auth approach',
+          position: 'Pro-OAuth2',
+          evidence: 'OAuth2 is the way to go',
+          attribution: { sourceType, url: `https://${sourceType}/1` },
         },
       ],
       openQuestions: [],
@@ -108,47 +119,15 @@ describe('reconcile', () => {
     expect(onProgress).toHaveBeenCalledWith('reconciling');
   });
 
-  // -------------------------------------------------------------------------
-  // Decision extraction integration
-  // -------------------------------------------------------------------------
-
-  const fakeDecisionExtraction: SourceDecisionExtraction = {
-    sourceType: 'slack',
-    decisions: {
-      decisions: [{
-        topic: 'auth approach',
-        position: 'Use OAuth2',
-        confidence: 'explicit_decision',
-        attribution: { sourceType: 'slack', url: 'https://slack.com/msg' },
-      }],
-      stances: [{
-        person: 'Sarah',
-        topic: 'auth approach',
-        position: 'Pro-OAuth2',
-        evidence: 'OAuth2 is the way to go',
-        attribution: { sourceType: 'slack', url: 'https://slack.com/msg' },
-      }],
-    },
-    tokenUsage: { input: 80, output: 40 },
-  };
-
-  it('includes decision extractions in prompt when provided', async () => {
+  it('includes decision points and stances in the prompt', async () => {
     const llm = makeMockLlm();
-    await reconcile([makeExtraction('jira')], llm, {
-      decisionExtractions: [fakeDecisionExtraction],
-    });
+    const extractions = [makeExtraction('jira')];
+
+    await reconcile(extractions, llm);
 
     const call = (llm.complete as ReturnType<typeof vi.fn>).mock.calls[0][0] as LlmRequest<ReconciliationResult>;
-    expect(call.messages[0].content).toContain('DECISION EXTRACTIONS');
     expect(call.messages[0].content).toContain('auth approach');
-    expect(call.messages[0].content).toContain('Sarah');
-  });
-
-  it('works without decision extractions (backward compatible)', async () => {
-    const llm = makeMockLlm();
-    await reconcile([makeExtraction('jira')], llm);
-
-    const call = (llm.complete as ReturnType<typeof vi.fn>).mock.calls[0][0] as LlmRequest<ReconciliationResult>;
-    expect(call.messages[0].content).not.toContain('DECISION EXTRACTIONS');
+    expect(call.messages[0].content).toContain('Alice');
+    expect(call.messages[0].content).toContain('Pro-OAuth2');
   });
 });
