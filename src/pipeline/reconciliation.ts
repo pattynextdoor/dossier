@@ -1,19 +1,16 @@
-import type { LlmClient, SourceExtraction, SourceDecisionExtraction, ReconciliationResult, PipelineOpts } from './types';
+import type { LlmClient, SourceExtraction, ReconciliationResult, PipelineOpts } from './types';
 import { reconciliationResultSchema } from './types';
 import { buildReconciliationSystemPrompt, buildReconciliationUserPrompt } from './prompts/reconciliation';
 
-export interface ReconcileOpts extends Pick<PipelineOpts, 'onProgress'> {
-  decisionExtractions?: SourceDecisionExtraction[];
-}
+export interface ReconcileOpts extends Pick<PipelineOpts, 'onProgress'> {}
 
 /**
  * Run Pass 2: cross-source reconciliation.
  * Single LLM call that merges all extraction results, detects contradictions,
  * maps people across sources, and identifies gaps.
  *
- * When decision extractions are provided, the prompt also includes per-source
- * decision points and stances so the LLM can build decision evolution histories
- * and merge stances into reconciled person profiles.
+ * Decision points and stances are now part of each source's unified extraction,
+ * so they are included inline in the reconciliation prompt automatically.
  */
 export async function reconcile(
   extractions: SourceExtraction[],
@@ -27,7 +24,7 @@ export async function reconcile(
     messages: [
       {
         role: 'user',
-        content: buildReconciliationUserPrompt(extractions, opts?.decisionExtractions),
+        content: buildReconciliationUserPrompt(extractions),
       },
     ],
     schema: reconciliationResultSchema,

@@ -91,23 +91,6 @@ export const timelineEventSchema = z.object({
 
 export type TimelineEvent = z.infer<typeof timelineEventSchema>;
 
-export const extractedFactsSchema = z.object({
-  summary: z.string(),
-  decisions: z.array(decisionSchema),
-  openQuestions: z.array(openQuestionSchema),
-  blockers: z.array(blockerSchema),
-  risks: z.array(riskSchema),
-  people: z.array(personMentionSchema),
-  timeline: z.array(timelineEventSchema),
-  currentStatus: z.string(),
-});
-
-export type ExtractedFacts = z.infer<typeof extractedFactsSchema>;
-
-// ---------------------------------------------------------------------------
-// Pass 1b: Decision & Stance extraction output
-// ---------------------------------------------------------------------------
-
 export const decisionPointSchema = z.object({
   topic: z.string(),
   position: z.string(),
@@ -130,12 +113,19 @@ export const stanceSchema = z.object({
 
 export type Stance = z.infer<typeof stanceSchema>;
 
-export const decisionExtractionSchema = z.object({
-  decisions: z.array(decisionPointSchema),
+export const extractedFactsSchema = z.object({
+  summary: z.string(),
+  decisionPoints: z.array(decisionPointSchema),
   stances: z.array(stanceSchema),
+  openQuestions: z.array(openQuestionSchema),
+  blockers: z.array(blockerSchema),
+  risks: z.array(riskSchema),
+  people: z.array(personMentionSchema),
+  timeline: z.array(timelineEventSchema),
+  currentStatus: z.string(),
 });
 
-export type DecisionExtraction = z.infer<typeof decisionExtractionSchema>;
+export type ExtractedFacts = z.infer<typeof extractedFactsSchema>;
 
 // ---------------------------------------------------------------------------
 // Pass 2: Reconciliation output
@@ -354,12 +344,6 @@ export interface SourceExtraction {
 export interface CachedExtractionEntry {
   contentHash: string;
   facts: ExtractedFacts;
-  tokenUsage: { input: number; output: number };
-}
-
-export interface SourceDecisionExtraction {
-  sourceType: SourceType;
-  decisions: DecisionExtraction;
   tokenUsage: { input: number; output: number };
 }
 
