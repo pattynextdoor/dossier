@@ -105,6 +105,39 @@ export const extractedFactsSchema = z.object({
 export type ExtractedFacts = z.infer<typeof extractedFactsSchema>;
 
 // ---------------------------------------------------------------------------
+// Pass 1b: Decision & Stance extraction output
+// ---------------------------------------------------------------------------
+
+export const decisionPointSchema = z.object({
+  topic: z.string(),
+  position: z.string(),
+  confidence: z.enum(['explicit_decision', 'suggestion', 'offhand_mention']),
+  timestamp: z.string().optional(),
+  author: z.string().optional(),
+  attribution: attributionSchema,
+});
+
+export type DecisionPoint = z.infer<typeof decisionPointSchema>;
+
+export const stanceSchema = z.object({
+  person: z.string(),
+  topic: z.string(),
+  position: z.string(),
+  evidence: z.string(),
+  timestamp: z.string().optional(),
+  attribution: attributionSchema,
+});
+
+export type Stance = z.infer<typeof stanceSchema>;
+
+export const decisionExtractionSchema = z.object({
+  decisions: z.array(decisionPointSchema),
+  stances: z.array(stanceSchema),
+});
+
+export type DecisionExtraction = z.infer<typeof decisionExtractionSchema>;
+
+// ---------------------------------------------------------------------------
 // Pass 2: Reconciliation output
 // ---------------------------------------------------------------------------
 
@@ -258,6 +291,12 @@ export type StructuredBrief = z.infer<typeof structuredBriefSchema>;
 export interface SourceExtraction {
   sourceType: SourceType;
   facts: ExtractedFacts;
+  tokenUsage: { input: number; output: number };
+}
+
+export interface SourceDecisionExtraction {
+  sourceType: SourceType;
+  decisions: DecisionExtraction;
   tokenUsage: { input: number; output: number };
 }
 
