@@ -861,7 +861,192 @@
     }
 
     /* ========================================
-       BRIEF PREVIEW
+       ANIMATED BRIEF MOCK (v3)
+       ======================================== */
+    .brief-card-mock {
+      background: #0a0e1a;
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 16px;
+      width: 680px;
+      max-width: 90vw;
+      color: #cbd5e1;
+      font-size: 13px;
+      line-height: 1.5;
+      transform: rotateX(2deg) rotateY(-1deg);
+      transform-origin: center center;
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      filter: blur(8px);
+      translate: 0 30px;
+    }
+    .brief-card-mock * { box-sizing: border-box; }
+    .brief-card-mock.active {
+      animation: bcmEnter 1.4s cubic-bezier(0.16,1,0.3,1) 0.2s forwards;
+    }
+    @keyframes bcmEnter {
+      0%   { opacity:0; filter:blur(8px); translate:0 30px; box-shadow:none; }
+      60%  { opacity:1; filter:blur(0); translate:0 0; }
+      100% { opacity:1; filter:blur(0); translate:0 0; box-shadow: 0 0 120px rgba(91,184,154,0.06), 0 40px 80px rgba(0,0,0,0.4); }
+    }
+    .bcm-content { filter: saturate(0.15) brightness(0.5); }
+    .brief-card-mock.active .bcm-content {
+      animation: bcmActivate 2.5s cubic-bezier(0.22,1,0.36,1) 1.2s forwards;
+    }
+    @keyframes bcmActivate {
+      0%   { filter: saturate(0.15) brightness(0.5); }
+      100% { filter: saturate(1) brightness(1); }
+    }
+    .bcm-sweep {
+      position:absolute; top:-2px; left:0; right:0; height:2px;
+      background: linear-gradient(90deg, transparent 5%, #5bb89a 30%, rgba(91,184,154,0.6) 50%, #5bb89a 70%, transparent 95%);
+      opacity:0; z-index:10; pointer-events:none;
+      box-shadow: 0 0 20px rgba(91,184,154,0.3), 0 0 60px rgba(91,184,154,0.1);
+    }
+    .brief-card-mock.active .bcm-sweep {
+      animation: bcmSweepDown 2.5s cubic-bezier(0.22,1,0.36,1) 1.2s forwards;
+    }
+    @keyframes bcmSweepDown {
+      0%   { top:-2px; opacity:0; }
+      5%   { opacity:1; }
+      85%  { opacity:1; }
+      100% { top:calc(100% + 2px); opacity:0; }
+    }
+    .bcm-scan {
+      position:absolute; top:0; bottom:0; left:-1px; width:2px;
+      background:linear-gradient(180deg,transparent,#5bb89a,transparent);
+      opacity:0; z-index:5; pointer-events:none;
+      box-shadow: 0 0 12px rgba(91,184,154,0.4);
+    }
+    .brief-card-mock.active .bcm-scan {
+      animation: bcmScanRight 2s cubic-bezier(0.22,1,0.36,1) 3.2s forwards;
+    }
+    @keyframes bcmScanRight {
+      0%   { left:-1px; opacity:0; }
+      5%   { opacity:0.8; }
+      80%  { opacity:0.8; }
+      100% { left:calc(100% + 1px); opacity:0; }
+    }
+    .bcm-dot {
+      position:absolute; width:6px; height:6px; border-radius:50%; top:50%;
+      transform:translateY(-50%); opacity:0; transition:none;
+    }
+    .brief-card-mock.active .bcm-dot {
+      animation: bcmDotReveal 0.6s ease forwards;
+    }
+    @keyframes bcmDotReveal {
+      0%   { opacity:0; box-shadow:none; }
+      30%  { opacity:1; box-shadow:0 0 8px currentColor; }
+      100% { opacity:1; box-shadow:none; }
+    }
+    .bcm-pulse { animation: bcmPulse 2.5s ease-in-out infinite; }
+    @keyframes bcmPulse { 0%,100% { opacity:1; } 50% { opacity:0.3; } }
+    .bcm-bar-seg { height:100%; transform-origin:left; transform:scaleX(0); }
+    .brief-card-mock.active .bcm-bar-seg {
+      animation: bcmBarFill 1.2s cubic-bezier(0.22,1,0.36,1) forwards;
+    }
+    .bcm-bs0 { animation-delay:5.2s !important; }
+    .bcm-bs1 { animation-delay:5.3s !important; }
+    .bcm-bs2 { animation-delay:5.4s !important; }
+    .bcm-bs3 { animation-delay:5.5s !important; }
+    @keyframes bcmBarFill { to { transform:scaleX(1); } }
+    .bcm-trail-line-inner {
+      position:absolute; left:3px; top:6px; bottom:-40px; width:1px;
+      background:rgba(255,255,255,0.06); transform-origin:top; transform:scaleY(0);
+    }
+    .brief-card-mock.active .bcm-trail-line-inner {
+      animation: bcmLineGrow 1s ease 5.8s forwards;
+    }
+    @keyframes bcmLineGrow { to { transform:scaleY(1); } }
+    .bcm-bottom-fade {
+      height:80px; background:linear-gradient(transparent,#0a0e1a);
+      position:absolute; bottom:0; left:0; right:0; z-index:3; pointer-events:none;
+    }
+    .bcm-head {
+      padding:14px 20px 12px; border-bottom:1px solid rgba(255,255,255,0.06);
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    .bcm-head-left { display:flex; align-items:center; gap:10px; }
+    .bcm-ticket {
+      font-size:11px; font-weight:600; color:#5bb89a;
+      font-family:'SF Mono','Fira Code',monospace;
+      display:flex; align-items:center; gap:5px;
+    }
+    .bcm-sq { width:7px; height:7px; background:#3b82f6; border-radius:2px; display:inline-block; }
+    .bcm-title-text { font-size:15px; font-weight:600; color:#fff; letter-spacing:-0.3px; }
+    .bcm-status {
+      background:rgba(91,184,154,0.12); color:#5bb89a;
+      padding:2px 8px; border-radius:4px;
+      font-size:9px; font-weight:700; letter-spacing:0.5px; text-transform:uppercase;
+    }
+    .bcm-meta { display:flex; align-items:center; gap:6px; font-size:10px; color:#475569; }
+    .bcm-gdot { width:5px; height:5px; border-radius:50%; background:#5bb89a; display:inline-block; }
+    .bcm-src-row { display:flex; gap:6px; padding:10px 20px; margin:0; }
+    .bcm-src {
+      display:flex; align-items:center; gap:5px;
+      background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06);
+      border-radius:16px; padding:4px 12px;
+      font-size:11px; font-weight:500; color:#64748b;
+    }
+    .bcm-cdot { width:6px; height:6px; border-radius:50%; display:inline-block; }
+    .bcm-ck { color:#5bb89a; font-size:11px; }
+    .bcm-intel {
+      margin:0 16px 8px; padding:14px 16px;
+      background:#0f1422; border:1px solid rgba(255,255,255,0.06); border-radius:10px;
+    }
+    .bcm-intel-label {
+      font-size:9px; font-weight:600; color:#475569;
+      text-transform:uppercase; letter-spacing:1.5px; margin-bottom:8px;
+    }
+    .bcm-counters { display:flex; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
+    .bcm-c { font-size:11px; color:#64748b; }
+    .bcm-n { font-weight:700; font-size:13px; margin-right:2px; }
+    .bcm-nw { color:#e2e8f0; }
+    .bcm-na { color:#f59e0b; }
+    .bcm-nr { color:#ef4444; }
+    .bcm-scatter-area { position:relative; }
+    .bcm-scatter-row { display:flex; align-items:center; height:20px; }
+    .bcm-scatter-lbl {
+      width:68px; text-align:right; font-size:10px; color:#475569;
+      padding-right:10px; flex-shrink:0;
+    }
+    .bcm-scatter-track {
+      flex:1; position:relative; height:20px;
+      border-bottom:1px solid rgba(255,255,255,0.02);
+    }
+    .bcm-scatter-n { width:20px; text-align:right; font-size:9px; color:#475569; padding-left:6px; }
+    .bcm-scatter-dates {
+      display:flex; justify-content:space-between;
+      padding:4px 26px 0 68px;
+      font-size:9px; color:#475569; font-family:'SF Mono',monospace;
+    }
+    .bcm-bar-wrap { margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.03); }
+    .bcm-bar { height:5px; border-radius:3px; overflow:hidden; display:flex; background:rgba(255,255,255,0.02); }
+    .bcm-bar-legend { display:flex; gap:10px; margin-top:6px; font-size:9px; color:#475569; }
+    .bcm-ld { width:5px; height:5px; border-radius:50%; display:inline-block; margin-right:3px; vertical-align:middle; }
+    .bcm-trail-section { padding:12px 20px 100px; border-top:1px solid rgba(255,255,255,0.06); }
+    .bcm-trail-label { font-size:9px; font-weight:600; color:#475569; text-transform:uppercase; letter-spacing:1.5px; margin-bottom:10px; }
+    .bcm-tc { font-weight:400; margin-left:4px; }
+    .bcm-trail { position:relative; padding-left:18px; }
+    .bcm-trail-entry { position:relative; }
+    .bcm-trail-dot {
+      position:absolute; left:-18px; top:3px;
+      width:7px; height:7px; border-radius:50%;
+      border:2px solid currentColor; background:currentColor;
+    }
+    .bcm-trail-date { font-size:10px; color:#475569; font-family:'SF Mono',monospace; margin:0; }
+    .bcm-trail-text { font-size:12px; color:#cbd5e1; margin:0; }
+    .bcm-trail-text strong { color:#fff; font-weight:600; }
+    .bcm-trail-src { font-size:10px; color:#475569; margin-top:1px; }
+    @media (max-width: 768px) {
+      .brief-card-mock { width:100%; transform:none; }
+      .bcm-head { flex-direction:column; align-items:flex-start; gap:8px; }
+      .bcm-head-left { flex-wrap:wrap; }
+      .bcm-src-row { flex-wrap:wrap; }
+    }
+
+    /* ========================================
+       BRIEF PREVIEW (legacy, kept for reference)
        ======================================== */
 
     /* Aurora/glow background behind the window */
@@ -2504,81 +2689,67 @@
         <h2 class="brief-intro-title">A structured intelligence brief.</h2>
         <p class="brief-intro-desc">Not a summary. Not a chat log. A structured brief with a decision trail, key people, contradictions flagged, and open questions surfaced &mdash; all attributed to sources.</p>
       </div>
-      <div class="brief-scene reveal">
-        <div class="brief-window">
-          <div class="brief-titlebar">
-            <div class="titlebar-dots"><span></span><span></span><span></span></div>
-            <span class="titlebar-text">Dossier &mdash; DOSSIER-42</span>
-          </div>
-          <div class="brief-layout">
-            <div class="brief-sidebar">
-              <div class="brief-sidebar-item active">Summary</div>
-              <div class="brief-sidebar-item">Approach</div>
-              <div class="brief-sidebar-item">Timeline</div>
-              <div class="brief-sidebar-item">People</div>
-              <div class="brief-sidebar-item">Questions</div>
-              <div class="brief-sidebar-item">Contradictions</div>
-              <div class="brief-sidebar-item">Blockers</div>
-              <div class="brief-sidebar-item">Reading</div>
+      <!-- Animated brief mock (v3) — unified entrance animation -->
+      <div style="perspective:1200px;display:flex;justify-content:center;padding:0 0 20px;">
+        <div class="brief-card-mock" id="briefCardMock">
+          <div class="bcm-sweep"></div>
+          <div class="bcm-content">
+            <div class="bcm-head">
+              <div class="bcm-head-left">
+                <span class="bcm-ticket"><span class="bcm-sq"></span>DOSSIER-42</span>
+                <span class="bcm-title-text">WebSocket Notification Migration</span>
+                <span class="bcm-status">IN REVIEW</span>
+              </div>
+              <div class="bcm-meta">
+                <span class="bcm-gdot bcm-pulse"></span>
+                <span>57,426 tokens &middot; 165s</span>
+              </div>
             </div>
-            <div class="brief-content">
-              <div class="brief-gen-meta">
-                <div class="gen-status">
-                  <span class="gen-dot"></span>
-                  Generated just now &middot; 24,588 tokens &middot; 87.0s
+            <div class="bcm-src-row">
+              <span class="bcm-src"><span class="bcm-cdot" style="background:#3b82f6"></span>Jira <span class="bcm-ck">&check;</span></span>
+              <span class="bcm-src"><span class="bcm-cdot" style="background:#8b949e"></span>GitHub <span class="bcm-ck">&check;</span></span>
+              <span class="bcm-src"><span class="bcm-cdot" style="background:#ec4899"></span>Slack <span class="bcm-ck">&check;</span></span>
+              <span class="bcm-src"><span class="bcm-cdot" style="background:#6366f1"></span>Confluence <span class="bcm-ck">&check;</span></span>
+            </div>
+            <div class="bcm-intel">
+              <div class="bcm-intel-label">Intelligence Summary</div>
+              <div class="bcm-counters">
+                <span class="bcm-c"><span class="bcm-n bcm-nw">8</span> decisions</span>
+                <span class="bcm-c"><span class="bcm-n bcm-na">3</span> questions</span>
+                <span class="bcm-c"><span class="bcm-n bcm-nr">1</span> contradictions</span>
+                <span class="bcm-c"><span class="bcm-n bcm-nr">1</span> blockers</span>
+                <span class="bcm-c"><span class="bcm-n bcm-nw">5</span> people</span>
+                <span class="bcm-c"><span class="bcm-n bcm-nw">4</span> sources</span>
+              </div>
+              <div class="bcm-scatter-area">
+                <div class="bcm-scan"></div>
+                <div class="bcm-scatter-row"><span class="bcm-scatter-lbl">Jira</span><div class="bcm-scatter-track"><span class="bcm-dot" style="left:5%;background:#3b82f6;color:#3b82f6;animation-delay:3.3s"></span><span class="bcm-dot" style="left:18%;background:#3b82f6;color:#3b82f6;animation-delay:3.5s"></span><span class="bcm-dot" style="left:35%;background:#3b82f6;color:#3b82f6;animation-delay:3.8s"></span><span class="bcm-dot" style="left:62%;background:#3b82f6;color:#3b82f6;animation-delay:4.2s"></span><span class="bcm-dot" style="left:80%;background:#3b82f6;color:#3b82f6;animation-delay:4.6s"></span></div><span class="bcm-scatter-n">5</span></div>
+                <div class="bcm-scatter-row"><span class="bcm-scatter-lbl">GitHub</span><div class="bcm-scatter-track"><span class="bcm-dot" style="left:65%;background:#8b949e;color:#8b949e;animation-delay:4.3s"></span><span class="bcm-dot" style="left:75%;background:#8b949e;color:#8b949e;animation-delay:4.5s"></span><span class="bcm-dot" style="left:82%;background:#8b949e;color:#8b949e;animation-delay:4.7s"></span><span class="bcm-dot" style="left:90%;background:#8b949e;color:#8b949e;animation-delay:4.9s"></span></div><span class="bcm-scatter-n">4</span></div>
+                <div class="bcm-scatter-row"><span class="bcm-scatter-lbl">Slack</span><div class="bcm-scatter-track"><span class="bcm-dot" style="left:22%;background:#ec4899;color:#ec4899;animation-delay:3.6s"></span><span class="bcm-dot" style="left:50%;background:#ec4899;color:#ec4899;animation-delay:4.1s"></span><span class="bcm-dot" style="left:88%;background:#ec4899;color:#ec4899;animation-delay:4.9s"></span></div><span class="bcm-scatter-n">3</span></div>
+                <div class="bcm-scatter-row"><span class="bcm-scatter-lbl">Confluence</span><div class="bcm-scatter-track"><span class="bcm-dot" style="left:30%;background:#6366f1;color:#6366f1;animation-delay:3.7s"></span><span class="bcm-dot" style="left:38%;background:#6366f1;color:#6366f1;animation-delay:3.9s"></span></div><span class="bcm-scatter-n">2</span></div>
+                <div class="bcm-scatter-dates"><span>Mar 8</span><span>Mar 20</span></div>
+              </div>
+              <div class="bcm-bar-wrap">
+                <div class="bcm-bar"><div class="bcm-bar-seg bcm-bs0" style="width:29%;background:#3b82f6"></div><div class="bcm-bar-seg bcm-bs1" style="width:23%;background:#8b949e"></div><div class="bcm-bar-seg bcm-bs2" style="width:27%;background:#ec4899"></div><div class="bcm-bar-seg bcm-bs3" style="width:21%;background:#6366f1"></div></div>
+                <div class="bcm-bar-legend"><span><span class="bcm-ld" style="background:#3b82f6"></span>Jira 14</span><span><span class="bcm-ld" style="background:#8b949e"></span>GitHub 11</span><span><span class="bcm-ld" style="background:#ec4899"></span>Slack 13</span><span><span class="bcm-ld" style="background:#6366f1"></span>Confluence 10</span></div>
+              </div>
+            </div>
+            <div class="bcm-trail-section">
+              <div class="bcm-trail-label">Decision Trail <span class="bcm-tc">8 events</span></div>
+              <div class="bcm-trail">
+                <div class="bcm-trail-line-inner"></div>
+                <div class="bcm-trail-entry" style="position:relative">
+                  <div class="bcm-trail-dot" style="color:#8b949e"></div>
+                  <div class="bcm-trail-date">Mar 20</div>
+                  <div class="bcm-trail-text"><strong>PR approved</strong> pending load testing validation</div>
+                  <div class="bcm-trail-src">GitHub - PR Approval &rarr;</div>
                 </div>
-                <div class="gen-sources">
-                  <span class="gen-source-check checked">Jira</span>
-                  <span class="gen-source-check checked">GitHub</span>
-                </div>
-              </div>
-              <div class="brief-header">
-                <div>
-                  <div class="brief-ticket">DOSSIER-42</div>
-                  <div class="brief-title-text">WebSocket Notification Migration</div>
-                  <div class="brief-source-badges">
-                    <span class="source-badge"><span class="badge-dot" style="background:#4c9aff"></span> Jira <span class="badge-check">&#10003;</span></span>
-                    <span class="source-badge"><span class="badge-dot" style="background:#888"></span> GitHub <span class="badge-check">&#10003;</span></span>
-                  </div>
-                  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-                    <span class="brief-status-badge">IN REVIEW</span>
-                    <div class="brief-meta-row">
-                      <span><span class="meta-label">Priority</span><span class="meta-value">High</span></span>
-                      <span><span class="meta-label">Reporter</span><span class="meta-value">Lena Korošec</span></span>
-                      <span><span class="meta-label">Assignee</span><span class="meta-value">Kwame Asante</span></span>
-                      <span><span class="meta-label">Sprint</span><span class="meta-value">Sprint 4</span></span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="brief-section-label">Summary</div>
-              <p class="brief-body">
-                PR #247 approved, blocked on load testing. Team aligned on <strong>30-day parallel operation</strong> with infrastructure budget approved.
-              </p>
-              <div class="brief-section-label">Current Approach</div>
-              <p class="brief-body">
-                <strong>Feature-flagged rollout</strong> with automatic fallback to polling if WebSocket connections drop below health threshold.
-              </p>
-              <div class="brief-section-label">Decision Trail</div>
-              <div class="brief-timeline-item-v2">
-                <div class="tl-date">Mar 6</div>
-                <div class="tl-text"><strong>Ticket created</strong> for migrating notifications from polling to WebSocket</div>
-                <div class="tl-source-link">Jira - DOSSIER-42 &rarr;</div>
-              </div>
-              <div class="brief-timeline-item-v2">
-                <div class="tl-date">Mar 9</div>
-                <div class="tl-text"><strong>Infrastructure budget approved</strong> &mdash; $1,200/month for additional server nodes</div>
-                <div class="tl-source-link">Jira - DOSSIER-42 &rarr;</div>
-              </div>
-              <div class="brief-timeline-item-v2">
-                <div class="tl-date">Mar 12</div>
-                <div class="tl-text"><strong>Agreed to 30-day parallel operation</strong> with feature flag capability</div>
-                <div class="tl-source-link">Jira - DOSSIER-42 &rarr;</div>
               </div>
             </div>
           </div>
-        </div><!-- /brief-window -->
-      </div><!-- /brief-scene -->
+          <div class="bcm-bottom-fade"></div>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -2722,6 +2893,20 @@
         rootMargin: '0px 0px -40px 0px'
       });
       reveals.forEach(el => observer.observe(el));
+
+      // Animated brief mock
+      const briefMock = document.getElementById('briefCardMock');
+      if (briefMock) {
+        const briefObs = new IntersectionObserver((entries) => {
+          entries.forEach(e => {
+            if (e.isIntersecting) {
+              briefMock.classList.add('active');
+              briefObs.unobserve(briefMock);
+            }
+          });
+        }, { threshold: 0.2 });
+        briefObs.observe(briefMock);
+      }
 
     });
   </script>
