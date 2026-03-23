@@ -42,7 +42,7 @@ function makePayload(
 // ---------------------------------------------------------------------------
 
 describe('prepareForExtraction', () => {
-  it('returns one PreparedExtraction per source payload', () => {
+  it('returns one PreparedExtraction per source payload', async () => {
     const payloads = [
       makePayload('jira', [
         makeChunk({ id: '1', url: 'https://jira/1', content: 'Jira content' }),
@@ -52,13 +52,37 @@ describe('prepareForExtraction', () => {
       ]),
     ];
 
-    const result = prepareForExtraction(payloads);
+    const result = await prepareForExtraction(payloads);
     expect(result).toHaveLength(2);
     expect(result[0].sourceType).toBe('jira');
     expect(result[1].sourceType).toBe('github');
   });
 
-  it('sorts chunks chronologically within each source', () => {
+  it('computes a contentHash for each prepared extraction', async () => {
+    const payloads = [
+      makePayload('jira', [
+        makeChunk({ id: '1', url: 'https://jira/1', content: 'Jira content' }),
+      ]),
+    ];
+
+    const result = await prepareForExtraction(payloads);
+    expect(result[0].contentHash).toBeDefined();
+    expect(result[0].contentHash).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it('produces stable hashes for identical content', async () => {
+    const payloads = [
+      makePayload('jira', [
+        makeChunk({ id: '1', url: 'https://jira/1', content: 'Jira content' }),
+      ]),
+    ];
+
+    const result1 = await prepareForExtraction(payloads);
+    const result2 = await prepareForExtraction(payloads);
+    expect(result1[0].contentHash).toBe(result2[0].contentHash);
+  });
+
+  it('sorts chunks chronologically within each source', async () => {
     const payloads = [
       makePayload('jira', [
         makeChunk({ id: '1', url: 'https://jira/1', timestamp: '2026-03-15T15:00:00Z', content: 'later' }),
@@ -66,11 +90,11 @@ describe('prepareForExtraction', () => {
       ]),
     ];
 
-    const result = prepareForExtraction(payloads);
+    const result = await prepareForExtraction(payloads);
     expect(result[0].text).toMatch(/earlier[\s\S]*later/);
   });
 
-  it('deduplicates chunks with the same URL (keeps longer content)', () => {
+  it('deduplicates chunks with the same URL (keeps longer content)', async () => {
     const payloads = [
       makePayload('jira', [
         makeChunk({ id: '1', url: 'https://jira/1', content: 'short' }),
@@ -78,12 +102,12 @@ describe('prepareForExtraction', () => {
       ]),
     ];
 
-    const result = prepareForExtraction(payloads);
+    const result = await prepareForExtraction(payloads);
     expect(result[0].text).toContain('longer version');
     expect(result[0].chunkCount).toBe(1);
   });
 
-  it('truncates oldest chunks first when over budget', () => {
+  it('truncates oldest chunks first when over budget', async () => {
     // Create chunks that exceed a small budget
     const longContent = 'x'.repeat(1000);
     const payloads = [
@@ -95,14 +119,14 @@ describe('prepareForExtraction', () => {
     ];
 
     // Budget of 600 tokens (~2400 chars) — only fits ~2 chunks
-    const result = prepareForExtraction(payloads, { tokenBudget: 600 });
+    const result = await prepareForExtraction(payloads, { tokenBudget: 600 });
     expect(result[0].truncated).toBe(true);
     // Should keep the most recent chunks
     expect(result[0].text).not.toContain('jira/1');
     expect(result[0].text).toContain('jira/3');
   });
 
-  it('always preserves the issue chunk (kind=issue) even when truncating', () => {
+  it('always preserves the issue chunk (kind=issue) even when truncating', async () => {
     const longContent = 'x'.repeat(1000);
     const payloads = [
       makePayload('jira', [
@@ -115,23 +139,23 @@ describe('prepareForExtraction', () => {
       ]),
     ];
 
-    const result = prepareForExtraction(payloads, { tokenBudget: 600 });
+    const result = await prepareForExtraction(payloads, { tokenBudget: 600 });
     expect(result[0].text).toContain('The ticket description');
   });
 
-  it('carries forward people and dateRange metadata', () => {
+  it('carries forward people and dateRange metadata', async () => {
     const payloads = [
       makePayload('jira', [
         makeChunk({ id: '1', url: 'https://jira/1', content: 'test' }),
       ]),
     ];
 
-    const result = prepareForExtraction(payloads);
+    const result = await prepareForExtraction(payloads);
     expect(result[0].people).toEqual(['Alice', 'Bob']);
     expect(result[0].dateRange.earliest).toBeDefined();
   });
 
-  it('adds chunk delimiters with author and timestamp', () => {
+  it('adds chunk delimiters with author and timestamp', async () => {
     const payloads = [
       makePayload('jira', [
         makeChunk({
@@ -142,20 +166,20 @@ describe('prepareForExtraction', () => {
       ]),
     ];
 
-    const result = prepareForExtraction(payloads);
+    const result = await prepareForExtraction(payloads);
     expect(result[0].text).toContain('Alice');
     expect(result[0].text).toContain('2026-03-15');
     expect(result[0].text).toContain('First comment');
   });
 
-  it('handles empty payloads array', () => {
-    const result = prepareForExtraction([]);
+  it('handles empty payloads array', async () => {
+    const result = await prepareForExtraction([]);
     expect(result).toEqual([]);
   });
 
-  it('handles a payload with no chunks', () => {
+  it('handles a payload with no chunks', async () => {
     const payloads = [makePayload('jira', [])];
-    const result = prepareForExtraction(payloads);
+    const result = await prepareForExtraction(payloads);
     expect(result).toHaveLength(1);
     expect(result[0].text).toBe('');
     expect(result[0].chunkCount).toBe(0);

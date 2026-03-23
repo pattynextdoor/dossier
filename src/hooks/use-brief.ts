@@ -18,6 +18,8 @@ interface UseBriefReturn {
   stage: string;
   sources: SourceStatus[];
   error: string | null;
+  deltaToast: string | null;
+  clearDeltaToast: () => void;
   compile: (skipCache?: boolean) => void;
   retry: () => void;
 }
@@ -28,6 +30,7 @@ export function useBrief(ticketId: string | undefined): UseBriefReturn {
   const [stage, setStage] = useState('');
   const [sources, setSources] = useState<SourceStatus[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [deltaToast, setDeltaToast] = useState<string | null>(null);
   const abortRef = useRef(false);
 
   const compile = useCallback(async (skipCache = false) => {
@@ -73,6 +76,7 @@ export function useBrief(ticketId: string | undefined): UseBriefReturn {
     );
 
     try {
+      setDeltaToast(null);
       const pipelineResult = await runCompilation(ticketId, (progressStage) => {
         if (abortRef.current) return;
         setStage(progressStage);
@@ -99,6 +103,11 @@ export function useBrief(ticketId: string | undefined): UseBriefReturn {
             prev.map((s) => (s.status === 'loading' ? { ...s, status: 'done' } : s)),
           );
         }
+      }, (changed, unchanged) => {
+        // Delta callback: report which sources were re-extracted vs reused
+        if (changed.length === 0 && unchanged.length > 0) {
+          setDeltaToast('No changes detected \u2014 recompiling anyway');
+        }
       });
 
       if (!abortRef.current) {
@@ -118,6 +127,10 @@ export function useBrief(ticketId: string | undefined): UseBriefReturn {
     }
   }, [ticketId]);
 
+  const clearDeltaToast = useCallback(() => {
+    setDeltaToast(null);
+  }, []);
+
   const retry = useCallback(() => {
     compile(true);
   }, [compile]);
@@ -132,5 +145,5 @@ export function useBrief(ticketId: string | undefined): UseBriefReturn {
     };
   }, [ticketId, compile]);
 
-  return { status, result, stage, sources, error, compile, retry };
+  return { status, result, stage, sources, error, deltaToast, clearDeltaToast, compile, retry };
 }

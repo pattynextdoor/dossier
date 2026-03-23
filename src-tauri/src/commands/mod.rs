@@ -76,6 +76,20 @@ pub struct BriefContradiction {
     pub resolved: Option<bool>,
 }
 
+/// Mirrors the `brief_extractions` table. Stores per-source extraction
+/// results with content hashes for delta-aware recompilation.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BriefExtraction {
+    pub id: String,
+    pub brief_id: String,
+    pub source_type: String,
+    pub content_hash: String,
+    pub facts: serde_json::Value,
+    pub token_usage: Option<serde_json::Value>,
+    pub created_at: String,
+}
+
 /// Mirrors the `briefs` table with nested people and contradictions.
 /// This is the full brief representation returned when viewing a single brief.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -95,6 +109,7 @@ pub struct Brief {
     pub token_usage: Option<serde_json::Value>,
     pub people: Vec<BriefPerson>,
     pub contradictions: Vec<BriefContradiction>,
+    pub extractions: Vec<BriefExtraction>,
 }
 
 /// Lightweight brief representation for list views. Omits the full
@@ -170,6 +185,7 @@ fn read_brief_row(row: &rusqlite::Row) -> rusqlite::Result<Brief> {
         token_usage: token_usage_str.and_then(|s| serde_json::from_str(&s).ok()),
         people: Vec::new(),
         contradictions: Vec::new(),
+        extractions: Vec::new(),
     })
 }
 
@@ -188,6 +204,23 @@ fn read_brief_summary_row(row: &rusqlite::Row) -> rusqlite::Result<BriefSummary>
         sources_used: sources_used_str.and_then(|s| serde_json::from_str(&s).ok()),
         generation_time_ms: row.get(5)?,
         token_usage: token_usage_str.and_then(|s| serde_json::from_str(&s).ok()),
+    })
+}
+
+/// Row-mapping for the brief_extractions table. Deserializes the JSON
+/// `facts` and `token_usage` columns back into serde_json::Value.
+fn read_brief_extraction_row(row: &rusqlite::Row) -> rusqlite::Result<BriefExtraction> {
+    let facts_str: String = row.get(4)?;
+    let token_usage_str: Option<String> = row.get(5)?;
+
+    Ok(BriefExtraction {
+        id: row.get(0)?,
+        brief_id: row.get(1)?,
+        source_type: row.get(2)?,
+        content_hash: row.get(3)?,
+        facts: serde_json::from_str(&facts_str).unwrap_or(serde_json::Value::Null),
+        token_usage: token_usage_str.and_then(|s| serde_json::from_str(&s).ok()),
+        created_at: row.get(6)?,
     })
 }
 
@@ -476,6 +509,20 @@ fn get_brief_impl(
         .collect::<Result<Vec<_>, _>>()
         .map_err(|e| e.to_string())?;
 
+    // Load associated extractions.
+    let mut ext_stmt = conn
+        .prepare(
+            "SELECT id, brief_id, source_type, content_hash, facts, token_usage, created_at
+             FROM brief_extractions WHERE brief_id = ?1",
+        )
+        .map_err(|e| e.to_string())?;
+
+    brief.extractions = ext_stmt
+        .query_map(params![brief.id], read_brief_extraction_row)
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+
     Ok(Some(brief))
 }
 
@@ -510,6 +557,8 @@ fn save_brief_impl(
     drop(stmt);
 
     for old_id in &existing_ids {
+        conn.execute("DELETE FROM brief_extractions WHERE brief_id = ?1", params![old_id])
+            .map_err(|e| e.to_string())?;
         conn.execute("DELETE FROM brief_contradictions WHERE brief_id = ?1", params![old_id])
             .map_err(|e| e.to_string())?;
         conn.execute("DELETE FROM brief_people WHERE brief_id = ?1", params![old_id])
@@ -595,6 +644,30 @@ fn save_brief_impl(
         .map_err(|e| e.to_string())?;
     }
 
+    // Insert extraction rows.
+    for ext in &brief.extractions {
+        let facts_json = serde_json::to_string(&ext.facts).unwrap_or_default();
+        let token_usage_json = ext
+            .token_usage
+            .as_ref()
+            .map(|v| serde_json::to_string(v).unwrap_or_default());
+
+        conn.execute(
+            "INSERT INTO brief_extractions (id, brief_id, source_type, content_hash, facts, token_usage, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![
+                ext.id,
+                brief.id,
+                ext.source_type,
+                ext.content_hash,
+                facts_json,
+                token_usage_json,
+                ext.created_at,
+            ],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+
     Ok(())
 }
 
@@ -627,6 +700,8 @@ fn delete_brief_impl(
     id: &str,
 ) -> Result<(), String> {
     let conn = db.lock().map_err(|e| e.to_string())?;
+    conn.execute("DELETE FROM brief_extractions WHERE brief_id = ?1", params![id])
+        .map_err(|e| e.to_string())?;
     conn.execute("DELETE FROM brief_contradictions WHERE brief_id = ?1", params![id])
         .map_err(|e| e.to_string())?;
     conn.execute("DELETE FROM brief_people WHERE brief_id = ?1", params![id])
@@ -964,6 +1039,15 @@ mod tests {
                 source_b: Some("slack".to_string()),
                 resolved: Some(false),
             }],
+            extractions: vec![BriefExtraction {
+                id: format!("{}-ext-1", id),
+                brief_id: id.to_string(),
+                source_type: "jira".to_string(),
+                content_hash: "abc123hash".to_string(),
+                facts: serde_json::json!({"summary": "Test extraction"}),
+                token_usage: Some(serde_json::json!({"input": 100, "output": 50})),
+                created_at: generated_at.to_string(),
+            }],
         }
     }
 
@@ -1000,6 +1084,11 @@ mod tests {
         assert_eq!(found.contradictions.len(), 1);
         assert_eq!(found.contradictions[0].severity, "medium");
         assert_eq!(found.contradictions[0].resolved, Some(false));
+
+        // Verify nested extractions
+        assert_eq!(found.extractions.len(), 1);
+        assert_eq!(found.extractions[0].source_type, "jira");
+        assert_eq!(found.extractions[0].content_hash, "abc123hash");
     }
 
     #[test]
@@ -1035,8 +1124,12 @@ mod tests {
         let contra_count: i64 = conn
             .query_row("SELECT COUNT(*) FROM brief_contradictions", [], |row| row.get(0))
             .unwrap();
+        let ext_count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM brief_extractions", [], |row| row.get(0))
+            .unwrap();
         assert_eq!(people_count, 1, "only new brief's person should remain");
         assert_eq!(contra_count, 1, "only new brief's contradiction should remain");
+        assert_eq!(ext_count, 1, "only new brief's extraction should remain");
     }
 
     #[test]
@@ -1106,7 +1199,15 @@ mod tests {
                 |row| row.get(0),
             )
             .unwrap();
+        let ext_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM brief_extractions WHERE brief_id = ?1",
+                params!["b-del"],
+                |row| row.get(0),
+            )
+            .unwrap();
         assert_eq!(people_count, 0, "people should be deleted");
         assert_eq!(contra_count, 0, "contradictions should be deleted");
+        assert_eq!(ext_count, 0, "extractions should be deleted");
     }
 }

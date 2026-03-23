@@ -16,6 +16,7 @@ import { getConfiguredSources } from '@/lib/compile';
 import { compileBrief, createClaudeClient } from '@/pipeline';
 import { getSetting } from '@/lib/ipc';
 import { getConnector } from '@/connectors';
+import { briefToAgentFormat } from '@/lib/brief-markdown';
 import type { SourceType, SourcePayload, TicketRef } from '@/types/sources';
 
 // Activate file-based settings before any connector code runs
@@ -74,7 +75,7 @@ async function handleGetBrief(ticketId: string): Promise<string> {
 
   const llm = createClaudeClient({ apiKey });
   const result = await compileBrief(payloads, llm, ticketId);
-  return result.brief.agentFormat;
+  return briefToAgentFormat(result.brief, ticketId);
 }
 
 // ---------------------------------------------------------------------------

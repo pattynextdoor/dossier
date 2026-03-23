@@ -67,6 +67,7 @@ export interface PreparedExtraction {
   sourceType: SourceType;
   ticketRef: TicketRef;
   text: string;
+  contentHash: string;
   chunkCount: number;
   truncated: boolean;
   people: string[];

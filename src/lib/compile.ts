@@ -1,10 +1,14 @@
-import { getSetting, saveBrief, checkQuota } from '@/lib/ipc';
+import { getSetting, saveBrief, getBrief, checkQuota } from '@/lib/ipc';
 import type { CachedBrief } from '@/lib/ipc';
 import { getConnector } from '@/connectors';
 import { compileBrief, createClaudeClient } from '@/pipeline';
 import { DEMO_TICKET_ID, getDemoPayloads } from './demo-scenario';
 import type { SourceType, SourcePayload, TicketRef } from '@/types/sources';
-import type { PipelineResult } from '@/pipeline/types';
+import type {
+  PipelineResult,
+  CachedExtractionEntry,
+  ExtractedFacts,
+} from '@/pipeline/types';
 
 /**
  * Map a PipelineResult to a CachedBrief for persistence.
@@ -13,6 +17,9 @@ import type { PipelineResult } from '@/pipeline/types';
  * source types from the extractions array, and serialises the full
  * StructuredBrief as a JSON string in the `markdown` field so we can
  * reconstruct it when loading from cache.
+ *
+ * The extractions array now includes contentHash so that future
+ * compilations can skip unchanged sources (delta-aware extraction).
  */
 function mapResultToCache(ticketId: string, result: PipelineResult): CachedBrief {
   const briefId = crypto.randomUUID();
@@ -48,7 +55,39 @@ function mapResultToCache(ticketId: string, result: PipelineResult): CachedBrief
       sourceB: c.factB.attribution.sourceType ?? null,
       resolved: null,
     })),
+    extractions: result.extractions.map((e) => ({
+      id: crypto.randomUUID(),
+      briefId,
+      sourceType: e.sourceType,
+      contentHash: e.contentHash ?? '',
+      facts: e.facts,
+      tokenUsage: e.tokenUsage,
+      createdAt: new Date().toISOString(),
+    })),
   };
+}
+
+/**
+ * Build a cached extractions map from a CachedBrief's extraction rows.
+ *
+ * This reconstructs the Map<SourceType, CachedExtractionEntry> that
+ * compileBrief needs in order to skip LLM calls for sources whose
+ * content hash hasn't changed since the last run.
+ */
+function buildCachedExtractionsMap(
+  cached: CachedBrief,
+): Map<SourceType, CachedExtractionEntry> {
+  const map = new Map<SourceType, CachedExtractionEntry>();
+  for (const ext of cached.extractions ?? []) {
+    if (ext.contentHash && ext.facts) {
+      map.set(ext.sourceType as SourceType, {
+        contentHash: ext.contentHash,
+        facts: ext.facts as ExtractedFacts,
+        tokenUsage: ext.tokenUsage ?? { input: 0, output: 0 },
+      });
+    }
+  }
+  return map;
 }
 
 /**
@@ -137,10 +176,15 @@ export async function fetchSources(
  * 2. Determine which sources are configured
  * 3. Fetch from all connected sources in parallel
  * 4. Run the 3-pass synthesis pipeline (extract -> reconcile -> generate)
+ *
+ * When a cached brief exists for this ticket, its extraction hashes are
+ * loaded and passed through to the pipeline so unchanged sources can
+ * skip the LLM extraction call entirely (delta-aware recompilation).
  */
 export async function runCompilation(
   ticketId: string,
   onProgress?: (stage: string) => void,
+  onDelta?: (changed: SourceType[], unchanged: SourceType[]) => void,
 ): Promise<PipelineResult> {
   // Get LLM API key
   const apiKey = await getSetting<string>('anthropic_api_key');
@@ -148,7 +192,7 @@ export async function runCompilation(
     throw new Error('No Anthropic API key configured. Add it in Settings.');
   }
 
-  // Check quota (advisory — saves user's BYOK tokens)
+  // Check quota (advisory -- saves user's BYOK tokens)
   // If this fails (e.g., IPC not available in MCP mode), proceed anyway
   // and let the backend enforce on save.
   try {
@@ -162,10 +206,23 @@ export async function runCompilation(
     if (err instanceof Error && err.message.startsWith('QUOTA_EXCEEDED')) {
       throw err;
     }
-    // IPC failure — proceed and let backend enforce
+    // IPC failure -- proceed and let backend enforce
   }
 
-  // Demo mode — use fixture data instead of real connectors
+  // Load cached brief for delta-aware extraction.
+  // If a previous brief exists with extraction hashes, we can skip
+  // re-extracting sources whose content hasn't changed.
+  let cachedExtractions: Map<SourceType, CachedExtractionEntry> | undefined;
+  try {
+    const cachedBrief = await getBrief(ticketId);
+    if (cachedBrief?.extractions?.length) {
+      cachedExtractions = buildCachedExtractionsMap(cachedBrief);
+    }
+  } catch {
+    // Cache unavailable -- proceed with full extraction
+  }
+
+  // Demo mode -- use fixture data instead of real connectors
   if (ticketId === DEMO_TICKET_ID) {
     onProgress?.('initializing');
     onProgress?.('fetching:jira');
@@ -179,7 +236,11 @@ export async function runCompilation(
 
     const payloads = getDemoPayloads();
     const llm = createClaudeClient({ apiKey });
-    const result = await compileBrief(payloads, llm, ticketId, { onProgress });
+    const result = await compileBrief(payloads, llm, ticketId, {
+      onProgress,
+      onDelta,
+      cachedExtractions,
+    });
     result.generatedAt = new Date().toISOString();
     const cached = mapResultToCache(ticketId, result);
     saveBrief(cached).catch((err) => console.warn('Failed to cache brief:', err));
@@ -211,9 +272,13 @@ export async function runCompilation(
     );
   }
 
-  // Run the synthesis pipeline
+  // Run the synthesis pipeline with delta-aware extraction
   const llm = createClaudeClient({ apiKey });
-  const result = await compileBrief(payloads, llm, ticketId, { onProgress });
+  const result = await compileBrief(payloads, llm, ticketId, {
+    onProgress,
+    onDelta,
+    cachedExtractions,
+  });
   result.generatedAt = new Date().toISOString();
   const cached = mapResultToCache(ticketId, result);
   saveBrief(cached).catch((err) => console.warn('Failed to cache brief:', err));

@@ -3,6 +3,18 @@ import type { SourcePayload, SourceChunk, PreparedExtraction } from '../types';
 const DEFAULT_TOKEN_BUDGET = 16_000;
 const CHARS_PER_TOKEN = 4;
 
+/**
+ * Compute SHA-256 hash of a string, returned as hex.
+ * Uses the Web Crypto API (available in both browser and Node).
+ */
+async function sha256(text: string): Promise<string> {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(text);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 interface PreprocessOpts {
   tokenBudget?: number;
 }
@@ -101,32 +113,38 @@ function truncateToBudget(
 }
 
 // Pre-processor: deduplicate, sort, truncate, and assemble source chunks
-// into prompt-ready text. Pure function, no LLM calls.
-export function prepareForExtraction(
+// into prompt-ready text. Async because it computes SHA-256 content hashes.
+export async function prepareForExtraction(
   payloads: SourcePayload[],
   opts?: PreprocessOpts,
-): PreparedExtraction[] {
+): Promise<PreparedExtraction[]> {
   if (payloads.length === 0) return [];
 
   const totalBudget = opts?.tokenBudget ?? DEFAULT_TOKEN_BUDGET;
   const perSourceBudget = Math.floor(totalBudget / payloads.length);
 
-  return payloads.map((payload) => {
-    let chunks = deduplicateChunks(payload.chunks);
-    chunks = sortChronologically(chunks);
+  const results = await Promise.all(
+    payloads.map(async (payload) => {
+      let chunks = deduplicateChunks(payload.chunks);
+      chunks = sortChronologically(chunks);
 
-    const { chunks: finalChunks, truncated } = truncateToBudget(chunks, perSourceBudget);
+      const { chunks: finalChunks, truncated } = truncateToBudget(chunks, perSourceBudget);
 
-    const text = finalChunks.map(formatChunk).join('\n\n');
+      const text = finalChunks.map(formatChunk).join('\n\n');
+      const contentHash = await sha256(text);
 
-    return {
-      sourceType: payload.sourceType,
-      ticketRef: payload.ticketRef,
-      text,
-      chunkCount: finalChunks.length,
-      truncated,
-      people: payload.people,
-      dateRange: payload.dateRange,
-    };
-  });
+      return {
+        sourceType: payload.sourceType,
+        ticketRef: payload.ticketRef,
+        text,
+        contentHash,
+        chunkCount: finalChunks.length,
+        truncated,
+        people: payload.people,
+        dateRange: payload.dateRange,
+      };
+    }),
+  );
+
+  return results;
 }

@@ -78,6 +78,16 @@ export interface CachedBriefContradiction {
   resolved: boolean | null;
 }
 
+export interface CachedBriefExtraction {
+  id: string;
+  briefId: string;
+  sourceType: string;
+  contentHash: string;
+  facts: unknown;
+  tokenUsage: { input: number; output: number } | null;
+  createdAt: string;
+}
+
 export interface CachedBrief {
   id: string;
   ticketId: string;
@@ -93,6 +103,7 @@ export interface CachedBrief {
   tokenUsage: { pass1: number; pass2: number; pass3: number; total: number } | null;
   people: CachedBriefPerson[];
   contradictions: CachedBriefContradiction[];
+  extractions: CachedBriefExtraction[];
 }
 
 export interface BriefSummary {

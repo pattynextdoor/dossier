@@ -23,7 +23,7 @@ pub fn init_db(path: &Path) -> Result<Connection, Box<dyn std::error::Error>> {
 mod tests {
     use super::*;
 
-    /// The 7 application tables that PRD section 12 defines.
+    /// The application tables (7 from PRD section 12 + brief_extractions from V2).
     const EXPECTED_TABLES: &[&str] = &[
         "connections",
         "tickets",
@@ -31,6 +31,7 @@ mod tests {
         "briefs",
         "brief_contradictions",
         "brief_people",
+        "brief_extractions",
         "settings",
     ];
 
@@ -61,6 +62,6 @@ mod tests {
         let version: i64 = conn
             .query_row("SELECT version FROM schema_version", [], |row| row.get(0))
             .expect("schema_version query should succeed");
-        assert_eq!(version, 1, "schema_version should be 1 after initial migration");
+        assert_eq!(version, 2, "schema_version should be 2 after all migrations");
     }
 }

@@ -7,11 +7,12 @@ import type { LlmClient, ExtractedFacts, LlmRequest } from './types';
 // Helpers
 // ---------------------------------------------------------------------------
 
-function makePrepared(sourceType: 'jira' | 'github', text: string): PreparedExtraction {
+function makePrepared(sourceType: 'jira' | 'github', text: string, contentHash = 'abc123'): PreparedExtraction {
   return {
     sourceType,
     ticketRef: { externalId: 'TEST-1', sourceType: 'jira' },
     text,
+    contentHash,
     chunkCount: 1,
     truncated: false,
     people: ['Alice'],
@@ -85,11 +86,13 @@ describe('extractAll', () => {
       makePrepared('github', 'GitHub content'),
     ];
 
-    const results = await extractAll(sources, llm, 'TEST-1: Fix the bug');
+    const result = await extractAll(sources, llm, 'TEST-1: Fix the bug');
 
-    expect(results).toHaveLength(2);
-    expect(results[0].sourceType).toBe('jira');
-    expect(results[1].sourceType).toBe('github');
+    expect(result.extractions).toHaveLength(2);
+    expect(result.extractions[0].sourceType).toBe('jira');
+    expect(result.extractions[1].sourceType).toBe('github');
+    expect(result.changed).toEqual(['jira', 'github']);
+    expect(result.cached).toEqual([]);
     expect(llm.complete).toHaveBeenCalledTimes(2);
   });
 
@@ -107,9 +110,9 @@ describe('extractAll', () => {
       makePrepared('github', 'GitHub content'),
     ];
 
-    const results = await extractAll(sources, llm, 'TEST-1: Fix');
-    expect(results).toHaveLength(1);
-    expect(results[0].sourceType).toBe('github');
+    const result = await extractAll(sources, llm, 'TEST-1: Fix');
+    expect(result.extractions).toHaveLength(1);
+    expect(result.extractions[0].sourceType).toBe('github');
   });
 
   it('throws when all sources fail', async () => {
@@ -131,5 +134,53 @@ describe('extractAll', () => {
 
     await extractAll(sources, llm, 'TEST-1', { onProgress });
     expect(onProgress).toHaveBeenCalledWith('extracting:jira');
+  });
+
+  it('serves from cache when content hash matches', async () => {
+    const llm = makeMockLlm();
+    const sources = [
+      makePrepared('jira', 'Jira content', 'hash-jira'),
+      makePrepared('github', 'GitHub content', 'hash-github'),
+    ];
+
+    const cachedExtractions = new Map([
+      ['jira' as const, {
+        contentHash: 'hash-jira',
+        facts: fakeFacts,
+        tokenUsage: { input: 200, output: 100 },
+      }],
+    ]);
+
+    const result = await extractAll(sources, llm, 'TEST-1', { cachedExtractions });
+
+    expect(result.cached).toEqual(['jira']);
+    expect(result.changed).toEqual(['github']);
+    expect(result.extractions).toHaveLength(2);
+    // Jira should use cached token usage, not the mock's
+    const jiraExtraction = result.extractions.find((e) => e.sourceType === 'jira');
+    expect(jiraExtraction?.tokenUsage).toEqual({ input: 200, output: 100 });
+    // LLM should only be called for github
+    expect(llm.complete).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-extracts when content hash does not match cache', async () => {
+    const llm = makeMockLlm();
+    const sources = [
+      makePrepared('jira', 'Jira content', 'new-hash'),
+    ];
+
+    const cachedExtractions = new Map([
+      ['jira' as const, {
+        contentHash: 'old-hash',
+        facts: fakeFacts,
+        tokenUsage: { input: 200, output: 100 },
+      }],
+    ]);
+
+    const result = await extractAll(sources, llm, 'TEST-1', { cachedExtractions });
+
+    expect(result.cached).toEqual([]);
+    expect(result.changed).toEqual(['jira']);
+    expect(llm.complete).toHaveBeenCalledTimes(1);
   });
 });

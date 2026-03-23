@@ -347,6 +347,14 @@ export interface SourceExtraction {
   sourceType: SourceType;
   facts: ExtractedFacts;
   tokenUsage: { input: number; output: number };
+  contentHash?: string;
+}
+
+/** Cached extraction entry for delta-aware recompilation. */
+export interface CachedExtractionEntry {
+  contentHash: string;
+  facts: ExtractedFacts;
+  tokenUsage: { input: number; output: number };
 }
 
 export interface SourceDecisionExtraction {
@@ -359,6 +367,8 @@ export interface PipelineOpts {
   tokenBudget?: number;
   temperature?: number;
   onProgress?: (stage: string) => void;
+  onDelta?: (changed: SourceType[], unchanged: SourceType[]) => void;
+  cachedExtractions?: Map<SourceType, CachedExtractionEntry>;
 }
 
 export interface PipelineResult {

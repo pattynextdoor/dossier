@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { Copy, ClipboardPaste, RefreshCw } from 'lucide-react';
 import { Toast } from './Toast';
-import { briefToMarkdown } from '@/lib/brief-markdown';
+import { briefToMarkdown, briefToAgentFormat } from '@/lib/brief-markdown';
 import type { PipelineResult } from '@/pipeline/types';
 
 interface BriefToolbarProps {
@@ -20,9 +20,10 @@ export function BriefToolbar({ result, ticketId, onRegenerate }: BriefToolbarPro
   }, [result, ticketId]);
 
   const copyAgent = useCallback(async () => {
-    await navigator.clipboard.writeText(result.brief.agentFormat);
+    const agentText = briefToAgentFormat(result.brief, ticketId);
+    await navigator.clipboard.writeText(agentText);
     setToast('Agent format copied');
-  }, [result]);
+  }, [result, ticketId]);
 
   const btnStyle: React.CSSProperties = {
     display: 'flex',

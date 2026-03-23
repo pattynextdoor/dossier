@@ -86,10 +86,30 @@ CREATE TABLE IF NOT EXISTS settings (
 /// (index 0 = migration to version 1, etc).
 const MIGRATIONS: &[fn(&Connection) -> Result<(), Box<dyn std::error::Error>>] = &[
     migrate_v1,
+    migrate_v2,
 ];
 
 fn migrate_v1(conn: &Connection) -> Result<(), Box<dyn std::error::Error>> {
     conn.execute_batch(V1_SCHEMA)?;
+    Ok(())
+}
+
+/// V2: Add brief_extractions table for delta-aware recompilation.
+/// Stores per-source extraction results with content hashes so unchanged
+/// sources can be skipped on subsequent compilations.
+fn migrate_v2(conn: &Connection) -> Result<(), Box<dyn std::error::Error>> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS brief_extractions (
+           id TEXT PRIMARY KEY,
+           brief_id TEXT NOT NULL REFERENCES briefs(id),
+           source_type TEXT NOT NULL,
+           content_hash TEXT NOT NULL,
+           facts JSON NOT NULL,
+           token_usage JSON,
+           created_at TEXT NOT NULL
+         );
+         CREATE INDEX IF NOT EXISTS idx_extractions_brief ON brief_extractions(brief_id);",
+    )?;
     Ok(())
 }
 

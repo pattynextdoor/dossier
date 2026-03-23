@@ -6,7 +6,7 @@ import { extractAllDecisions } from './decision-extraction';
 import { reconcile } from './reconciliation';
 import { generateBrief } from './generation';
 
-export type { PipelineResult, PipelineOpts } from './types';
+export type { PipelineResult, PipelineOpts, CachedExtractionEntry } from './types';
 export type { LlmClient } from './types';
 export { createClaudeClient } from './llm';
 export { prepareForExtraction } from './preprocessor';
@@ -33,19 +33,28 @@ export async function compileBrief(
 
   // Step 1: Preprocess -- dedup, sort, truncate, assemble prompt text
   opts?.onProgress?.('preprocessing');
-  const prepared = prepareForExtraction(payloads, {
+  const prepared = await prepareForExtraction(payloads, {
     tokenBudget: opts?.tokenBudget,
   });
 
   // Step 2: Pass 1 -- dual extraction (fact + decision, in parallel)
-  const [extractions, decisionExtractions] = await Promise.all([
+  // Fact extraction uses delta-aware caching; decision extraction runs fresh.
+  const [extractResult, decisionExtractions] = await Promise.all([
     extractAll(prepared, llm, ticketTitle, {
       onProgress: opts?.onProgress,
+      cachedExtractions: opts?.cachedExtractions,
     }),
     extractAllDecisions(prepared, llm, ticketTitle, {
       onProgress: opts?.onProgress,
     }),
   ]);
+
+  // Notify caller about delta status
+  if (opts?.onDelta) {
+    opts.onDelta(extractResult.changed, extractResult.cached);
+  }
+
+  const extractions = extractResult.extractions;
 
   // Sum up all Pass 1 token usage across both extraction forks
   const pass1Tokens = [

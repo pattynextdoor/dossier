@@ -1,6 +1,107 @@
 import type { StructuredBrief } from '@/pipeline/types';
 
 /**
+ * Convert a StructuredBrief to an agent-optimized context block.
+ *
+ * Unlike the LLM-generated agentFormat (which compresses to 400-800 words
+ * and drops detail), this deterministically serializes the FULL brief so
+ * an AI coding agent has complete context: timeline with quotes, URLs,
+ * contradiction details, recommended reading, etc.
+ */
+export function briefToAgentFormat(brief: StructuredBrief, ticketId: string): string {
+  const lines: string[] = [];
+
+  lines.push(`<context source="Dossier" ticket="${ticketId}" generated="${new Date().toISOString()}">`);
+  lines.push('');
+
+  // Meta
+  if (brief.meta.length > 0) {
+    lines.push(brief.meta.map((m) => `${m.label}: ${m.value}`).join(' | '));
+    lines.push('');
+  }
+
+  // Summary & current approach — the most critical context
+  lines.push(`SUMMARY: ${brief.summary}`);
+  if (brief.currentApproach) {
+    lines.push('');
+    lines.push(`CURRENT APPROACH: ${brief.currentApproach}`);
+  }
+  lines.push('');
+
+  // People — who to ask about what
+  if (brief.keyPeople.length > 0) {
+    lines.push('PEOPLE:');
+    for (const p of brief.keyPeople) {
+      lines.push(`- ${p.name} (${p.role}, ${p.activityLevel} activity) -- ${p.context}`);
+    }
+    lines.push('');
+  }
+
+  // Timeline — full event history with quotes and source links
+  if (brief.timeline.length > 0) {
+    lines.push('TIMELINE:');
+    for (const event of brief.timeline) {
+      const src = event.url ? ` [${event.sourceLabel ?? event.sourceType}: ${event.url}]` : '';
+      lines.push(`- ${event.date}: ${event.description}${src}`);
+      if (event.quote) {
+        lines.push(`  > "${event.quote}"`);
+      }
+    }
+    lines.push('');
+  }
+
+  // Contradictions — where sources disagree
+  if (brief.contradictions.length > 0) {
+    lines.push('CONTRADICTIONS:');
+    for (const c of brief.contradictions) {
+      lines.push(`- [${c.severity.toUpperCase()}] ${c.description}`);
+      lines.push(`  Source A (${c.factA.source}): "${c.factA.claim}"`);
+      lines.push(`  Source B (${c.factB.source}): "${c.factB.claim}"`);
+      if (c.resolution) {
+        lines.push(`  Resolution: ${c.resolution}`);
+      }
+    }
+    lines.push('');
+  }
+
+  // Open questions — what's unresolved or worth investigating
+  if (brief.openQuestions.length > 0) {
+    lines.push('UNRESOLVED QUESTIONS:');
+    for (const q of brief.openQuestions) {
+      const badge = q.severity === 'warning' ? 'OPEN' : 'INSIGHT';
+      const by = q.raisedBy ? ` (raised by ${q.raisedBy})` : '';
+      lines.push(`- [${badge}] ${q.question}${by}`);
+    }
+    lines.push('');
+  }
+
+  // Blockers
+  if (brief.blockers.length > 0) {
+    lines.push('BLOCKERS:');
+    for (const b of brief.blockers) {
+      const owner = b.owner ? ` (owner: ${b.owner})` : '';
+      const url = b.url ? ` ${b.url}` : '';
+      lines.push(`- ${b.description}${owner}${url}`);
+    }
+    lines.push('');
+  }
+
+  // Recommended reading — where to go for deeper context
+  if (brief.recommendedReading.length > 0) {
+    lines.push('RECOMMENDED READING:');
+    for (const r of brief.recommendedReading) {
+      lines.push(`- ${r.title} (${r.sourceType}): ${r.url}`);
+      lines.push(`  Why: ${r.why}`);
+    }
+    lines.push('');
+  }
+
+  lines.push('</context>');
+
+  return lines.join('\n');
+}
+
+/**
  * Convert a StructuredBrief to human-readable markdown.
  * Used by the "Copy Markdown" action — generates the same quality
  * as the old LLM-produced markdown, but from structured data.
