@@ -1,0 +1,31 @@
+<section class="section section--bordered" id="faq">
+  <div class="container">
+    <div class="section-label reveal">Frequently asked</div>
+    <div class="faq-grid reveal-stagger">
+      <div class="faq-item reveal" style="--i: 0">
+        <h4 class="faq-question">Where does my data go?</h4>
+        <p class="faq-answer">Nowhere. Dossier runs locally on your machine. Source data is fetched directly from your accounts via OAuth, processed locally, and stored in a SQLite database on disk. Nothing is sent to any server we operate.</p>
+      </div>
+      <div class="faq-item reveal" style="--i: 1">
+        <h4 class="faq-question">What LLM does it use?</h4>
+        <p class="faq-answer">Whichever you choose. Bring your own API key for Claude, GPT-4, or any OpenAI-compatible provider. Your key, your model, your cost structure. We never see your API key.</p>
+      </div>
+      <div class="faq-item reveal" style="--i: 2">
+        <h4 class="faq-question">What does it cost?</h4>
+        <p class="faq-answer">Dossier is free. You pay only for your own LLM API usage, which typically runs $0.02-0.08 per brief depending on source volume and model choice.</p>
+      </div>
+      <div class="faq-item reveal" style="--i: 3">
+        <h4 class="faq-question">What sources are supported?</h4>
+        <p class="faq-answer">Jira, Slack, Confluence, GitHub, and Granola (meeting transcripts). Linear support is planned. Each source connects via OAuth with read-only permissions.</p>
+      </div>
+      <div class="faq-item reveal" style="--i: 4">
+        <h4 class="faq-question">Do I need admin permissions?</h4>
+        <p class="faq-answer">No. Dossier uses your personal OAuth tokens with the same access you already have. No IT approval, no org-wide deployment, no SSO configuration.</p>
+      </div>
+      <div class="faq-item reveal" style="--i: 5">
+        <h4 class="faq-question">How long does a brief take?</h4>
+        <p class="faq-answer">Typically 30-90 seconds depending on source volume and LLM speed. The first brief for a ticket takes longest as sources are fetched; subsequent regenerations are faster.</p>
+      </div>
+    </div>
+  </div>
+</section>

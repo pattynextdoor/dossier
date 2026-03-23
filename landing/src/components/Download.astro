@@ -1,0 +1,35 @@
+---
+import ShieldLogo from './ShieldLogo.astro';
+---
+<section class="section section--bordered cta-section" id="download">
+  <!-- Topographic contour lines -->
+  <div class="cta-topo">
+    <svg viewBox="0 0 700 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="350" cy="250" rx="320" ry="220" stroke="rgba(91,184,154,0.06)" stroke-width="0.5"/>
+      <ellipse cx="345" cy="245" rx="260" ry="175" stroke="rgba(91,184,154,0.05)" stroke-width="0.5"/>
+      <ellipse cx="340" cy="240" rx="200" ry="135" stroke="rgba(91,184,154,0.04)" stroke-width="0.5"/>
+      <ellipse cx="338" cy="238" rx="145" ry="95" stroke="rgba(91,184,154,0.03)" stroke-width="0.5"/>
+      <ellipse cx="336" cy="236" rx="90" ry="60" stroke="rgba(91,184,154,0.025)" stroke-width="0.5"/>
+    </svg>
+  </div>
+
+  <div class="container" style="position: relative;">
+    <!-- Shield logo as visual anchor -->
+    <ShieldLogo class="cta-shield reveal" />
+
+    <h2 class="cta-title reveal">Enter a ticket.<br>Get a dossier.</h2>
+    <p class="cta-sub reveal">Your first brief in under a minute. Free, local, yours.</p>
+    <div class="reveal">
+      <a href="#" class="btn-primary" style="font-size: 16px; padding: 16px 40px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        Download for macOS
+      </a>
+    </div>
+    <p style="margin-top: 16px; font-size: 12px; color: var(--text-tertiary);" class="reveal">
+      Apple Silicon &amp; Intel. Requires macOS 12+.
+    </p>
+    <p style="margin-top: 24px; font-size: 13px; color: var(--text-secondary);" class="reveal">
+      <span style="color: var(--accent);">200+</span> engineers in early access
+    </p>
+  </div>
+</section>

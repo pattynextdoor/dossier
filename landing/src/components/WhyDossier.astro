@@ -1,0 +1,104 @@
+<section class="section section--bordered" id="features">
+  <div class="why-scroll-outer" id="why-scroll">
+    <div class="why-sticky">
+      <div class="why-inner">
+        <div class="why-left">
+          <div class="why-label" id="why-label">Why Dossier</div>
+          <div class="why-noise" id="why-noise">
+            <div class="why-noise-line" data-step="1"><span class="num">6</span> Slack threads.</div>
+            <div class="why-noise-line" data-step="2"><span class="num">3</span> Confluence pages.</div>
+            <div class="why-noise-line" data-step="3"><span class="num">2</span> open PRs.</div>
+            <div class="why-noise-line" data-step="4"><span class="num">47</span> Jira comments.</div>
+            <div class="why-noise-line" data-step="5"><span class="num">1</span> stale spec. <span class="source-hint">(no one updated it)</span></div>
+          </div>
+          <hr class="why-divider" id="why-divider">
+          <div class="why-resolution" id="why-resolution"><span class="accent">1 brief.</span></div>
+          <div class="why-features" id="why-features">
+            <div class="why-feature"><span class="why-feature-name">Local-first</span><span class="why-feature-desc"> — data never leaves your machine</span></div>
+            <div class="why-feature"><span class="why-feature-name">Cross-source synthesis</span><span class="why-feature-desc"> — not summaries, reconciliation</span></div>
+            <div class="why-feature"><span class="why-feature-name">Contradictions flagged</span><span class="why-feature-desc"> — stale docs surfaced automatically</span></div>
+            <div class="why-feature"><span class="why-feature-name">Structured briefs</span><span class="why-feature-desc"> — decisions, people, risks, all attributed</span></div>
+            <div class="why-feature"><span class="why-feature-name">BYOK AI</span><span class="why-feature-desc"> — your key, your model, no lock-in</span></div>
+            <div class="why-feature"><span class="why-feature-name">No admin required</span><span class="why-feature-desc"> — download, connect, go</span></div>
+          </div>
+        </div>
+        <div class="why-right" id="why-right">
+          <!-- Fragment 1: Slack message -->
+          <div class="why-fragment why-frag-slack" id="why-frag-1">
+            <div class="frag-border-left">
+              <div class="frag-header">
+                <div class="frag-avatar"></div>
+                <span class="frag-name">marcus.chen</span>
+                <span class="frag-time">2:47 PM</span>
+              </div>
+              <div class="frag-body">honestly I thought we settled this in the retro — Postgres was the call</div>
+            </div>
+          </div>
+
+          <!-- Fragment 2: Jira sidebar -->
+          <div class="why-fragment why-frag-jira" id="why-frag-2">
+            <div class="frag-header">
+              <span class="frag-badge frag-badge-blue">In Review</span>
+              <span class="frag-time">DASH-4812</span>
+            </div>
+            <div class="frag-field"><span class="frag-field-label">Assignee</span><span class="frag-field-value">P. Fernandez</span></div>
+            <div class="frag-field"><span class="frag-field-label">Sprint</span><span class="frag-field-value">Sprint 14</span></div>
+            <div class="frag-field"><span class="frag-field-label">Points</span><span class="frag-field-value">5</span></div>
+          </div>
+
+          <!-- Fragment 3: GitHub PR diff -->
+          <div class="why-fragment why-frag-github" id="why-frag-3">
+            <div class="frag-header">
+              <span class="frag-name">PR #482</span>
+              <span class="frag-time">Replace Redis session store</span>
+            </div>
+            <div class="frag-diff-line frag-diff-ctx">{` const store = createStore({`}</div>
+            <div class="frag-diff-line frag-diff-del">{`-  adapter: redisAdapter(client),`}</div>
+            <div class="frag-diff-line frag-diff-add">{`+  adapter: pgAdapter(pool),`}</div>
+            <div class="frag-diff-line frag-diff-ctx">{` });`}</div>
+          </div>
+          <!-- Brief card (appears on resolution) -->
+          <div class="why-brief-card" id="why-brief-card">
+            <div class="brief-card-header">
+              <div class="brief-card-top">
+                <div class="brief-card-status">
+                  <div class="brief-card-status-dot"></div>
+                  <span class="brief-card-status-text">In Review</span>
+                </div>
+                <span class="brief-card-id">DASH-4812</span>
+              </div>
+              <div class="brief-card-title">Redis to Postgres Migration</div>
+            </div>
+            <div class="brief-card-section">
+              <div class="brief-card-section-label">Summary</div>
+              <div class="brief-card-summary">Team aligned on Postgres migration for session storage. Confluence spec still references the original Redis approach and needs updating.</div>
+            </div>
+            <div class="brief-card-section brief-card-section-rows">
+              <div class="brief-card-row">
+                <span class="brief-card-row-label"><span class="brief-card-row-marker"></span> Timeline</span>
+                <span class="brief-card-row-count">4 items</span>
+              </div>
+              <div class="brief-card-row">
+                <span class="brief-card-row-label"><span class="brief-card-row-marker"></span> Key People</span>
+                <span class="brief-card-row-count">3</span>
+              </div>
+              <div class="brief-card-row">
+                <span class="brief-card-row-label"><span class="brief-card-row-marker"></span> Contradictions</span>
+                <span class="brief-card-row-count brief-card-row-warn">1</span>
+              </div>
+            </div>
+            <div class="brief-card-callout" id="why-callout">
+              <div class="brief-card-callout-title">Contradiction detected</div>
+              Confluence spec describes Redis — team decided Postgres
+            </div>
+          </div>
+        </div>
+        <div class="why-progress" id="why-progress">
+          <div class="why-progress-track">
+            <div class="why-progress-fill" id="why-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

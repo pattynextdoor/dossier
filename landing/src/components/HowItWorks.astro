@@ -1,0 +1,108 @@
+<section class="section section--bordered" id="how-it-works">
+  <div class="container">
+    <div class="section-label reveal">How it works</div>
+    <div class="steps reveal-stagger">
+      <!-- WebGL particle trail -->
+      <canvas class="trail-canvas" id="trail-canvas"></canvas>
+      <!-- Step 1: Input — physical ticket card -->
+      <div class="step reveal" style="--i: 0">
+        <div class="step-number">01</div>
+        <h3 class="step-title">Enter a ticket</h3>
+        <p class="step-desc">Paste a ticket ID or URL. Dossier identifies the source and starts gathering.</p>
+        <div class="ticket-card">
+          <div class="ticket-card-header">
+            <img src="https://cdn.simpleicons.org/jira/4c9aff" alt="Jira">
+            <span class="ticket-card-id">DASH-4812</span>
+            <span class="ticket-card-status">In Review</span>
+          </div>
+          <div class="ticket-card-body">
+            <div class="ticket-card-title">Migrate session store from Redis to Postgres</div>
+            <div class="ticket-card-meta">
+              <span>Sprint 14</span>
+              <span>3 subtasks</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Extraction & reconciliation (before/after) -->
+      <div class="step reveal" style="--i: 1">
+        <div class="step-number">02</div>
+        <h3 class="step-title">Extracted &amp; reconciled</h3>
+        <p class="step-desc">The LLM reads every source, extracts structured facts, and reconciles what conflicts.</p>
+        <div class="step-visual extraction-visual">
+          <div class="extraction-side">
+            <div class="extraction-label">Raw signals</div>
+            <div class="extraction-item noisy"><span class="src-dot" style="background:#E01E5A"></span>"let's not add Redis for this"</div>
+            <div class="extraction-item noisy"><span class="src-dot" style="background:#1868DB"></span>Redis-backed queue with Bull</div>
+            <div class="extraction-item noisy"><span class="src-dot" style="background:#4c9aff"></span>Status: In Progress</div>
+            <div class="extraction-item noisy"><span class="src-dot" style="background:#b0b0b0"></span>PR #412: skip locked impl</div>
+          </div>
+          <div class="extraction-arrow">&rarr;</div>
+          <div class="extraction-side">
+            <div class="extraction-label">Structured output</div>
+            <div class="extraction-item clean"><span class="brief-outline-dot" style="background:#22c55e"></span>Decision: Postgres SKIP LOCKED</div>
+            <div class="extraction-item clean"><span class="brief-outline-dot" style="background:#ef4444"></span>Contradiction: spec says Redis</div>
+            <div class="extraction-item clean"><span class="brief-outline-dot" style="background:#fbbf24"></span>Gap: spec not updated</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 3: Brief compiled — physical dossier -->
+      <div class="step reveal" style="--i: 2">
+        <div class="step-number">03</div>
+        <h3 class="step-title">Brief compiled</h3>
+        <p class="step-desc">A structured intelligence brief with a decision trail, key people, code changes, and gaps identified.</p>
+        <div class="dossier-card">
+          <div class="dossier-tab">DOSSIER</div>
+          <div class="dossier-inner">
+            <div class="dossier-header">
+              <div class="dossier-ref">BRIEF-2026-0314</div>
+              <div class="dossier-stamp">COMPILED</div>
+            </div>
+            <div class="dossier-subject">
+              <span class="dossier-subject-label">RE:</span> DASH-4812 &mdash; Migrate session store from Redis to Postgres
+            </div>
+            <div class="dossier-divider"></div>
+            <div class="dossier-sections">
+              <div class="dossier-section-row">
+                <span class="brief-outline-dot" style="background: #22c55e;"></span>
+                <span>Summary</span>
+              </div>
+              <div class="dossier-section-row">
+                <span class="brief-outline-dot" style="background: #4c9aff;"></span>
+                <span>Decision Trail</span>
+                <span class="count highlight">8 events</span>
+              </div>
+              <div class="dossier-section-row">
+                <span class="brief-outline-dot" style="background: var(--text-secondary);"></span>
+                <span>Key People</span>
+                <span class="count">4</span>
+              </div>
+              <div class="dossier-section-row">
+                <span class="brief-outline-dot" style="background: var(--text-secondary);"></span>
+                <span>Code Changes</span>
+                <span class="count">2 PRs</span>
+              </div>
+              <div class="dossier-section-row">
+                <span class="brief-outline-dot" style="background: #fbbf24;"></span>
+                <span>Open Questions</span>
+                <span class="count highlight">2</span>
+              </div>
+              <div class="dossier-section-row">
+                <span class="brief-outline-dot" style="background: #ef4444;"></span>
+                <span>Contradictions</span>
+                <span class="count highlight">1</span>
+              </div>
+            </div>
+            <div class="dossier-footer">
+              <span>5 sources</span>
+              <span>32 signals</span>
+              <span>compiled 4s ago</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
