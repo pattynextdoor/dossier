@@ -1,10 +1,25 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { decisionPointSchema, stanceSchema, decisionExtractionSchema } from './types';
+import type { LlmClient, DecisionExtraction, LlmRequest } from './types';
 import {
   buildDecisionExtractionSystemPrompt,
   buildDecisionExtractionUserPrompt,
 } from './prompts/decision-extraction';
+import { extractDecisionsFromSource, extractAllDecisions } from './decision-extraction';
 import type { PreparedExtraction } from '@/types/sources';
+import type { SourceType } from '@/types/sources';
+
+function makePrepared(sourceType: SourceType, text: string): PreparedExtraction {
+  return {
+    sourceType,
+    ticketRef: { externalId: 'TEST-1', sourceType: 'jira' },
+    text,
+    chunkCount: 1,
+    truncated: false,
+    people: ['Alice'],
+    dateRange: { earliest: '2026-03-10', latest: '2026-03-15' },
+  };
+}
 
 describe('decision extraction schemas', () => {
   it('validates a well-formed decision point', () => {
@@ -106,5 +121,104 @@ describe('decision extraction prompts', () => {
     expect(prompt).toContain('Slack');
     expect(prompt).toContain('TEST-1: Auth migration');
     expect(prompt).toContain('Sarah: lets go with OAuth');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Function tests
+// ---------------------------------------------------------------------------
+
+const fakeDecisions: DecisionExtraction = {
+  decisions: [{
+    topic: 'auth approach',
+    position: 'Use OAuth2',
+    confidence: 'explicit_decision',
+    attribution: { sourceType: 'jira', url: 'https://jira.com/TEST-1' },
+  }],
+  stances: [{
+    person: 'Sarah Chen',
+    topic: 'auth approach',
+    position: 'Pro-OAuth2',
+    evidence: 'OAuth2 is the way to go',
+    attribution: { sourceType: 'slack', url: 'https://slack.com/msg' },
+  }],
+};
+
+function makeMockDecisionLlm(response: DecisionExtraction = fakeDecisions): LlmClient {
+  return {
+    complete: vi.fn().mockResolvedValue({
+      data: response,
+      tokenUsage: { input: 80, output: 40 },
+    }),
+  };
+}
+
+describe('extractDecisionsFromSource', () => {
+  it('calls the LLM and returns decision extraction', async () => {
+    const llm = makeMockDecisionLlm();
+    const prepared = makePrepared('slack', 'Discussion about auth');
+
+    const result = await extractDecisionsFromSource(prepared, llm, 'TEST-1: Auth');
+
+    expect(result.sourceType).toBe('slack');
+    expect(result.decisions).toEqual(fakeDecisions);
+    expect(result.tokenUsage).toEqual({ input: 80, output: 40 });
+    expect(llm.complete).toHaveBeenCalledOnce();
+  });
+
+  it('uses decision-specific prompt', async () => {
+    const llm = makeMockDecisionLlm();
+    const prepared = makePrepared('github', 'PR review');
+
+    await extractDecisionsFromSource(prepared, llm, 'TEST-1: Auth');
+
+    const call = (llm.complete as ReturnType<typeof vi.fn>).mock.calls[0][0] as LlmRequest<DecisionExtraction>;
+    expect(call.system).toContain('decision');
+    expect(call.system).toContain('stance');
+  });
+});
+
+describe('extractAllDecisions', () => {
+  it('extracts decisions from all sources in parallel', async () => {
+    const llm = makeMockDecisionLlm();
+    const sources = [
+      makePrepared('jira', 'Jira content'),
+      makePrepared('github', 'GitHub content'),
+    ];
+
+    const results = await extractAllDecisions(sources, llm, 'TEST-1: Fix');
+
+    expect(results).toHaveLength(2);
+    expect(results[0].sourceType).toBe('jira');
+    expect(results[1].sourceType).toBe('github');
+  });
+
+  it('continues when one source fails', async () => {
+    const llm: LlmClient = {
+      complete: vi.fn()
+        .mockRejectedValueOnce(new Error('fail'))
+        .mockResolvedValueOnce({
+          data: fakeDecisions,
+          tokenUsage: { input: 80, output: 40 },
+        }),
+    };
+    const sources = [
+      makePrepared('jira', 'Jira content'),
+      makePrepared('github', 'GitHub content'),
+    ];
+
+    const results = await extractAllDecisions(sources, llm, 'TEST-1');
+    expect(results).toHaveLength(1);
+    expect(results[0].sourceType).toBe('github');
+  });
+
+  it('returns empty array when all sources fail', async () => {
+    const llm: LlmClient = {
+      complete: vi.fn().mockRejectedValue(new Error('all fail')),
+    };
+    const sources = [makePrepared('jira', 'content')];
+
+    const results = await extractAllDecisions(sources, llm, 'TEST-1');
+    expect(results).toHaveLength(0);
   });
 });
