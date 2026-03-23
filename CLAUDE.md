@@ -48,9 +48,40 @@ Promote JSON fields to columns when you find yourself repeatedly writing `json_e
 - Desktop app credentials in system keychain via Tauri IPC
 - MCP server credentials in `~/.config/dossier/settings.json` (file-based, chmod 600)
 
+## Development
+
+```bash
+# Tauri desktop app (Vite + React on :1420)
+npm run dev
+
+# Landing site (Astro on :4321)
+npm run dev:landing
+
+# Build landing site
+npm run build:landing
+
+# Preview landing build locally
+npm run preview:landing
+```
+
 ## File Structure
 
 ```
+shared/
+  tokens.css             # Design tokens (CSS custom properties) shared by both projects
+landing/                 # Astro marketing site (React islands for Three.js)
+  src/
+    layouts/Base.astro   # HTML shell, fonts, global CSS
+    pages/index.astro    # Composes all sections
+    components/          # Static Astro components (zero JS)
+      Nav.astro, Hero.astro, WhyDossier.astro, HowItWorks.astro,
+      BriefPreview.astro, FAQ.astro, Download.astro, Footer.astro
+    islands/             # React components hydrated client-side
+      HeroCanvas.tsx     # Three.js hero particle animation (client:load)
+      TrailCanvas.tsx    # Three.js trail animation (client:visible)
+      SmoothScroll.tsx   # Lenis smooth scroll + reveal (client:load)
+    shaders/             # GLSL shader code as TS string exports
+    styles/landing.css   # All landing page styles
 src-tauri/
   src/
     connectors/        # Rust-side OAuth + token management
