@@ -245,6 +245,11 @@ export const briefPersonSchema = z.object({
   role: z.string(),
   context: z.string(),
   activityLevel: z.enum(['high', 'medium', 'low']),
+  stances: z.array(z.object({
+    topic: z.string(),
+    position: z.string(),
+    date: z.string().optional(),
+  })).optional(),
 });
 
 export type BriefPerson = z.infer<typeof briefPersonSchema>;
@@ -256,6 +261,7 @@ export const briefTimelineEventSchema = z.object({
   url: z.string().optional(),
   quote: z.string().optional(),
   sourceLabel: z.string().optional(),
+  decisionTopic: z.string().optional(),
 });
 
 export type BriefTimelineEvent = z.infer<typeof briefTimelineEventSchema>;
@@ -297,6 +303,25 @@ export const briefReadingItemSchema = z.object({
 
 export type BriefReadingItem = z.infer<typeof briefReadingItemSchema>;
 
+export const briefDecisionSchema = z.object({
+  topic: z.string(),
+  currentState: z.string(),
+  status: z.enum(['resolved', 'active', 'contested']),
+  history: z.array(z.object({
+    position: z.string(),
+    source: z.string(),
+    author: z.string().optional(),
+    date: z.string().optional(),
+  })),
+  staleReferences: z.array(z.object({
+    source: z.string(),
+    url: z.string().optional(),
+    description: z.string(),
+  })),
+});
+
+export type BriefDecision = z.infer<typeof briefDecisionSchema>;
+
 export const structuredBriefSchema = z.object({
   ticketTitle: z.string(),
   summary: z.string(),
@@ -308,6 +333,7 @@ export const structuredBriefSchema = z.object({
   contradictions: z.array(briefContradictionSchema),
   blockers: z.array(briefBlockerSchema),
   recommendedReading: z.array(briefReadingItemSchema),
+  decisions: z.array(briefDecisionSchema).optional(),
   agentFormat: z.string(),
 });
 

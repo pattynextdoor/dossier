@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { decisionPointSchema, stanceSchema, decisionExtractionSchema, evolvedDecisionSchema, reconciledStanceSchema, reconciliationResultSchema } from './types';
+import { decisionPointSchema, stanceSchema, decisionExtractionSchema, evolvedDecisionSchema, reconciledStanceSchema, reconciliationResultSchema, structuredBriefSchema } from './types';
 import type { LlmClient, DecisionExtraction, LlmRequest } from './types';
 import {
   buildDecisionExtractionSystemPrompt,
@@ -293,5 +293,71 @@ describe('extractAllDecisions', () => {
 
     const results = await extractAllDecisions(sources, llm, 'TEST-1');
     expect(results).toHaveLength(0);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Expanded StructuredBrief schema tests
+// ---------------------------------------------------------------------------
+
+describe('expanded StructuredBrief schema', () => {
+  it('validates a brief with decisions', () => {
+    const brief = {
+      ticketTitle: 'Auth Migration',
+      summary: 'Migrating from sessions to OAuth2.',
+      currentApproach: 'OAuth2 with PKCE',
+      meta: [{ label: 'Status', value: 'In Progress' }],
+      keyPeople: [{
+        name: 'Sarah Chen',
+        initials: 'SC',
+        role: 'Tech Lead',
+        context: 'Leading the auth migration',
+        activityLevel: 'high',
+        stances: [{ topic: 'auth approach', position: 'Pro-OAuth2', date: '2026-03-10' }],
+      }],
+      timeline: [{
+        date: '2026-03-10',
+        description: 'Decided on OAuth2',
+        sourceType: 'slack',
+        decisionTopic: 'auth approach',
+      }],
+      openQuestions: [],
+      contradictions: [],
+      blockers: [],
+      recommendedReading: [],
+      decisions: [{
+        topic: 'auth approach',
+        currentState: 'OAuth2 with PKCE flow',
+        status: 'resolved',
+        history: [
+          { position: 'Session-based', source: 'confluence', author: 'Mike', date: '2026-03-05' },
+          { position: 'OAuth2 with PKCE', source: 'jira', date: '2026-03-15' },
+        ],
+        staleReferences: [
+          { source: 'confluence', url: 'https://wiki.com/auth', description: 'Still describes sessions' },
+        ],
+      }],
+      agentFormat: '<context>...</context>',
+    };
+    const result = structuredBriefSchema.safeParse(brief);
+    expect(result.success).toBe(true);
+  });
+
+  it('validates a brief without decisions (backward compatible)', () => {
+    const brief = {
+      ticketTitle: 'Simple Task',
+      summary: 'A simple task.',
+      currentApproach: '',
+      meta: [],
+      keyPeople: [],
+      timeline: [],
+      openQuestions: [],
+      contradictions: [],
+      blockers: [],
+      recommendedReading: [],
+      agentFormat: '',
+    };
+    const result = structuredBriefSchema.safeParse(brief);
+    expect(result.success).toBe(true);
   });
 });
