@@ -7,11 +7,37 @@ import ShieldLogo from './ShieldLogo.astro';
       <ShieldLogo width={28} height={28} />
       <span>Dossier</span>
     </a>
+    <button class="nav-toggle" aria-label="Toggle menu" aria-expanded="false">
+      <span></span>
+      <span></span>
+    </button>
     <div class="nav-links">
+      <a href="#features">Features</a>
       <a href="#how-it-works">How it works</a>
-      <a href="#features">Why Dossier</a>
-      <a href="https://github.com" target="_blank" rel="noopener">GitHub</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/anthropics/dossier" target="_blank" rel="noopener">GitHub</a>
       <a href="#download" class="nav-cta">Download</a>
     </div>
   </div>
 </nav>
+
+<script>
+  const toggle = document.querySelector('.nav-toggle');
+  const links = document.querySelector('.nav-links');
+  if (toggle && links) {
+    toggle.addEventListener('click', () => {
+      const open = links.classList.toggle('is-open');
+      toggle.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+    });
+    // Close menu when a nav link is clicked
+    links.querySelectorAll('a').forEach(a => {
+      a.addEventListener('click', () => {
+        links.classList.remove('is-open');
+        toggle.classList.remove('is-open');
+        toggle.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+</script>

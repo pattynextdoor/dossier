@@ -68,10 +68,19 @@ nav {
   left: 0;
   right: 0;
   z-index: 100;
-  padding: 24px 0;
-  background: linear-gradient(to bottom, var(--bg) 0%, rgba(2, 6, 23, 0.8) 60%, rgba(2, 6, 23, 0) 100%);
+  padding: 20px 0;
+  background: linear-gradient(to bottom, rgba(2, 6, 23, 0.85) 0%, rgba(2, 6, 23, 0.6) 70%, rgba(2, 6, 23, 0) 100%);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid transparent;
+  transition: border-color 0.3s var(--ease-quart-out), background 0.3s var(--ease-quart-out);
   opacity: 0;
   animation: nav-enter 0.8s var(--ease-expo-out) 0.8s forwards;
+}
+
+nav.nav-scrolled {
+  background: rgba(2, 6, 23, 0.9);
+  border-bottom-color: var(--border);
 }
 
 nav .container {
@@ -115,7 +124,7 @@ nav .container {
   transition: color 0.2s var(--ease-quart-out);
 }
 
-.nav-links a:hover { color: var(--text-primary); }
+.nav-links a:not(.nav-cta):hover { color: var(--text-primary); }
 
 .nav-links a:not(.nav-cta) {
   position: relative;
@@ -136,20 +145,101 @@ nav .container {
   width: 100%;
 }
 
-.nav-cta {
-  font-size: 13px !important;
-  font-weight: 500 !important;
-  color: var(--bg) !important;
-  background: var(--text-primary);
-  padding: 8px 20px;
-  border-radius: 6px;
-  transition: opacity 0.2s var(--ease-quart-out);
+nav .nav-cta,
+nav .nav-cta:hover {
+  color: var(--bg);
 }
 
-.nav-cta:hover {
-  opacity: 1 !important;
-  color: var(--bg) !important;
-  box-shadow: 0 0 16px rgba(237, 237, 237, 0.12);
+nav .nav-cta {
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--accent);
+  padding: 7px 18px;
+  border-radius: 6px;
+  transition: background 0.2s var(--ease-quart-out), box-shadow 0.2s var(--ease-quart-out);
+}
+
+nav .nav-cta:hover {
+  background: #6ec9aa;
+  box-shadow: 0 0 20px rgba(91, 184, 154, 0.25);
+}
+
+/* Active section indicator */
+.nav-links a:not(.nav-cta).is-active {
+  color: var(--text-primary);
+}
+
+.nav-links a:not(.nav-cta).is-active::after {
+  width: 100%;
+  background: var(--accent);
+}
+
+/* Hamburger toggle — hidden on desktop */
+.nav-toggle {
+  display: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 8px 4px;
+  flex-direction: column;
+  gap: 5px;
+  z-index: 101;
+}
+
+.nav-toggle span {
+  display: block;
+  width: 20px;
+  height: 1.5px;
+  background: var(--text-primary);
+  border-radius: 1px;
+  transition: transform 0.3s var(--ease-expo-out), opacity 0.2s;
+}
+
+.nav-toggle.is-open span:first-child {
+  transform: translateY(3.25px) rotate(45deg);
+}
+
+.nav-toggle.is-open span:last-child {
+  transform: translateY(-3.25px) rotate(-45deg);
+}
+
+/* ---- Mobile nav ---- */
+@media (max-width: 768px) {
+  .nav-toggle {
+    display: flex;
+  }
+
+  .nav-links {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 28px;
+    background: var(--bg);
+    z-index: 100;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.35s var(--ease-expo-out), visibility 0.35s;
+  }
+
+  .nav-links.is-open {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .nav-links a {
+    font-size: 18px;
+    color: var(--text-primary);
+  }
+
+  nav .nav-cta {
+    font-size: 16px;
+    padding: 10px 28px;
+  }
 }
 
 /* ========================================
@@ -2439,7 +2529,7 @@ footer a:hover { color: var(--text-secondary); }
   .why-scroll-outer { height: 300vh; }
   .brief-scene { padding: 32px 16px 24px; }
   .hero-title { font-size: clamp(32px, 10vw, 56px); }
-  .nav-links a:not(.nav-cta) { display: none; }
+  /* nav links shown via hamburger menu — see .nav-links mobile rules above */
   .brief-header { flex-direction: column; gap: 16px; }
   .brief-sidebar { display: none; }
   .brief-layout { flex-direction: column; }

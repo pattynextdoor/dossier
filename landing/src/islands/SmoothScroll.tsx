@@ -40,23 +40,62 @@ export default function SmoothScroll() {
 
     // Scroll reveal
     const reveals = document.querySelectorAll('.reveal');
-    const observer = new IntersectionObserver((entries) => {
+    const revealObserver = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
         if (entry.isIntersecting) {
           entry.target.classList.add('is-visible');
-          observer.unobserve(entry.target);
+          revealObserver.unobserve(entry.target);
         }
       });
     }, {
       threshold: 0.15,
       rootMargin: '0px 0px -40px 0px'
     });
-    reveals.forEach(el => observer.observe(el));
+    reveals.forEach(el => revealObserver.observe(el));
+
+    // Active section highlighting — watches which section is in view
+    // and adds .is-active to the corresponding nav link
+    const navEl = document.querySelector('nav');
+    const navLinks = document.querySelectorAll<HTMLAnchorElement>('.nav-links a[href^="#"]');
+    const sectionIds = Array.from(navLinks)
+      .map(a => a.getAttribute('href')!)
+      .filter(href => href !== '#');
+    const sections = sectionIds
+      .map(id => document.querySelector(id))
+      .filter((el): el is Element => el !== null);
+
+    const sectionObserver = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        const id = '#' + entry.target.id;
+        const link = document.querySelector<HTMLAnchorElement>(`.nav-links a[href="${id}"]`);
+        if (link) {
+          if (entry.isIntersecting) {
+            navLinks.forEach(l => l.classList.remove('is-active'));
+            link.classList.add('is-active');
+          }
+        }
+      });
+    }, {
+      threshold: 0,
+      rootMargin: '-20% 0px -60% 0px'
+    });
+    sections.forEach(el => sectionObserver.observe(el));
+
+    // Scroll-triggered nav border — adds .nav-scrolled when past the hero
+    const onScroll = () => {
+      if (navEl) {
+        navEl.classList.toggle('nav-scrolled', window.scrollY > 100);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
 
     return () => {
       cancelAnimationFrame(rafId);
       lenis.destroy();
-      observer.disconnect();
+      revealObserver.disconnect();
+      sectionObserver.disconnect();
+      window.removeEventListener('scroll', onScroll);
       clickHandlers.forEach(([el, handler]) => el.removeEventListener('click', handler));
     };
   }, []);
