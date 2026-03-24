@@ -13,7 +13,7 @@ export function SectionLabel({ children, count, id }: SectionLabelProps) {
         fontWeight: 600,
         textTransform: 'uppercase',
         letterSpacing: '0.1em',
-        color: 'var(--ds-tertiary)',
+        color: 'var(--ds-secondary)',
         marginBottom: '16px',
       }}
     >
