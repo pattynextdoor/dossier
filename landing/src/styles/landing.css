@@ -360,6 +360,16 @@ nav .nav-cta:hover {
   position: relative;
 }
 
+.hero-dev-note {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0;
+  animation: reveal-up 0.8s var(--ease-expo-out) 1s forwards;
+}
+
 .btn-primary {
   display: inline-flex;
   align-items: center;
